@@ -1,7 +1,5 @@
 # M2Dev Client Source
 
-[![build](https://github.com/d1str4ught/m2dev-client-src/actions/workflows/main.yml/badge.svg)](https://github.com/d1str4ught/m2dev-client-src/actions/workflows/main.yml)
-
 This repository contains the source code necessary to compile the game client executable.
 
 ## How to build (short version)
@@ -43,10 +41,10 @@ This guide also uses the latest versions for all software demonstrated as of its
 ### 📋 Order of projects configuration
 If one or more of the previous items is not yet configured please come back to this section after you complete their configuration steps.
 
->  - ✅ [M2Dev Server Source](https://github.com/d1str4ught/m2dev-server-src)
->  - ✅ [M2Dev Server](https://github.com/d1str4ught/m2dev-server)
->  - ▶️ [M2Dev Client Source](https://github.com/d1str4ught/m2dev-client-src)&nbsp;&nbsp;&nbsp;&nbsp;[**YOU ARE HERE**]
->  - ⏳ [M2Dev Client](https://github.com/d1str4ught/m2dev-client)&nbsp;&nbsp;&nbsp;&nbsp;[**ALSO CONTAINS ADDITIONAL INFORMATION FOR POST-INSTALLATION STEPS**]
+>  - ✅ [M2Dev Server Source](https://github.com/itsketz/m2dev-server-src)
+>  - ✅ [M2Dev Server](https://github.com/itsketz/m2dev-server)
+>  - ▶️ [M2Dev Client Source](https://github.com/itsketz/m2dev-client-src)&nbsp;&nbsp;&nbsp;&nbsp;[**YOU ARE HERE**]
+>  - ⏳ [M2Dev Client](https://github.com/itsketz/m2dev-client)&nbsp;&nbsp;&nbsp;&nbsp;[**ALSO CONTAINS ADDITIONAL INFORMATION FOR POST-INSTALLATION STEPS**]
 
 <br>
 
@@ -120,7 +118,7 @@ To build the source for the first time, you first need to clone it. In your comm
   > Open up your terminal inside or `cd` into your desired folder and type this command:
   >
   > ```
-  > git clone https://github.com/d1str4ught/m2dev-client-src.git
+  > git clone https://github.com/itsketz/m2dev-client-src.git
   > ```
   >
   > <br>
@@ -225,6 +223,6 @@ Building the project is extremely simple, if all Visual Studio components are be
 <br>
 
 ## Next steps
-You should now be finally ready to proceed to [Client project](https://github.com/d1str4ught/m2dev-client) packing and entering the game for the first time!
+You should now be finally ready to proceed to [Client project](https://github.com/itsketz/m2dev-client) packing and entering the game for the first time!
 
-⭐ **NEW**: We are now on Discord, feel free to [check us out](https://discord.gg/ETnBChu2Ca)!
+⭐ **NEW**: We are now creating a Discord, feel free to [check us out](https://discord.gg/)!

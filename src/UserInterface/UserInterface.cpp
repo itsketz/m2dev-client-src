@@ -10,6 +10,7 @@
 #include "eterLib/Util.h"
 #include "EterLib/GameThreadPool.h"
 #include "EterBase/lzo.h"
+#include "EterBase/LoadTimer.h"
 
 #include "PackLib/PackManager.h"
 
@@ -153,6 +154,7 @@ bool PackInitialize(const char * c_pszFolder)
 
 bool RunMainScript(CPythonLauncher& pyLauncher, const char* lpCmdLine)
 {
+	auto pkModuleInitTimer = std::make_unique<CLoadTimer>("Python C++ modules (init*)");
 	initpack();
 	initdbg();
 	initime();
@@ -187,6 +189,8 @@ bool RunMainScript(CPythonLauncher& pyLauncher, const char* lpCmdLine)
 	initsafebox();
 	initguild();
 	initServerStateChecker();
+	pkModuleInitTimer.reset(); // logs the module registration time
+
 	std::string stRegisterDebugFlag;
 
 	#ifdef _DISTRIBUTE
@@ -252,10 +256,20 @@ static bool Main(HINSTANCE hInstance, LPSTR lpCmdLine)
 	static CGameThreadPool gameThreadPool;
 
 	auto app = std::make_unique<CPythonApplication>();
-	app->Initialize (hInstance);
+	{
+		CLoadTimer kLoadTimer("CPythonApplication::Initialize");
+		app->Initialize (hInstance);
+	}
+
 	CPythonLauncher pyLauncher;
 
-	if (pyLauncher.Create())
+	bool bPythonReady;
+	{
+		CLoadTimer kLoadTimer("CPythonLauncher::Create");
+		bPythonReady = pyLauncher.Create();
+	}
+
+	if (bPythonReady)
 	{
 		RunMainScript (pyLauncher, lpCmdLine);
 	}

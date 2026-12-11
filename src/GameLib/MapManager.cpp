@@ -1,6 +1,7 @@
 #include "StdAfx.h"
 #include "EterLib/StateManager.h"
 #include "PackLib/PackManager.h"
+#include "EterBase/LoadTimer.h"
 
 #include "MapManager.h"
 #include "MapOutdoor.h"
@@ -121,6 +122,7 @@ void CMapManager::LoadProperty()
 
 bool CMapManager::LoadMap(const std::string & c_rstrMapName, float x, float y, float z)
 {
+	CLoadTimer kLoadTimer("CMapManager::LoadMap");
 	CMapOutdoor& rkMap = GetMapOutdoorRef();
 
 	rkMap.Leave();

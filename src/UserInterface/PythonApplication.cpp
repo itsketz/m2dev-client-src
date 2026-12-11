@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include "EterBase/LoadTimer.h"
 #include "eterBase/Error.h"
 #include "eterlib/Camera.h"
 #include "eterlib/AttributeInstance.h"
@@ -629,6 +630,7 @@ void CPythonApplication::Loop()
 
 bool LoadLocaleData(const char* localePath)
 {
+	CLoadTimer kLoadTimer("LoadLocaleData");
 	CPythonNonPlayer&	rkNPCMgr	= CPythonNonPlayer::Instance();
 	CItemManager&		rkItemMgr	= CItemManager::Instance();	
 	CPythonSkill&		rkSkillMgr	= CPythonSkill::Instance();

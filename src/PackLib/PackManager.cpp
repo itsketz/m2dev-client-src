@@ -6,19 +6,11 @@
 
 CPackManager::CPackManager()
 	: m_load_from_pack(true)
-	, m_pBufferPool(nullptr)
+	, m_pBufferPool(std::make_unique<CBufferPool>())
 {
-	m_pBufferPool = new CBufferPool();
 }
 
-CPackManager::~CPackManager()
-{
-	if (m_pBufferPool)
-	{
-		delete m_pBufferPool;
-		m_pBufferPool = nullptr;
-	}
-}
+CPackManager::~CPackManager() = default;
 
 bool CPackManager::AddPack(const std::string& path)
 {
@@ -41,7 +33,7 @@ bool CPackManager::AddPack(const std::string& path)
 
 bool CPackManager::GetFile(std::string_view path, TPackFile& result)
 {
-	return GetFileWithPool(path, result, m_pBufferPool);
+	return GetFileWithPool(path, result, m_pBufferPool.get());
 }
 
 bool CPackManager::GetFileWithPool(std::string_view path, TPackFile& result, CBufferPool* pPool)

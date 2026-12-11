@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <deque>
+#include <memory>
 #include <mutex>
 #include "PackLib/PackManager.h"
 
@@ -24,13 +25,13 @@ class CFileLoaderThread
 
 	public:
 		void	Request(const std::string& c_rstFileName);
-		bool	Fetch(TData ** ppData);
+		bool	Fetch(std::unique_ptr<TData>& rpData);
 
 	private:
 		void	ProcessFile(const std::string& fileName);
 
 	private:
-		std::deque<TData*>		m_pCompleteDeque;
+		std::deque<std::unique_ptr<TData>>	m_pCompleteDeque;
 		std::mutex				m_CompleteMutex;
 		std::atomic<bool>		m_bShutdowned;
 };

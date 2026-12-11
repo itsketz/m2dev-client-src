@@ -81,8 +81,8 @@ void CResourceManager::ProcessBackgroundLoading()
 	DWORD dwCurrentTime = ELTimer_GetMSec();
 
 	// Process thread results
-	CFileLoaderThread::TData * pData;
-	while (ms_loadingThread.Fetch(&pData))
+	std::unique_ptr<CFileLoaderThread::TData> pData;
+	while (ms_loadingThread.Fetch(pData))
 	{
 		//printf("LOD %s\n", pData->stFileName.c_str());
 		CResource * pResource = GetResourcePointer(pData->stFileName.c_str());
@@ -100,8 +100,6 @@ void CResourceManager::ProcessBackgroundLoading()
 		}
 
 		m_WaitingMap.erase(GetCRC32(pData->stFileName.c_str(), pData->stFileName.size()));
-
-		delete pData;
 	}
 
 	// DO : 일정 시간이 지나고 난뒤 미리 로딩해 두었던 리소스의 레퍼런스 카운트를 감소 시킨다 - [levites]

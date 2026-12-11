@@ -248,7 +248,7 @@ static bool Main(HINSTANCE hInstance, LPSTR lpCmdLine)
 	// Create game thread pool singleton before CPythonApplication
 	static CGameThreadPool gameThreadPool;
 
-	auto app = new CPythonApplication;
+	auto app = std::make_unique<CPythonApplication>();
 	app->Initialize (hInstance);
 	CPythonLauncher pyLauncher;
 
@@ -262,7 +262,7 @@ static bool Main(HINSTANCE hInstance, LPSTR lpCmdLine)
 	pyLauncher.Clear();
 
 	app->Destroy();
-	delete app;
+	app.reset(); // same destruction point as before (before CFontManager::Destroy)
 
 	CFontManager::Instance().Destroy();
 	return 0;

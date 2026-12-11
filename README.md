@@ -188,7 +188,7 @@ Building the project is extremely simple, if all Visual Studio components are be
   >
   > Where to find your compiled binaries:
   >
-  > Inside the **build** folder in your cloned repository, you should have a **bin** folder and inside that, you should have a **Debug**, **Release**, **RelWithDebInfo** or **MinSizeRel** folder, depending on your build configuration selection.
+  > Inside the **build** folder in your cloned repository, you should have a **bin** folder and inside that, you should have a **Debug**, **Release** or **RelWithDebInfo** folder, depending on your build configuration selection.
   >
   > In that folder you should be seeing all your binaries:
   >
@@ -198,7 +198,7 @@ Building the project is extremely simple, if all Visual Studio components are be
   >
   > If you **HAVE** the **Client** project installed, paste these 2 `.exe` files in these locations inside the Server project:
   >
-  > - **Metin2_<Debug|Release|RelWithDebInfo|MinSizeRel>.exe**: inside root folder of the Client project
+  > - **Metin2_<Debug|Release|RelWithDebInfo>.exe**: inside root folder of the Client project
   > - **PackMaker.exe**: inside `assets\PackMaker.exe`
   >
   > <br>

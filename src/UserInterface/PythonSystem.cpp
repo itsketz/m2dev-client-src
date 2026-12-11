@@ -435,7 +435,13 @@ bool CPythonSystem::LoadConfig()
 		else if (!stricmp(command, "SAVE_ID"))
 			strncpy(m_Config.SaveID, value, 20);
 		else if (!stricmp(command, "PRE_LOADING_DELAY_TIME"))
-			g_iLoadingDelayTime = atoi(value);
+		{
+			// Each background load sleeps this long on a shared thread-pool worker (which also
+			// loads map areas). Old configs ship 20 ms; cap it so they cannot throttle loading.
+			constexpr int c_iMaxLoadingDelayTime = 5;
+			const int iDelay = atoi(value);
+			g_iLoadingDelayTime = iDelay < 0 ? 0 : (iDelay > c_iMaxLoadingDelayTime ? c_iMaxLoadingDelayTime : iDelay);
+		}
 		else if (!stricmp(command, "WINDOWED"))
 		{
 			m_Config.bWindowed = atoi(value) == 1 ? true : false;

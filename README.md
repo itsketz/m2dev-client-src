@@ -167,7 +167,7 @@ Building the project is extremely simple, if all Visual Studio components are be
   >
   > 1. **Windows SDK Version** should be the latest of Windows 10. It is not recommended to select any Windows 11 versions yet if avalable.
   > 2. **Platform Toolset** is the most important part for your build to succeed! Select the highest number you see. **v145** is for Visual Studio 2026. If you are running Visual Studio 2022 you won't have that, you will have **v143**, select that one, same goes for older Visual Studio versions.
-  > 3. **C++ Language Standard** should be C++20 as it is the new standard defined in the CMakeList.txt files as well. Might as well set it like that for all dependencies.
+  > 3. **C++ Language Standard** should be C++23 as it is the standard defined in the CMakeList.txt files as well. Might as well set it like that for all dependencies.
   > 4. **C Language Standard** should be C17 as it is the new standard defined in the CMakeList.txt files as well. Might as well set it like that for all dependencies.
   >
   > Once done, click Apply and then OK to close this dialog.

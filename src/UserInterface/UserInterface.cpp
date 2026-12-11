@@ -34,6 +34,9 @@ extern "C" {
 #pragma comment(linker, "/NODEFAULTLIB:libci.lib")
 
 int Setup(LPSTR lpCmdLine);
+
+// Timer resolution requested in Setup(); released once in WinMain (covers early returns from Main).
+static UINT s_uTimerResolution = 0;
 bool PackInitialize(const char * c_pszFolder)
 {
 	if (_access(c_pszFolder, 0) != 0)
@@ -258,7 +261,6 @@ static bool Main(HINSTANCE hInstance, LPSTR lpCmdLine)
 	}
 
 	app->Clear();
-	timeEndPeriod (1);
 	pyLauncher.Clear();
 
 	app->Destroy();
@@ -281,7 +283,18 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	auto szArgv = CommandLineToArgv (lpCmdLine, &nArgc);
 
 	Main (hInstance, lpCmdLine);
-	::CoUninitialize();
+
+	// Pair with timeBeginPeriod() in Setup() using the same value (was a fixed 1,
+	// and skipped entirely when Main returned early).
+	if (s_uTimerResolution)
+	{
+		timeEndPeriod(s_uTimerResolution);
+		s_uTimerResolution = 0;
+	}
+
+	// No CoUninitialize() here: this thread's COM apartment is initialised and released
+	// by CDisableCicero (EterLib/IME.cpp). The former unpaired call could tear COM down
+	// before that object released its ITfThreadMgr.
 
 	SAFE_FREE_GLOBAL (szArgv);
 	return 0;
@@ -296,7 +309,8 @@ int Setup(LPSTR lpCmdLine)
 		return 0;
 
 	wTimerRes = MINMAX(tc.wPeriodMin, 1, tc.wPeriodMax); 
-	timeBeginPeriod(wTimerRes); 
+	if (timeBeginPeriod(wTimerRes) == TIMERR_NOERROR)
+		s_uTimerResolution = wTimerRes;
 
 	granny_log_callback Callback;
 	Callback.Function = nullptr;

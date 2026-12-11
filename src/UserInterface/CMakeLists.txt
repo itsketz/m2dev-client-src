@@ -36,10 +36,6 @@ target_link_libraries(UserInterface
 	WebView
 	
 	ws2_32 
-	strmiids
-	amstrmid
-	dmoguids
-	ddraw
 	version
 	Dbghelp
 )

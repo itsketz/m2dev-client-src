@@ -47,7 +47,6 @@ bool PackInitialize(const char * c_pszFolder)
 		"metin2_patch_snow_dungeon",
 		"metin2_patch_etc_costume1",
 		"metin2_patch_pet1",
-		"metin2_patch_pet2",
 		"metin2_patch_ramadan_costume",
 		"metin2_patch_flame",
 		"metin2_patch_flame_dungeon",

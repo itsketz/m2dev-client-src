@@ -1,4 +1,6 @@
 #include <map>
+#include <array>
+#include <cstring>
 #include <fstream>
 #include <iostream>
 #include <filesystem>
@@ -93,6 +95,20 @@ int main(int argc, char* argv[])
 	ofs.write((const char*) &header, sizeof(header));
 	ofs.seekp(header.data_begin, std::ios::beg);
 
+	// Content deduplication: identical files inside this pack share one data block.
+	// The client resolves every entry by its own offset/size/nonce, so several entries
+	// may point to the same block - the pack format is unchanged.
+	struct TStoredBlock
+	{
+		uint64_t offset;
+		uint64_t compressed_size;
+		uint8_t encryption;
+		uint8_t nonce[PACK_NONCE_SIZE];
+	};
+	std::map<std::array<uint8_t, crypto_generichash_BYTES>, TStoredBlock> stored_blocks;
+	size_t dedup_count = 0;
+	uint64_t dedup_bytes = 0;
+
 	uint64_t offset = 0;
 	for (auto& [path, entry] : entries) {
 		std::ifstream ifs(input / path, std::ios::binary);
@@ -109,6 +125,28 @@ int main(int argc, char* argv[])
 			return EXIT_FAILURE;
 		}
 
+		const uint8_t encryption = (path.has_extension() && path.extension() == ".py") ? 1 : 0;
+
+		// Key = content hash + encryption flag (an encrypted block must not be reused unencrypted)
+		std::array<uint8_t, crypto_generichash_BYTES> content_key{};
+		{
+			crypto_generichash_state hash_state;
+			crypto_generichash_init(&hash_state, nullptr, 0, content_key.size());
+			crypto_generichash_update(&hash_state, reinterpret_cast<const unsigned char*>(buffer.data()), buffer.size());
+			crypto_generichash_update(&hash_state, &encryption, 1);
+			crypto_generichash_final(&hash_state, content_key.data(), content_key.size());
+		}
+
+		if (auto found = stored_blocks.find(content_key); found != stored_blocks.end()) {
+			entry.offset = found->second.offset;
+			entry.compressed_size = found->second.compressed_size;
+			entry.encryption = found->second.encryption;
+			memcpy(entry.nonce, found->second.nonce, sizeof(entry.nonce));
+			++dedup_count;
+			dedup_bytes += entry.file_size;
+			continue;
+		}
+
 		size_t compress_bound = ZSTD_compressBound(entry.file_size);
 		static std::vector<char> compressed_buffer;
 		compressed_buffer.resize(compress_bound);
@@ -121,9 +159,8 @@ int main(int argc, char* argv[])
 
 		entry.offset = offset;
 
-		entry.encryption = 0;
-		if (path.has_extension() && path.extension() == ".py") {
-			entry.encryption = 1;
+		entry.encryption = encryption;
+		if (encryption) {
 
 			randombytes_buf(entry.nonce, sizeof(entry.nonce));
 			EncryptData((uint8_t*)compressed_buffer.data(), entry.compressed_size, entry.nonce);
@@ -131,6 +168,17 @@ int main(int argc, char* argv[])
 
 		ofs.write(compressed_buffer.data(), entry.compressed_size);
 		offset += entry.compressed_size;
+
+		TStoredBlock block{};
+		block.offset = entry.offset;
+		block.compressed_size = entry.compressed_size;
+		block.encryption = entry.encryption;
+		memcpy(block.nonce, entry.nonce, sizeof(block.nonce));
+		stored_blocks.emplace(content_key, block);
+	}
+
+	if (dedup_count > 0) {
+		std::cout << output.filename().string() << ": " << dedup_count << " duplicate file(s) stored once (" << dedup_bytes << " bytes)" << std::endl;
 	}
 
 	ofs.seekp(sizeof(TPackFileHeader), std::ios::beg);

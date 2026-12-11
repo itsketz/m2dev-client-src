@@ -138,10 +138,11 @@ bool PackInitialize(const char * c_pszFolder)
 		return false;
 	}
 
-	Tracef("PackInitialize: Loading %d pack files...", packFiles.size());
+	Tracef("PackInitialize: Loading %zu pack files...", packFiles.size());
 	for (const std::string& packFileName : packFiles) {
 		Tracef("PackInitialize: Loading %s.pck\n", packFileName.c_str());
-		CPackManager::instance().AddPack(std::format("{}/{}.pck", c_pszFolder, packFileName));
+		if (!CPackManager::instance().AddPack(std::format("{}/{}.pck", c_pszFolder, packFileName)))
+			TraceError("PackInitialize: failed to load %s/%s.pck (missing or damaged) - its files are not available", c_pszFolder, packFileName.c_str());
 	}
 	Tracef("PackInitialize: done. Time taken: %d ms\n", GetTickCount() - dwStartTime);
 	return true;

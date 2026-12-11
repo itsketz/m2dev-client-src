@@ -46,24 +46,6 @@ namespace
 		PyErr_Clear();
 		return fallback;
 	}
-
-	bool ReadCompiledFileHeader(FILE* fp)
-	{
-		const long magic = PyMarshal_ReadLongFromFile(fp);
-		if (magic != PyImport_GetMagicNumber()) {
-			PyErr_SetString(PyExc_RuntimeError, "Bad magic number in .pyc file");
-			return false;
-		}
-
-		PyMarshal_ReadLongFromFile(fp); // flags
-		PyMarshal_ReadLongFromFile(fp); // hash / timestamp
-		PyMarshal_ReadLongFromFile(fp); // hash / source size
-
-		if (PyErr_Occurred())
-			return false;
-
-		return true;
-	}
 }
 
 void Traceback()
@@ -233,64 +215,6 @@ bool CPythonLauncher::Create()
 		return false;
 
 	return true;
-}
-
-bool CPythonLauncher::RunCompiledFile(const char* c_szFileName)
-{
-	std::wstring wFileName = Utf8ToWide(c_szFileName);
-	FILE * fp = _wfopen(wFileName.c_str(), L"rb");
-
-	if (!fp) return false;
-
-	if (!ReadCompiledFileHeader(fp)) {
-		fclose(fp);
-		return false;
-	}
-
-	PyObject* code = PyMarshal_ReadLastObjectFromFile(fp);
-
-	fclose(fp);
-
-	if (!code || !PyCode_Check(code)) {
-		Py_XDECREF(code);
-		PyErr_SetString(PyExc_RuntimeError, "Bad code object in .pyc file");
-		return false;
-	}
-
-	PyObject* result = PyEval_EvalCode(code, m_poDic, m_poDic);
-	Py_DECREF(code);
-	if (!result) {
-		Traceback();
-		return false;
-	}
-
-	Py_DECREF(result);
-
-	return true;
-}
-
-
-bool CPythonLauncher::RunMemoryTextFile(const char* c_szFileName, UINT uFileSize, const VOID* c_pvFileData)
-{
-	const CHAR* c_pcFileData=(const CHAR*)c_pvFileData;
-
-	std::string stConvFileData;
-	stConvFileData.reserve(uFileSize);
-	stConvFileData+="exec(compile('''";
-
-	for (UINT i = 0; i < uFileSize; ++i) {
-		if (c_pcFileData[i] != 13)
-			stConvFileData += c_pcFileData[i];
-	}
-
-	stConvFileData+= "''', ";
-	stConvFileData+= "'";
-	stConvFileData+= c_szFileName;
-	stConvFileData+= "', ";
-	stConvFileData+= "'exec'))";
-
-	const CHAR* c_pcConvFileData=stConvFileData.c_str();
-	return RunLine(c_pcConvFileData);
 }
 
 bool CPythonLauncher::RunFile(const char* c_szFileName)

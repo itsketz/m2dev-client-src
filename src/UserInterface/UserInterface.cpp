@@ -1,6 +1,5 @@
 #include "StdAfx.h"
 #include "PythonApplication.h"
-#include "ProcessScanner.h"
 #include "PythonExceptionSender.h"
 #include "resource.h"
 #include "Version.h"
@@ -36,22 +35,6 @@ extern "C" {
 #pragma comment(linker, "/NODEFAULTLIB:libci.lib")
 
 int Setup(LPSTR lpCmdLine);
-static const char * sc_apszPythonLibraryFilenames[] =
-{
-	"UserDict.pyc",
-	"__future__.pyc",
-	"copy_reg.pyc",
-	"linecache.pyc",
-	"ntpath.pyc",
-	"os.pyc",
-	"site.pyc",
-	"stat.pyc",
-	"string.pyc",
-	"traceback.pyc",
-	"types.pyc",
-	"\n",
-};
-
 bool PackInitialize(const char * c_pszFolder)
 {
 	if (_access(c_pszFolder, 0) != 0)
@@ -301,14 +284,8 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	Main (hInstance, lpCmdLine);
 	::CoUninitialize();
 
-Clean:
 	SAFE_FREE_GLOBAL (szArgv);
 	return 0;
-}
-
-static void GrannyError(granny_log_message_type Type, granny_log_message_origin Origin, char const* File, granny_int32x Line, char const* Message, void* UserData)
-{
-	TraceError("GRANNY: %s", Message);
 }
 
 int Setup(LPSTR lpCmdLine)

@@ -5,9 +5,6 @@ static float LODHEIGHT_ACTOR		=	500.0f;
 static float LODDISTANCE_ACTOR		=	5000.0f;
 static float LODDISTANCE_BUILDING	=	25000.0f;
 
-static const float c_fNearLodScale = 3.0f;
-static const float c_fFarLodScale = 25.0f;
-static const float LOD_APPLY_MAX = 2000.0f;
 static const float LOD_APPLY_MIN = 500.0f;
 
 bool ms_isMinLODModeEnable=false;

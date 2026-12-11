@@ -67,16 +67,13 @@ CTimer::CTimer()
 {
 	ELTimer_Init();
 
-	if (this) // nanomite를 위한 더미 if
-	{
-		m_dwCurrentTime = 0;
-		m_bUseRealTime = true;
-		m_index = 0;
-	
-		m_dwElapsedTime = 0;
+	m_dwCurrentTime = 0;
+	m_bUseRealTime = true;
+	m_index = 0;
 
-		m_fCurrentTime = 0.0f;
-	}
+	m_dwElapsedTime = 0;
+
+	m_fCurrentTime = 0.0f;
 }
 
 CTimer::~CTimer()

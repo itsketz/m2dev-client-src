@@ -390,7 +390,6 @@ class CInstanceBase
 		static void RegisterTitleName(int iIndex, const char * c_szTitleName);
 		static bool RegisterNameColor(UINT uIndex, UINT r, UINT g, UINT b);
 		static bool RegisterTitleColor(UINT uIndex, UINT r, UINT g, UINT b);
-		static bool ChangeEffectTexture(UINT eEftType, const char* c_szSrcFileName, const char* c_szDstFileName);
 
 		static void SetDustGap(float fDustGap);
 		static void SetHorseDustGap(float fDustGap);

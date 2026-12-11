@@ -1,6 +1,7 @@
 #ifndef __INC_YMIR_ETERLIB_FILELOADERTHREAD_H__
 #define __INC_YMIR_ETERLIB_FILELOADERTHREAD_H__
 
+#include <atomic>
 #include <deque>
 #include <mutex>
 #include "PackLib/PackManager.h"
@@ -31,7 +32,7 @@ class CFileLoaderThread
 	private:
 		std::deque<TData*>		m_pCompleteDeque;
 		std::mutex				m_CompleteMutex;
-		bool					m_bShutdowned;
+		std::atomic<bool>		m_bShutdowned;
 };
 
 #endif

@@ -78,9 +78,15 @@ void CFileLoaderThread::ProcessFile(const std::string& fileName)
 
 	CPackManager::instance().GetFile(pData->stFileName, pData->File);
 
-	// Add to completed queue
+	// Add to completed queue (unless Shutdown() ran meanwhile - it has already
+	// wiped the queue, so an item pushed now would never be fetched or freed)
 	{
 		std::lock_guard<std::mutex> lock(m_CompleteMutex);
+		if (m_bShutdowned)
+		{
+			delete pData;
+			return;
+		}
 		m_pCompleteDeque.push_back(pData);
 	}
 

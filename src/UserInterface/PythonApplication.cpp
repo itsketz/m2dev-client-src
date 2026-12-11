@@ -989,6 +989,11 @@ void CPythonApplication::Clear()
 
 void CPythonApplication::Destroy()
 {
+	// Stop the game thread pool first: queued/running background load tasks
+	// (CFileLoaderThread, TEMP_CAreaLoaderThread) reference maps, terrains and
+	// resources that are destroyed below.
+	CGameThreadPool::Instance().Destroy();
+
 	// SphereMap
 	CGrannyMaterial::DestroySphereMap();
 
@@ -1017,9 +1022,6 @@ void CPythonApplication::Destroy()
 
 	m_kEftMgr.Destroy();
 	m_LightManager.Destroy();
-
-	// Game Thread Pool
-	CGameThreadPool::Instance().Destroy();
 
 	// DEFAULT_FONT
 	DefaultFont_Cleanup();

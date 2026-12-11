@@ -304,7 +304,7 @@ bool Set_Proto_Mob_Table(TMobTable *mobTable, cCsvTable &csvTable, std::map<int,
 bool BuildMobTable(const char* nameFile)
 {
 
-	fprintf(stderr, "sizeof(TMobTable): %u\n", sizeof(TMobTable));
+	fprintf(stderr, "sizeof(TMobTable): %zu\n", sizeof(TMobTable));
 
 
 	//==============================================================//
@@ -477,7 +477,7 @@ bool BuildMobTable(const char* nameFile)
 
 		}
 
-		fprintf(stdout, "MOB #%-5d %-16s %-16s sight: %u color %u[%s]\n", mob_table->dwVnum, mob_table->szName, mob_table->szLocaleName, mob_table->wAggressiveSight, mob_table->dwMobColor, 0);
+		fprintf(stdout, "MOB #%-5d %-16s %-16s sight: %u color %u\n", mob_table->dwVnum, mob_table->szName, mob_table->szLocaleName, mob_table->wAggressiveSight, mob_table->dwMobColor);
 
 		//�¿� vnum �߰�
 		vnumSet.insert(mob_table->dwVnum);
@@ -614,7 +614,7 @@ void SaveMobProto(const char* outputPath)
 
 	CLZObject zObj;     
 
-	printf("sizeof(TMobTable) %d\n", sizeof(TMobTable));
+	printf("sizeof(TMobTable) %zu\n", sizeof(TMobTable));
 
 	if (!CLZO::instance().CompressEncryptedMemory(zObj, m_pMobTable, sizeof(TMobTable) * m_iMobTableSize, g_adwMobProtoKey))  
 	{
@@ -791,7 +791,7 @@ bool BuildItemTable(const char* nameFile)
 	//	4)'item_proto_test.txt' ���� [���ο�] ������ m_pItemTable �� �� ������.
 	//^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^//
 
-	fprintf(stderr, "sizeof(TClientItemTable): %u\n", sizeof(TClientItemTable));
+	fprintf(stderr, "sizeof(TClientItemTable): %zu\n", sizeof(TClientItemTable));
 
 	//=================================================================//
 	//	1)'item_names.txt' ������ �о vnum:name ���� �����.

@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <deque>
 #include <mutex>
 
@@ -36,5 +37,5 @@ private:
 	std::deque<CArea *>			m_pAreaCompleteDeque;
 	std::mutex					m_AreaCompleteMutex;
 
-	bool						m_bShutdowned;
+	std::atomic<bool>			m_bShutdowned;
 };

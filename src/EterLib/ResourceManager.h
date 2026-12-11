@@ -8,7 +8,6 @@
 #include <string>
 #include <mutex>
 
-class CTextureCache;
 
 class CResourceManager : public CSingleton<CResourceManager>
 {
@@ -45,7 +44,6 @@ class CResourceManager : public CSingleton<CResourceManager>
 		void		ProcessBackgroundLoading();
 		void		PushBackgroundLoadingSet(std::set<std::string> & LoadingSet);
 
-		CTextureCache* GetTextureCache() { return m_pTextureCache; }
 
 	protected:
 		void		__DestroyDeletingResourceMap();
@@ -75,7 +73,6 @@ class CResourceManager : public CSingleton<CResourceManager>
 		TResourceRefDecreaseWaitingMap			m_pResRefDecreaseWaitingMap;
 
 		static CFileLoaderThread				ms_loadingThread;
-		CTextureCache*							m_pTextureCache;
 
 		mutable std::mutex						m_ResourceMapMutex;  // Thread-safe resource map access
 };

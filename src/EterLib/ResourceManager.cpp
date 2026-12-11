@@ -7,7 +7,6 @@
 
 #include "ResourceManager.h"
 #include "GrpImage.h"
-#include "TextureCache.h"
 #include "DecodedImageData.h"
 
 int g_iLoadingDelayTime = 1;  // Reduced from 20ms to 1ms for faster async loading
@@ -537,20 +536,12 @@ void CResourceManager::ReserveDeletingResource(CResource * pResource)
 }
 
 CResourceManager::CResourceManager()
-	: m_pTextureCache(nullptr)
 {
 	ms_loadingThread.Create(0);
-	m_pTextureCache = new CTextureCache(512);
 }
 
 CResourceManager::~CResourceManager()
 {
 	Destroy();
 	ms_loadingThread.Shutdown();
-
-	if (m_pTextureCache)
-	{
-		delete m_pTextureCache;
-		m_pTextureCache = nullptr;
-	}
 }

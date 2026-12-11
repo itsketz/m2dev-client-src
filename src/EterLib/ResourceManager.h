@@ -60,7 +60,9 @@ class CResourceManager : public CSingleton<CResourceManager>
 		typedef std::map<int, CResource* (*)(const char*)>						TResourceNewFunctionByTypePointerMap;
 		typedef std::map<CResource *, DWORD>									TResourceDeletingMap;
 		typedef std::map<DWORD, std::string>									TResourceRequestMap;
-		typedef std::map<long, CResource*>										TResourceRefDecreaseWaitingMap;
+		// multimap: all resources fetched in the same frame share one timestamp (key);
+		// a std::map kept only the first and leaked the extra reference of the others.
+		typedef std::multimap<long, CResource*>									TResourceRefDecreaseWaitingMap;
 
 	protected:
 		TResourcePointerMap						m_pCacheMap;

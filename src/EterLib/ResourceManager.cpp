@@ -179,6 +179,9 @@ void CResourceManager::__DestroyResourceMap()
 	}
 
 	stl_wipe_second(m_pResMap);
+
+	// Pending pre-load references point to resources deleted above.
+	m_pResRefDecreaseWaitingMap.clear();
 }
 
 void CResourceManager::DestroyDeletingList()

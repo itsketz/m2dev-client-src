@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+      - ki
+  workflow_dispatch:
 
 jobs:
   win:

@@ -143,18 +143,18 @@
 
 ### Schritt 3c
 *Python-Runtime & Bindings*
-- [ ] `[3c-01]` Python-2-Kompatibilitäts-Shims (`Py_InitModule`, `PyString_AsString` …) – `src:src/ScriptLib/PythonUtils.h`; auf native Py3-Modul-Definition (`PyModuleDef`) umstellen.
-- [ ] `[3c-02]` `Py_FrozenFlag = 1` (veraltet seit Python 3.12) – `src:src/ScriptLib/PythonLauncher.cpp`; Umstieg auf `PyConfig`.
-- [ ] `[3c-03]` Nur Release-Lib `python314_static.lib` vorhanden, Debug-Build nutzt `/MTd` – mögliche CRT-Konflikte (zu prüfen) – `src:extern/library/Python`.
-- [ ] `[3c-04]` `python314_static.lib` (~105 MB) direkt in Git ohne LFS.
+- [-] `[3c-01]` Py2-Shims (`Py_InitModule`, `PyString_*`, `PyInt_*`) **bewusst behalten**: Der Shim erzeugt korrekte Py3-Module (`PyModuleDef` + `PyModule_Create`, Eintrag in `sys.modules`); eine Umstellung der 34 Module auf `PyImport_AppendInittab` ändert die Initialisierungsreihenfolge und ist ohne Laufzeittest nicht absicherbar. Kein funktionaler Nutzen.
+- [x] `[3c-02]` `Py_FrozenFlag` → `PyConfig` (`pathconfig_warnings=0`, sonst Verhalten wie `Py_Initialize()`) – `src@75fbd3c`; Sequenz lokal gegen Python 3.13 getestet.
+- [x] `[3c-03]` Debug-Build per CI geprüft (neue Eingabe `config` im Workflow, `src@506fe92`): Konflikt LNK4098 (LIBCMT neben LIBCMTD durch die /MT-Python-Lib) gefunden und mit `/NODEFAULTLIB:LIBCMT` nur für Debug behoben – `src@7c74a11`; Debug-CI `48881637657` ohne Fehler/Konflikt. Verbleibend: LNK4075 (/INCREMENTAL wird wegen LTCG der Python-Lib ignoriert, harmlos).
+- [-] `[3c-04]` `python314_static.lib` (99,7 MiB, knapp unter GitHub-Grenze 100 MiB) bleibt ohne LFS: Umstellung brächte ohne Umschreiben der Historie keinen Platzgewinn; bei einem späteren Python-Update, das die Grenze überschreitet, LFS einrichten.
 
 ### Schritt 3d
 *Granny & Grafik/DirectX*
-- [ ] `[3d-01]` Direct3D 9Ex + **D3DX9** aus dem Legacy-DirectX-SDK – `src:src/EterLib/GrpDevice.cpp`, `extern/library/DirectX`.
-- [ ] `[3d-02]` Shader: nur Inline-Assembler `vs.1.1` für SpeedTree (`src:src/SpeedTreeLib/VertexShaders.h`), sonst Fixed-Function-Pipeline.
-- [ ] `[3d-03]` Granny 2.11.8 (2017), Skinning auf der CPU (`GrannyDeformPositionNormal`) – `src:src/EterGrnLib/Mesh.cpp`.
-- [ ] `[3d-04]` SpeedTreeRT 1.6.0 (2003) – `src:extern/include/SpeedTreeRT.h`.
-- [ ] `[3d-05]` Für Granny gibt es nur eine Lib für alle Konfigurationen (zu prüfen auf Debug-CRT-Konflikte).
+- [!] `[3d-01]` **BLOCKIERT** – Wechsel von D3D9Ex/D3DX9 auf D3D11 o. ä. bedeutet eine Neuschreibung von EterLib/EterGrnLib/SpeedTreeLib (Device, Texturen, Fixed-Function-States, D3DX-Mathe, Effekte); nicht ohne GPU-/Laufzeittest machbar. Der Build nutzt bereits D3D9**Ex**; D3DX9 bleibt als statische Legacy-Abhängigkeit.
+- [!] `[3d-02]` **BLOCKIERT** – Shader-Modernisierung (vs.1.1 → HLSL) hängt an [3d-01]/[3d-04] und ist ohne Sichtprüfung nicht verifizierbar.
+- [!] `[3d-03]` **BLOCKIERT** – Granny ist proprietär (nur Binär-Lib 2.11.8, kein Update verfügbar); GPU-Skinning erfordert neue Shader-Pipeline ([3d-02]).
+- [!] `[3d-04]` **BLOCKIERT** – SpeedTreeRT 1.6.0 proprietär, keine neuere Lib/Quellen im Projekt.
+- [x] `[3d-05]` Debug-Build mit der einzigen Granny-Lib per CI geprüft (`48881637657`): kein CRT-Konflikt durch Granny (Konflikt kam von der Python-Lib, behoben in [3c-03]).
 
 ---
 

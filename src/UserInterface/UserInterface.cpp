@@ -1,6 +1,5 @@
 #include "StdAfx.h"
 #include "PythonApplication.h"
-#include "PythonExceptionSender.h"
 #include "resource.h"
 #include "Version.h"
 

@@ -12,6 +12,5 @@
 void initgrp();
 void initgrpImage();
 void initgrpText();
-void initgrpThing();
 void initscriptWindow();
 void initwndMgr();

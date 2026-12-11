@@ -9,17 +9,6 @@ static std::string gs_stServerInfo;
 extern BOOL gs_bEmpireLanuageEnable;
 std::list<std::string> g_kList_strCommand;
 
-PyObject* netGetBettingGuildWarValue(PyObject* poSelf, PyObject* poArgs)
-{
-	char* szName;
-	if (!PyTuple_GetString(poArgs, 0, &szName))
-		return Py_BuildException();
-
-	
-	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
-	return Py_BuildValue("i", rkNetStream.EXPORT_GetBettingGuildWarValue(szName));
-}
-
 PyObject* netSetServerInfo(PyObject* poSelf, PyObject* poArgs)
 {
 	char* szFileName;
@@ -81,16 +70,6 @@ PyObject* netWarp(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* netLoadInsultList(PyObject* poSelf, PyObject* poArgs)
-{
-	char* szFileName;
-	if (!PyTuple_GetString(poArgs, 0, &szFileName))
-		return Py_BuildException();
-
-	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
-	return Py_BuildValue("i", rkNetStream.LoadInsultList(szFileName));
-}
-
 PyObject* netUploadMark(PyObject* poSelf, PyObject* poArgs)
 {
 	char* szFileName;
@@ -121,12 +100,6 @@ PyObject* netGetEmpireID(PyObject* poSelf, PyObject* poArgs)
 {
 	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
 	return Py_BuildValue("i", rkNetStream.GetEmpireID());
-}
-
-PyObject* netGetMainActorVID(PyObject* poSelf, PyObject* poArgs)
-{
-	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
-	return Py_BuildValue("i", rkNetStream.GetMainActorVID());
 }
 
 PyObject* netGetMainActorRace(PyObject* poSelf, PyObject* poArgs)
@@ -190,11 +163,6 @@ PyObject* netGetFieldMusicFileName(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildValue("s", rkNetStream.GetFieldMusicFileName());
 }
 
-PyObject* netGetFieldMusicVolume(PyObject* poSelf, PyObject* poArgs)
-{
-	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
-	return Py_BuildValue("f", rkNetStream.GetFieldMusicVolume());
-}
 // END_OF_SUPPORT_BGM
 
 PyObject* netSetPhaseWindow(PyObject* poSelf, PyObject* poArgs)
@@ -355,13 +323,6 @@ PyObject* netSetLoginInfo(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* netSetOfflinePhase(PyObject* poSelf, PyObject* poArgs)
-{
-	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
-	rkNetStream.SetOffLinePhase();
-	return Py_BuildNone();
-}
-
 PyObject* netSendSelectEmpirePacket(PyObject* poSelf, PyObject* poArgs)
 {
 	int iEmpireIndex;
@@ -370,21 +331,6 @@ PyObject* netSendSelectEmpirePacket(PyObject* poSelf, PyObject* poArgs)
 
 	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
 	rkNetStream.SendSelectEmpirePacket(iEmpireIndex);
-	return Py_BuildNone();
-}
-
-PyObject* netSendLoginPacket(PyObject* poSelf, PyObject* poArgs)
-{
-	char* szName;
-	if (!PyTuple_GetString(poArgs, 0, &szName))
-		return Py_BuildException();
-
-	char* szPwd;
-	if (!PyTuple_GetString(poArgs, 1, &szPwd))
-		return Py_BuildException();
-
-	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
-	rkNetStream.SendLoginPacketNew(szName, szPwd);
 	return Py_BuildNone();
 }
 
@@ -469,17 +415,6 @@ PyObject* netSendWhisperPacket(PyObject* poSelf, PyObject* poArgs)
 
 	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
 	rkNetStream.SendWhisperPacket(szName, szLine);
-	return Py_BuildNone();
-}
-
-PyObject* netSendCharacterPositionPacket(PyObject* poSelf, PyObject* poArgs)
-{
-	int iPosition;
-	if (!PyTuple_GetInteger(poArgs, 0, &iPosition))
-		return Py_BuildException();
-
-	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
-	rkNetStream.SendCharacterPositionPacket((BYTE) iPosition);
 	return Py_BuildNone();
 }
 
@@ -699,17 +634,6 @@ PyObject* netSendItemDropPacketNew(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* netSendElkDropPacket(PyObject* poSelf, PyObject* poArgs)
-{
-	int iElk;
-	if (!PyTuple_GetInteger(poArgs, 0, &iElk))
-		return Py_BuildException();
-
-	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
-	rkNetStream.SendItemDropPacket(TItemPos(RESERVED_WINDOW, 0), (DWORD) iElk);
-	return Py_BuildNone();
-}
-
 PyObject* netSendGoldDropPacketNew(PyObject* poSelf, PyObject* poArgs)
 {
 	int iElk;
@@ -757,17 +681,6 @@ PyObject* netSendItemMovePacket(PyObject* poSelf, PyObject* poArgs)
 
 	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
 	rkNetStream.SendItemMovePacket(Cell, ChangeCell, (BYTE) num);
-	return Py_BuildNone();
-}
-
-PyObject* netSendItemPickUpPacket(PyObject* poSelf, PyObject* poArgs)
-{
-	int vid;
-	if (!PyTuple_GetInteger(poArgs, 0, &vid))
-		return Py_BuildException();
-
-	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
-	rkNetStream.SendItemPickUpPacket(vid);
 	return Py_BuildNone();
 }
 
@@ -882,17 +795,6 @@ PyObject* netSendExchangeItemAddPacket(PyObject* poSelf, PyObject* poArgs)
 
 	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
 	rkNetStream.SendExchangeItemAddPacket(TItemPos(bWindowType, wSlotIndex), iDisplaySlotIndex);
-	return Py_BuildNone();
-}
-
-PyObject* netSendExchangeItemDelPacket(PyObject* poSelf, PyObject* poArgs)
-{
-	int pos;
-	if (!PyTuple_GetInteger(poArgs, 0, &pos))
-		return Py_BuildException();
-
-	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
-	rkNetStream.SendExchangeItemDelPacket((BYTE) pos);
 	return Py_BuildNone();
 }
 
@@ -1554,84 +1456,10 @@ PyObject* netSetSkillGroupFake(PyObject* poSelf, PyObject* poArgs)
 #include "GuildMarkUploader.h"
 #include "GuildMarkDownloader.h"
 
-PyObject* netSendGuildSymbol(PyObject* poSelf, PyObject* poArgs)
-{
-	char * szIP;
-	if (!PyTuple_GetString(poArgs, 0, &szIP))
-		return Py_BuildException();
-	int iPort;
-	if (!PyTuple_GetInteger(poArgs, 1, &iPort))
-		return Py_BuildException();
-	char * szFileName;
-	if (!PyTuple_GetString(poArgs, 2, &szFileName))
-		return Py_BuildException();
-	int iGuildID;
-	if (!PyTuple_GetInteger(poArgs, 3, &iGuildID))
-		return Py_BuildException();
-
-	CNetworkAddress kAddress;
-	kAddress.Set(szIP, iPort);
-
-	UINT uiError;
-
-	CGuildMarkUploader& rkGuildMarkUploader=CGuildMarkUploader::Instance();
-	if (!rkGuildMarkUploader.ConnectToSendSymbol(kAddress, 0, 0, iGuildID, szFileName, &uiError))
-	{
-		assert(!"Failed connecting to send symbol");
-	}
-
-	return Py_BuildNone();
-}
-
-PyObject* netDisconnectUploader(PyObject* poSelf, PyObject* poArgs)
-{
-	CGuildMarkUploader& rkGuildMarkUploader=CGuildMarkUploader::Instance();
-	rkGuildMarkUploader.Disconnect();
-	return Py_BuildNone();
-}
-
-PyObject* netRecvGuildSymbol(PyObject* poSelf, PyObject* poArgs)
-{
-	char * szIP;
-	if (!PyTuple_GetString(poArgs, 0, &szIP))
-		return Py_BuildException();
-	int iPort;
-	if (!PyTuple_GetInteger(poArgs, 1, &iPort))
-		return Py_BuildException();
-	int iGuildID;
-	if (!PyTuple_GetInteger(poArgs, 2, &iGuildID))
-		return Py_BuildException();
-
-	CNetworkAddress kAddress;
-	kAddress.Set(szIP, iPort);
-
-	std::vector<DWORD> kVec_dwGuildID;
-	kVec_dwGuildID.clear();
-	kVec_dwGuildID.push_back(iGuildID);
-
-	CGuildMarkDownloader& rkGuildMarkDownloader=CGuildMarkDownloader::Instance();
-	if (!rkGuildMarkDownloader.ConnectToRecvSymbol(kAddress, 0, 0, kVec_dwGuildID))
-	{
-		assert(!"Failed connecting to recv symbol");
-	}
-
-	return Py_BuildNone();
-}
-
-PyObject* netRegisterErrorLog(PyObject* poSelf, PyObject* poArgs)
-{
-	char * szLog;
-	if (!PyTuple_GetString(poArgs, 0, &szLog))
-		return Py_BuildException();
-
-	return Py_BuildNone();
-}
-
 void initnet()
 {
 	static PyMethodDef s_methods[] =
 	{
-		{ "GetBettingGuildWarValue",			netGetBettingGuildWarValue,				METH_VARARGS },
 		{ "EnableChatInsultFilter",				netEnableChatInsultFilter,				METH_VARARGS },
 		{ "SetServerInfo",						netSetServerInfo,						METH_VARARGS },
 		{ "GetServerInfo",						netGetServerInfo,						METH_VARARGS },
@@ -1643,12 +1471,10 @@ void initnet()
 		{ "SetMarkServer",						netSetMarkServer,						METH_VARARGS },
 		{ "IsChatInsultIn",						netIsChatInsultIn,						METH_VARARGS },
 		{ "IsInsultIn",							netIsInsultIn,							METH_VARARGS },
-		{ "LoadInsultList",						netLoadInsultList,						METH_VARARGS },
 		{ "UploadMark",							netUploadMark,							METH_VARARGS },
 		{ "UploadSymbol",						netUploadSymbol,						METH_VARARGS },
 		{ "GetGuildID",							netGetGuildID,							METH_VARARGS },
 		{ "GetEmpireID",						netGetEmpireID,							METH_VARARGS },
-		{ "GetMainActorVID",					netGetMainActorVID,						METH_VARARGS },
 		{ "GetMainActorRace",					netGetMainActorRace,					METH_VARARGS },
 		{ "GetMainActorEmpire",					netGetMainActorEmpire,					METH_VARARGS },
 		{ "GetMainActorSkillGroup",				netGetMainActorSkillGroup,				METH_VARARGS },
@@ -1657,7 +1483,6 @@ void initnet()
 
 		// FIELD_MUSIC
 		{ "GetFieldMusicFileName",				netGetFieldMusicFileName,				METH_VARARGS },
-		{ "GetFieldMusicVolume",				netGetFieldMusicVolume,					METH_VARARGS },
 		// END_OF_FIELD_MUSIC
 
 		{ "ToggleGameDebugInfo",				netToggleGameDebugInfo,					METH_VARARGS },
@@ -1677,7 +1502,6 @@ void initnet()
 		{ "ConnectTCP",							netConnectTCP,							METH_VARARGS },
 		{ "ConnectToAccountServer",				netConnectToAccountServer,				METH_VARARGS },
 
-		{ "SendLoginPacket",					netSendLoginPacket,						METH_VARARGS },
 		{ "SendSelectEmpirePacket",				netSendSelectEmpirePacket,				METH_VARARGS },
 		{ "SendSelectCharacterPacket",			netSendSelectCharacterPacket,			METH_VARARGS },
 		{ "SendChangeNamePacket",				netSendChangeNamePacket,				METH_VARARGS },
@@ -1689,13 +1513,10 @@ void initnet()
 		{ "SendItemUseToItemPacket",			netSendItemUseToItemPacket,				METH_VARARGS },
 		{ "SendItemDropPacket",					netSendItemDropPacket,					METH_VARARGS },
 		{ "SendItemDropPacketNew",				netSendItemDropPacketNew,				METH_VARARGS },
-		{ "SendElkDropPacket",					netSendElkDropPacket,					METH_VARARGS },
 		{ "SendGoldDropPacketNew",				netSendGoldDropPacketNew,				METH_VARARGS },
 		{ "SendItemMovePacket",					netSendItemMovePacket,					METH_VARARGS },
-		{ "SendItemPickUpPacket",				netSendItemPickUpPacket,				METH_VARARGS },
 		{ "SendGiveItemPacket",					netSendGiveItemPacket,					METH_VARARGS },
 
-		{ "SetOfflinePhase",					netSetOfflinePhase,						METH_VARARGS },
 		{ "Disconnect",							netDisconnect,							METH_VARARGS },
 		{ "IsConnect",							netIsConnect,							METH_VARARGS },
 
@@ -1703,7 +1524,6 @@ void initnet()
 		{ "SendEmoticon",						netSendEmoticon,						METH_VARARGS },
 		{ "SendWhisperPacket",					netSendWhisperPacket,					METH_VARARGS },
 
-		{ "SendCharacterPositionPacket",		netSendCharacterPositionPacket,			METH_VARARGS },
 
 		{ "SendShopEndPacket",					netSendShopEndPacket,					METH_VARARGS },
 		{ "SendShopBuyPacket",					netSendShopBuyPacket,					METH_VARARGS },
@@ -1712,7 +1532,6 @@ void initnet()
 
 		{ "SendExchangeStartPacket",			netSendExchangeStartPacket,				METH_VARARGS },
 		{ "SendExchangeItemAddPacket",			netSendExchangeItemAddPacket,			METH_VARARGS },
-		{ "SendExchangeItemDelPacket",			netSendExchangeItemDelPacket,			METH_VARARGS },
 		{ "SendExchangeElkAddPacket",			netSendExchangeElkAddPacket,			METH_VARARGS },
 		{ "SendExchangeAcceptPacket",			netSendExchangeAcceptPacket,			METH_VARARGS },
 		{ "SendExchangeExitPacket",				netSendExchangeExitPacket,				METH_VARARGS },
@@ -1779,12 +1598,8 @@ void initnet()
 		{ "SetSkillGroupFake",						netSetSkillGroupFake,						METH_VARARGS },
 
 		// Guild Symbol
-		{ "SendGuildSymbol",						netSendGuildSymbol,							METH_VARARGS },
-		{ "DisconnectUploader",						netDisconnectUploader,						METH_VARARGS },
-		{ "RecvGuildSymbol",						netRecvGuildSymbol,							METH_VARARGS },
 
 		// Log
-		{ "RegisterErrorLog",						netRegisterErrorLog,						METH_VARARGS },
 
 		{ NULL,										NULL,										NULL },
 	};

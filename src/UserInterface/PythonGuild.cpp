@@ -486,11 +486,6 @@ PyObject * guildGetGuildMemberCount(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("ii", rGuildInfo.dwCurrentMemberCount, rGuildInfo.dwMaxMemberCount);
 }
 
-PyObject * guildGetGuildMemberLevelSummary(PyObject * poSelf, PyObject * poArgs)
-{
-	return Py_BuildValue("i", CPythonGuild::Instance().GetGuildMemberLevelSummary());
-}
-
 PyObject * guildGetGuildMemberLevelAverage(PyObject * poSelf, PyObject * poArgs)
 {
 	return Py_BuildValue("i", CPythonGuild::Instance().GetGuildMemberLevelAverage());
@@ -526,24 +521,6 @@ PyObject * guildGetGuildSkillLevel(PyObject * poSelf, PyObject * poArgs)
 }
 
 PyObject * guildGetSkillLevel(PyObject * poSelf, PyObject * poArgs)
-{
-	int iSlotIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iSlotIndex))
-		return Py_BuildException();
-
-	std::map<DWORD, DWORD>::iterator itor = g_GuildSkillSlotToIndexMap.find(iSlotIndex);
-
-	if (g_GuildSkillSlotToIndexMap.end() == itor)
-		return Py_BuildValue("i", 0);
-
-	DWORD dwSkillIndex = itor->second;
-	assert(dwSkillIndex < CPythonGuild::GUILD_SKILL_MAX_NUM);
-
-	const CPythonGuild::TGuildSkillData & c_rSkillData = CPythonGuild::Instance().GetGuildSkillDataRef();
-	return Py_BuildValue("i", c_rSkillData.bySkillLevel[dwSkillIndex]);
-}
-
-PyObject * guildGetSkillMaxLevelNew(PyObject * poSelf, PyObject * poArgs)
 {
 	int iSlotIndex;
 	if (!PyTuple_GetInteger(poArgs, 0, &iSlotIndex))
@@ -758,7 +735,6 @@ void initguild()
 		{ "GetGuildLevel",					guildGetGuildLevel,					METH_VARARGS },
 		{ "GetGuildExperience",				guildGetGuildExperience,			METH_VARARGS },
 		{ "GetGuildMemberCount",			guildGetGuildMemberCount,			METH_VARARGS },
-		{ "GetGuildMemberLevelSummary",		guildGetGuildMemberLevelSummary,	METH_VARARGS },
 		{ "GetGuildMemberLevelAverage",		guildGetGuildMemberLevelAverage,	METH_VARARGS },
 		{ "GetGuildExperienceSummary",		guildGetGuildExperienceSummary,		METH_VARARGS },
 
@@ -767,7 +743,6 @@ void initguild()
 		{ "GetDragonPowerPoint",			guildGetDragonPowerPoint,			METH_VARARGS },
 		{ "GetGuildSkillLevel",				guildGetGuildSkillLevel,			METH_VARARGS },
 		{ "GetSkillLevel",					guildGetSkillLevel,					METH_VARARGS },
-		{ "GetSkillMaxLevelNew",			guildGetSkillMaxLevelNew,			METH_VARARGS },
 
 		{ "SetSkillIndex",					guildSetSkillIndex,					METH_VARARGS },
 		{ "GetSkillIndex",					guildGetSkillIndex,					METH_VARARGS },

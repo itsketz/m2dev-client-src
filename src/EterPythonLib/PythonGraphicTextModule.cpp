@@ -30,17 +30,6 @@ PyObject* grpTextDestroy(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* grpTextGetSize(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicTextInstance* pTextInstance;
-	if (!PyTuple_GetTextInstance(poArgs, 0, &pTextInstance))
-		return Py_BuildException();
-
-	int width, height;
-	pTextInstance->GetTextSize(&width, &height);
-	return Py_BuildValue("(i, i)", width, height);
-}
-
 PyObject* grpTextSetPosition(PyObject* poSelf, PyObject* poArgs)
 {
 	CGraphicTextInstance* pTextInstance;
@@ -158,30 +147,6 @@ PyObject* grpTextSetFontColor(PyObject* poSelf, PyObject* poArgs)
 		return Py_BuildException();
 	}
 
-	return Py_BuildNone();
-}
-
-PyObject* grpTextSetOutLineColor(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicTextInstance* pTextInstance;
-	if (!PyTuple_GetTextInstance(poArgs, 0, &pTextInstance))
-		return Py_BuildException();
-
-	float fRed;
-	if (!PyTuple_GetFloat(poArgs, 1, &fRed))
-		return Py_BuildException();
-	float fGreen;
-	if (!PyTuple_GetFloat(poArgs, 2, &fGreen))
-		return Py_BuildException();
-	float fBlue;
-	if (!PyTuple_GetFloat(poArgs, 3, &fBlue))
-		return Py_BuildException();
-
-	float fAlpha;
-	if (!PyTuple_GetFloat(poArgs, 4, &fAlpha))
-		return Py_BuildException();
-
-	pTextInstance->SetOutLineColor(fRed, fGreen, fBlue, fAlpha);
 	return Py_BuildNone();
 }
 
@@ -379,21 +344,6 @@ PyObject* grpGetSplitingTextLine(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildValue("s", strLine.c_str());
 }
 
-PyObject* grpTextPixelPositionToCharacterPosition(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicTextInstance * pTextInstance;
-	if (!PyTuple_GetTextInstance(poArgs, 0, &pTextInstance))
-		return Py_BuildException();
-
-	int iPixelPosition;
-	if (!PyTuple_GetInteger(poArgs, 1, &iPixelPosition))
-		return Py_BuildException();
-
-	int iCharacterPosition = pTextInstance->PixelPositionToCharacterPosition(iPixelPosition);
-
-	return Py_BuildValue("i", iCharacterPosition);
-}
-
 void initgrpText()
 {
 	static PyMethodDef s_methods[] =
@@ -404,12 +354,10 @@ void initgrpText()
 		{ "Destroy",							grpTextDestroy,								METH_VARARGS },
 		{ "SetFontName",						grpTextSetFontName,							METH_VARARGS },
 		{ "SetFontColor",						grpTextSetFontColor,						METH_VARARGS },
-		{ "SetOutLineColor",					grpTextSetOutLineColor,						METH_VARARGS },
 		{ "SetSecret",							grpTextSetSecret,							METH_VARARGS },
 		{ "SetOutline",							grpTextOutline,								METH_VARARGS },
 		{ "SetText",							grpTextSetText,								METH_VARARGS },
 		{ "GetText",							grpTextGetText,								METH_VARARGS },
-		{ "GetSize",							grpTextGetSize,								METH_VARARGS },
 		{ "SetPosition",						grpTextSetPosition,							METH_VARARGS },
 		{ "ShowCursor",							grpTextShowCursor,							METH_VARARGS },
 		{ "HideCursor",							grpTextHideCursor,							METH_VARARGS },
@@ -418,7 +366,6 @@ void initgrpText()
 		{ "SetMax",								grpSetMax,									METH_VARARGS },
 		{ "GetSplitingTextLineCount",			grpGetSplitingTextLineCount,				METH_VARARGS },
 		{ "GetSplitingTextLine",				grpGetSplitingTextLine,						METH_VARARGS },
-		{ "PixelPositionToCharacterPosition",	grpTextPixelPositionToCharacterPosition,	METH_VARARGS },
 		{ NULL, NULL, NULL },
 	};
 

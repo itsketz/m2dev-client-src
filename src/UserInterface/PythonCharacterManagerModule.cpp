@@ -481,50 +481,6 @@ PyObject * chrmgrRegisterRaceName(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * chrmgrSetShapeModel(PyObject* poSelf, PyObject* poArgs)
-{
-	int eShape;
-	if (!PyTuple_GetInteger(poArgs, 0, &eShape))
-		return Py_BadArgument();
-
-	char * szFileName;
-	if (!PyTuple_GetString(poArgs, 1, &szFileName))
-		return Py_BadArgument();
-
-
-	CRaceData * pRaceData = CRaceManager::Instance().GetSelectedRaceDataPointer();
-	if (!pRaceData)
-		return Py_BuildException("RaceData has not selected!");
-
-	pRaceData->SetShapeModel(eShape, szFileName);
-	return Py_BuildNone();
-}
-
-PyObject * chrmgrAppendShapeSkin(PyObject* poSelf, PyObject* poArgs)
-{
-	int eShape;
-	if (!PyTuple_GetInteger(poArgs, 0, &eShape))
-		return Py_BadArgument();
-
-	int ePart;
-	if (!PyTuple_GetInteger(poArgs, 1, &ePart))
-		return Py_BadArgument();
-
-	char * szSrcFileName;
-	if (!PyTuple_GetString(poArgs, 2, &szSrcFileName))
-		return Py_BadArgument();
-
-	char * szDstFileName;
-	if (!PyTuple_GetString(poArgs, 3, &szDstFileName))
-		return Py_BadArgument();
-
-	CRaceData * pRaceData = CRaceManager::Instance().GetSelectedRaceDataPointer();
-	if (!pRaceData)
-		return Py_BuildException("RaceData has not selected!");
-
-	pRaceData->AppendShapeSkin(eShape, ePart, szSrcFileName, szDstFileName);
-	return Py_BuildNone();
-}
 //////////////////////////////////////////////////////////////////////////
 // RaceData 관련 끝
 //////////////////////////////////////////////////////////////////////////
@@ -615,36 +571,6 @@ PyObject * chrmgrToggleDirectionLine(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * chrmgrRegisterPointEffect(PyObject* poSelf, PyObject* poArgs)
-{
-	int iEft;
-	if (!PyTuple_GetInteger(poArgs, 0, &iEft))
-		return Py_BadArgument();
-
-	char * szFileName;
-	if (!PyTuple_GetString(poArgs, 1, &szFileName))
-		return Py_BadArgument();
-
-	CPythonCharacterManager& rkChrMgr=CPythonCharacterManager::Instance();
-	rkChrMgr.RegisterPointEffect(iEft, szFileName);
-	return Py_BuildNone();
-}
-
-PyObject * chrmgrShowPointEffect(PyObject* poSelf, PyObject* poArgs)
-{
-	int nVID;
-	if (!PyTuple_GetInteger(poArgs, 0, &nVID))
-		return Py_BadArgument();
-
-	int nEft;
-	if (!PyTuple_GetInteger(poArgs, 1, &nEft))
-		return Py_BadArgument();
-
-	CPythonCharacterManager & rkChrMgr = CPythonCharacterManager::Instance();
-	rkChrMgr.ShowPointEffect(nEft, nVID >= 0 ? nVID : 0xffffffff);
-	return Py_BuildNone();
-}
-
 
 void CPythonCharacterManager::SCRIPT_SetAffect(DWORD dwVID, DWORD eState, BOOL isVisible)
 {
@@ -727,8 +653,6 @@ void initchrmgr()
 		{ "SetEmpireNameMode",			chrmgrSetEmpireNameMode,				METH_VARARGS },
 		{ "GetVIDInfo",					chrmgrGetVIDInfo,						METH_VARARGS },
 		{ "GetPickedVID",				chrmgrGetPickedVID,						METH_VARARGS },
-		{ "SetShapeModel",				chrmgrSetShapeModel,					METH_VARARGS },
-		{ "AppendShapeSkin",			chrmgrAppendShapeSkin,					METH_VARARGS },
 		{ "SetPathName",				chrmgrSetPathName,						METH_VARARGS },
 		{ "LoadRaceData",				chrmgrLoadRaceData,						METH_VARARGS },
 		{ "LoadLocalRaceData",			chrmgrLoadLocalRaceData,				METH_VARARGS },
@@ -754,8 +678,6 @@ void initchrmgr()
 		{ "IsPossibleEmoticon",			chrmgrIsPossibleEmoticon,				METH_VARARGS },
 		{ "RegisterEffect",				chrmgrRegisterEffect,					METH_VARARGS },
 		{ "RegisterCacheEffect",		chrmgrRegisterCacheEffect,				METH_VARARGS },
-		{ "RegisterPointEffect",		chrmgrRegisterPointEffect,				METH_VARARGS },
-		{ "ShowPointEffect",			chrmgrShowPointEffect,					METH_VARARGS },
 		{ "ToggleDirectionLine",		chrmgrToggleDirectionLine,				METH_VARARGS },
 		{ "SetMovingSpeed",				chrmgrSetMovingSpeed,					METH_VARARGS },
 		{ "SetDustGap",					chrmgrSetDustGap,						METH_VARARGS },

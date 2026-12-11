@@ -56,30 +56,6 @@ PyObject* grpImageGenerate(PyObject * poSelf, PyObject* poArgs)
 	return Py_BuildValue("K", pImageInstance);
 }
 
-PyObject* grpImageGenerateExpanded(PyObject* poSelf, PyObject* poArgs)
-{										  
-	char * szFileName;
-	
-	if (!PyTuple_GetString(poArgs, 0, &szFileName))
-		return Py_BadArgument();
-
-	if (strlen(szFileName) <= 0)
-		return Py_BuildValue("K", 0);
-
-	CResource* pResource = CResourceManager::Instance().GetResourcePointer(szFileName);
-
-	if (!pResource->IsType(CGraphicImage::Type()))
-		return Py_BuildException("Resource is not an image (filename: %s)", szFileName);
-
-	CGraphicExpandedImageInstance * pImageInstance = CGraphicExpandedImageInstance::New();
-	pImageInstance->SetImagePointer(static_cast<CGraphicImage*>(pResource));
-
-	if (pImageInstance->IsEmpty())
-		return Py_BuildException("Cannot load image (filename: %s)", szFileName);
-	
-	return Py_BuildValue("K", pImageInstance);
-}
-
 PyObject* grpImageGenerateFromHandle(PyObject * poSelf, PyObject* poArgs)
 {
 	CGraphicImage* iHandle;
@@ -104,35 +80,6 @@ PyObject* grpImageDelete(PyObject* poSelf, PyObject* poArgs)
 
 	CGraphicImageInstance::Delete(pImageInstance);
 	
-	return Py_BuildNone();
-}
-
-PyObject* grpImageDeleteExpanded(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicExpandedImageInstance * pExpandedImageInstance;
-	if (!PyTuple_GetExpandedImageInstance(poArgs, 0, &pExpandedImageInstance))
-		return Py_BadArgument();
-
-	CGraphicExpandedImageInstance::Delete(pExpandedImageInstance);	
-	return Py_BuildNone();
-}
-
-PyObject* grpImageSetFileName(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicImageInstance * pImageInstance;
-	if (!PyTuple_GetImageInstance(poArgs, 0, &pImageInstance))
-		return Py_BadArgument();
-	
-	char * szFileName;
-	if (!PyTuple_GetString(poArgs, 1, &szFileName))
-		return Py_BadArgument();
-
-	CResource * pResource = CResourceManager::Instance().GetResourcePointer(szFileName);
-
-	if (!pResource->IsType(CGraphicImage::Type()))
-		return Py_BuildException("Resource is not an image (filename: %s)", szFileName);
-
-	pImageInstance->SetImagePointer(static_cast<CGraphicImage*>(pResource));
 	return Py_BuildNone();
 }
 
@@ -291,11 +238,8 @@ void initgrpImage()
 		{ "Render",					grpImageRender,					METH_VARARGS },
 		{ "SetPosition",			grpSetImagePosition,			METH_VARARGS },
 		{ "Generate",				grpImageGenerate,				METH_VARARGS },
-		{ "GenerateExpanded",		grpImageGenerateExpanded,		METH_VARARGS },
 		{ "GenerateFromHandle",		grpImageGenerateFromHandle,		METH_VARARGS },
 		{ "Delete",					grpImageDelete,					METH_VARARGS },
-		{ "DeleteExpanded",			grpImageDeleteExpanded,			METH_VARARGS },
-		{ "SetFileName",			grpImageSetFileName,			METH_VARARGS },		
 		{ "SetOrigin",				grpSetImageOrigin,				METH_VARARGS },
 		{ "SetRotation",			grpSetImageRotation,			METH_VARARGS },
 		{ "SetScale",				grpSetImageScale,				METH_VARARGS },

@@ -153,11 +153,6 @@ CPythonSafeBox::~CPythonSafeBox()
 {
 }
 
-PyObject * safeboxGetCurrentSafeboxSize(PyObject * poSelf, PyObject * poArgs)
-{
-	return Py_BuildValue("i", CPythonSafeBox::Instance().GetCurrentSafeBoxSize());
-}
-
 PyObject * safeboxGetItemID(PyObject * poSelf, PyObject * poArgs)
 {
 	int ipos;
@@ -314,7 +309,6 @@ void initsafebox()
 	static PyMethodDef s_methods[] =
 	{
 		// SafeBox
-		{ "GetCurrentSafeboxSize",		safeboxGetCurrentSafeboxSize,			METH_VARARGS },
 		{ "GetItemID",					safeboxGetItemID,						METH_VARARGS },
 		{ "GetItemCount",				safeboxGetItemCount,					METH_VARARGS },
 		{ "GetItemFlags",				safeboxGetItemFlags,					METH_VARARGS },

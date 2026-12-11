@@ -1948,28 +1948,6 @@ PyObject * skillCheckRequirementSueccess(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("i", TRUE);
 }
 
-PyObject * skillGetNeedCharacterLevel(PyObject * poSelf, PyObject * poArgs)
-{
-	int iSkillIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iSkillIndex))
-		return Py_BadArgument();
-
-	CPythonSkill::SSkillData * c_pSkillData;
-	if (!CPythonSkill::Instance().GetSkillData(iSkillIndex, &c_pSkillData))
-		return Py_BuildException("skill.GetNeedCharacterLevel - Failed to find skill by %d", iSkillIndex);
-
-	std::vector<CPythonSkill::TRequireStatData>::iterator itor = c_pSkillData->RequireStatDataVector.begin();
-	for (; itor != c_pSkillData->RequireStatDataVector.end(); ++itor)
-	{
-		const CPythonSkill::TRequireStatData & c_rRequireStatData = *itor;
-
-		if (POINT_LEVEL == c_rRequireStatData.byPoint)
-			return Py_BuildValue("i", c_rRequireStatData.byLevel);
-	}
-
-	return Py_BuildValue("i", 0);
-}
-
 PyObject * skillIsToggleSkill(PyObject * poSelf, PyObject * poArgs)
 {
 	int iSkillIndex;
@@ -2020,34 +1998,6 @@ PyObject * skillCanUseSkill(PyObject * poSelf, PyObject * poArgs)
 		return Py_BuildException("skill.CanUseSkill - Failed to find skill by %d", iSkillIndex);
 
 	return Py_BuildValue("i", c_pSkillData->IsCanUseSkill());
-}
-
-PyObject * skillIsLevelUpSkill(PyObject * poSelf, PyObject * poArgs)
-{
-	int iSkillIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iSkillIndex))
-		return Py_BadArgument();
-
-	CPythonSkill::SSkillData * c_pSkillData;
-	if (!CPythonSkill::Instance().GetSkillData(iSkillIndex, &c_pSkillData))
-		return Py_BuildException("skill.IsLevelUpSkill - Failed to find skill by %d", iSkillIndex);
-
-	// 모두 레벨업 가능
-
-	return Py_BuildValue("i", TRUE);
-}
-
-PyObject * skillGetIconName(PyObject * poSelf, PyObject * poArgs)
-{
-	int iSkillIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iSkillIndex))
-		return Py_BadArgument();
-
-	CPythonSkill::SSkillData * c_pSkillData;
-	if (!CPythonSkill::Instance().GetSkillData(iSkillIndex, &c_pSkillData))
-		return Py_BuildValue("s", "");
-
-	return Py_BuildValue("s", c_pSkillData->strIconFileName.c_str());
 }
 
 PyObject * skillGetIconImage(PyObject * poSelf, PyObject * poArgs)
@@ -2259,14 +2209,11 @@ void initskill()
 		{ "GetSkillRequireStatCount",				skillGetSkillRequireStatCount,				METH_VARARGS },
 		{ "GetSkillRequireStatData",				skillGetSkillRequireStatData,				METH_VARARGS },
 		{ "CanLevelUpSkill",						skillCanLevelUpSkill,						METH_VARARGS },
-		{ "IsLevelUpSkill",							skillIsLevelUpSkill,						METH_VARARGS },
 		{ "CheckRequirementSueccess",				skillCheckRequirementSueccess,				METH_VARARGS },
-		{ "GetNeedCharacterLevel",					skillGetNeedCharacterLevel,					METH_VARARGS },
 		{ "IsToggleSkill",							skillIsToggleSkill,							METH_VARARGS },
 		{ "IsUseHPSkill",							skillIsUseHPSkill,							METH_VARARGS },
 		{ "IsStandingSkill",						skillIsStandingSkill,						METH_VARARGS },
 		{ "CanUseSkill",							skillCanUseSkill,							METH_VARARGS },
-		{ "GetIconName",							skillGetIconName,							METH_VARARGS },
 		{ "GetIconImage",							skillGetIconImage,							METH_VARARGS },
 		{ "GetIconImageNew",						skillGetIconImageNew,						METH_VARARGS },
 		{ "GetIconInstance",						skillGetIconInstance,						METH_VARARGS },

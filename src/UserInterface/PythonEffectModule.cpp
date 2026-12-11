@@ -24,31 +24,6 @@ PyObject * effectRender(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * effectCreateEffect(PyObject * poSelf, PyObject * poArgs)
-{
-	char * szEffectName;
-	if (!PyTuple_GetString(poArgs, 0, &szEffectName))
-		return Py_BuildException();
-
-	CInstanceBase * pInstance = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-	TPixelPosition PixelPosition;
-	pInstance->NEW_GetPixelPosition(&PixelPosition);
-	int iIndex = CEffectManager::Instance().CreateEffect(szEffectName, PixelPosition, D3DXVECTOR3(0.0f, 0.0f, 0.0f));
-
-	return Py_BuildValue("i", iIndex);
-}
-
-PyObject * effectDeleteEffect(PyObject * poSelf, PyObject * poArgs)
-{
-	int iIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iIndex))
-		return Py_BuildException();
-
-	CEffectManager::Instance().DestroyEffectInstance(iIndex);
-
-	return Py_BuildNone();
-}
-
 PyObject * effectSetPosition(PyObject * poSelf, PyObject * poArgs)
 {
 	int iIndex;
@@ -92,8 +67,6 @@ void initeffect()
 	static PyMethodDef s_methods[] =
 	{
 		{ "RegisterEffect",				effectRegisterEffect,			METH_VARARGS },
-		{ "CreateEffect",				effectCreateEffect,				METH_VARARGS },
-		{ "DeleteEffect",				effectDeleteEffect,				METH_VARARGS },
 		{ "SetPosition",				effectSetPosition,				METH_VARARGS },
 
 		{ "RegisterIndexedFlyData",		effectRegisterIndexedFlyData,	METH_VARARGS },

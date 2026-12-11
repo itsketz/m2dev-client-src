@@ -202,8 +202,6 @@ bool CPythonLauncher::Create()
 
 	PyObject* builtins = PyImport_ImportModule("builtins");
 	if (builtins) {
-		PyModule_AddIntConstant(builtins, "TRUE", 1);
-		PyModule_AddIntConstant(builtins, "FALSE", 0);
 		PyDict_SetItemString(m_poDic, "__builtins__", builtins);
 		Py_DECREF(builtins);
 	}

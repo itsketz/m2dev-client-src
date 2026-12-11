@@ -138,20 +138,6 @@ PyObject * chatSetHeight(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * chatSetStep(PyObject* poSelf, PyObject* poArgs)
-{
-	int iID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iID))
-		return Py_BuildException();
-	int iStep;
-	if (!PyTuple_GetInteger(poArgs, 1, &iStep))
-		return Py_BuildException();
-
-	CPythonChat::Instance().SetStep(iID, iStep);
-
-	return Py_BuildNone();
-}
-
 PyObject * chatToggleChatMode(PyObject* poSelf, PyObject* poArgs)
 {
 	int iID;
@@ -276,28 +262,6 @@ PyObject * chatArrangeShowingChat(PyObject* poSelf, PyObject* poArgs)
 		return Py_BuildException();
 
 	CPythonChat::Instance().ArrangeShowingChat(iID);
-
-	return Py_BuildNone();
-}
-
-PyObject * chatIgnoreCharacter(PyObject* poSelf, PyObject* poArgs)
-{
-	char * szName;
-	if (!PyTuple_GetString(poArgs, 0, &szName))
-		return Py_BuildException();
-
-	CPythonChat::Instance().IgnoreCharacter(szName);
-
-	return Py_BuildNone();
-}
-
-PyObject * chatIsIgnoreCharacter(PyObject* poSelf, PyObject* poArgs)
-{
-	char * szName;
-	if (!PyTuple_GetString(poArgs, 0, &szName))
-		return Py_BuildException();
-
-	CPythonChat::Instance().IsIgnoreCharacter(szName);
 
 	return Py_BuildNone();
 }
@@ -492,7 +456,6 @@ void initChat()
 		{ "SetAlign",				chatSetAlign,				METH_VARARGS },
 		{ "SetWidth",				chatSetWidth,				METH_VARARGS },
 		{ "SetHeight",				chatSetHeight,				METH_VARARGS },
-		{ "SetStep",				chatSetStep,				METH_VARARGS },
 		{ "ToggleChatMode",			chatToggleChatMode,			METH_VARARGS },
 		{ "EnableChatMode",			chatEnableChatMode,			METH_VARARGS },
 		{ "DisableChatMode",		chatDisableChatMode,		METH_VARARGS },
@@ -508,8 +471,6 @@ void initChat()
 		{ "ArrangeShowingChat",		chatArrangeShowingChat,		METH_VARARGS },
 
 		// Ignore
-		{ "IgnoreCharacter",		chatIgnoreCharacter,		METH_VARARGS },
-		{ "IsIgnoreCharacter",		chatIsIgnoreCharacter,		METH_VARARGS },
 
 		// Whisper
 		{ "CreateWhisper",			chatCreateWhisper,			METH_VARARGS },

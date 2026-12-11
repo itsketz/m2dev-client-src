@@ -133,34 +133,6 @@ PyObject * backgroundGetPickingPoint(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("fff", kPPosPicked.x, kPPosPicked.y, kPPosPicked.z);
 }
 
-PyObject * backgroundBeginEnvironment(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonBackground& rkBG=CPythonBackground::Instance();
-	rkBG.BeginEnvironment();
-	return Py_BuildNone();
-}
-
-PyObject * backgroundEndEnvironemt(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonBackground& rkBG=CPythonBackground::Instance();
-	rkBG.EndEnvironment();
-	return Py_BuildNone();
-}
-
-PyObject * backgroundSetCharacterDirLight(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonBackground& rkBG = CPythonBackground::Instance();
-	rkBG.SetCharacterDirLight();
-	return Py_BuildNone();
-}
-
-PyObject * backgroundSetBackgroundDirLight(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonBackground& rkBG = CPythonBackground::Instance();
-	rkBG.SetBackgroundDirLight();
-	return Py_BuildNone();
-}
-
 PyObject * backgroundInitialize(PyObject * poSelf, PyObject * poArgs)
 {
 	CPythonBackground& rkBG=CPythonBackground::Instance();
@@ -192,63 +164,9 @@ PyObject * backgroundRender(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * backgroundRenderPCBlocker(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonBackground::Instance().RenderPCBlocker();
-	return Py_BuildNone();
-}
-
 PyObject * backgroundRenderCollision(PyObject * poSelf, PyObject * poArgs)
 {
 	CPythonBackground::Instance().RenderCollision();
-	return Py_BuildNone();
-}
-
-PyObject * backgroundRenderSky(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonBackground::Instance().RenderSky();
-	return Py_BuildNone();
-}
-
-PyObject * backgroundRenderCloud(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonBackground::Instance().RenderCloud();
-	return Py_BuildNone();
-}
-
-PyObject * backgroundRenderWater(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonBackground::Instance().RenderWater();
-	return Py_BuildNone();
-}
-
-PyObject * backgroundRenderEffect(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonBackground::Instance().RenderEffect();
-	return Py_BuildNone();
-}
-
-PyObject * backgroundRenderBeforeLensFlare(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonBackground::Instance().RenderBeforeLensFlare();
-	return Py_BuildNone();
-}
-
-PyObject * backgroundRenderAfterLensFlare(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonBackground::Instance().RenderAfterLensFlare();
-	return Py_BuildNone();
-}
-
-PyObject * backgroundRenderCharacterShadowToTexture(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonBackground::Instance().RenderCharacterShadowToTexture();
-	return Py_BuildNone();
-}
-
-PyObject * backgroundRenderDungeon(PyObject * poSelf, PyObject * poArgs)
-{
-	assert(!"background.RenderDungeon() - 사용하지 않는 함수입니다 - [levites]");
 	return Py_BuildNone();
 }
 
@@ -305,20 +223,6 @@ PyObject * backgroundGetRenderShadowTime(PyObject * poSelf, PyObject * poArgs)
 {
 	CPythonBackground& rkBG=CPythonBackground::Instance();
 	return Py_BuildValue("i", rkBG.GetRenderShadowTime());
-}
-
-PyObject * backgroundGetShadowMapcolor(PyObject * poSelf, PyObject * poArgs)
-{
-	float fx;
-	if (!PyTuple_GetFloat(poArgs, 0, &fx))
-		return Py_BadArgument();
-
-	float fy;
-	if (!PyTuple_GetFloat(poArgs, 1, &fy))
-		return Py_BadArgument();
-
-	DWORD dwColor = CPythonBackground::Instance().GetShadowMapColor(fx, fy);
-	return Py_BuildValue("i", dwColor);
 }
 
 PyObject * backgroundSetShadowLevel(PyObject * poSelf, PyObject * poArgs)
@@ -395,12 +299,6 @@ PyObject * backgroundSetViewDistanceSet(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * backgroundGetFarClip(PyObject * poSelf, PyObject * poArgs)
-{
-	float fFarClip = CPythonBackground::Instance().GetFarClip();
-	return Py_BuildValue("f", fFarClip);
-}
-
 PyObject * backgroundGetDistanceSetInfo(PyObject * poSelf, PyObject * poArgs)
 {
 	int iNum;
@@ -437,24 +335,6 @@ PyObject * backgroundSetTransparentTree(PyObject * poSelf, PyObject * poArgs)
 
 	CPythonBackground::Instance().SetTransparentTree(bTransparent ? true : false);
 	return Py_BuildNone();
-}
-
-PyObject * backgroundGlobalPositionToLocalPosition(PyObject * poSelf, PyObject * poArgs)
-{
-	int iX;
-	if (!PyTuple_GetInteger(poArgs, 0, &iX))
-		return Py_BadArgument();
-
-	int iY;
-	if (!PyTuple_GetInteger(poArgs, 1, &iY))
-		return Py_BadArgument();
-
-	int32_t lX=iX;
-	int32_t lY=iY;
-	CPythonBackground& rkBG=CPythonBackground::Instance();
-	rkBG.GlobalPositionToLocalPosition(lX, lY);
-
-	return Py_BuildValue("ii", lX, lY);
 }
 
 PyObject * backgroundGlobalPositionToMapInfo(PyObject * poSelf, PyObject * poArgs)
@@ -530,7 +410,6 @@ void initBackground()
 		{ "IsSoftwareTiling",					backgroundIsSoftwareTiling,					METH_VARARGS }, 
 		{ "EnableSoftwareTiling",				backgroundEnableSoftwareTiling,				METH_VARARGS }, 
 		{ "EnableSnow",							backgroundEnableSnow,						METH_VARARGS }, 
-		{ "GlobalPositionToLocalPosition",		backgroundGlobalPositionToLocalPosition,	METH_VARARGS }, 
 		{ "GlobalPositionToMapInfo",			backgroundGlobalPositionToMapInfo,			METH_VARARGS }, 
 		{ "GetRenderShadowTime",				backgroundGetRenderShadowTime,				METH_VARARGS },
 		{ "LoadMap",							backgroundLoadMap,							METH_VARARGS },
@@ -540,36 +419,21 @@ void initBackground()
 		{ "GetCurrentMapName",					backgroundGetCurrentMapName,				METH_VARARGS },
 		{ "GetPickingPoint",					backgroundGetPickingPoint,					METH_VARARGS },
 
-		{ "BeginEnvironment",					backgroundBeginEnvironment,					METH_VARARGS },
-		{ "EndEnvironment",						backgroundEndEnvironemt,					METH_VARARGS },
-		{ "SetCharacterDirLight",				backgroundSetCharacterDirLight,				METH_VARARGS },
-		{ "SetBackgroundDirLight",				backgroundSetBackgroundDirLight,			METH_VARARGS },
 
 		{ "Initialize",							backgroundInitialize,						METH_VARARGS },
 		{ "Update",								backgroundUpdate,							METH_VARARGS },
 		{ "Render",								backgroundRender,							METH_VARARGS },
-		{ "RenderPCBlocker",					backgroundRenderPCBlocker,					METH_VARARGS },
 		{ "RenderCollision",					backgroundRenderCollision,					METH_VARARGS },
-		{ "RenderSky",							backgroundRenderSky,						METH_VARARGS },
-		{ "RenderCloud",						backgroundRenderCloud,						METH_VARARGS },
-		{ "RenderWater",						backgroundRenderWater,						METH_VARARGS },
-		{ "RenderEffect",						backgroundRenderEffect,						METH_VARARGS },
-		{ "RenderBeforeLensFlare",				backgroundRenderBeforeLensFlare,			METH_VARARGS },
-		{ "RenderAfterLensFlare",				backgroundRenderAfterLensFlare,				METH_VARARGS },
-		{ "RenderCharacterShadowToTexture",		backgroundRenderCharacterShadowToTexture,	METH_VARARGS },
-		{ "RenderDungeon",						backgroundRenderDungeon,					METH_VARARGS },
 		{ "GetHeight",							backgroundGetHeight,						METH_VARARGS },
 		
 		{ "SetShadowLevel",						backgroundSetShadowLevel,					METH_VARARGS },
 
 		{ "SetVisiblePart",						backgroundSetVisiblePart,					METH_VARARGS },
-		{ "GetShadowMapColor",					backgroundGetShadowMapcolor,				METH_VARARGS },
 		{ "SetSplatLimit",						backgroundSetSpaltLimit,					METH_VARARGS },
 		{ "GetRenderedSplatNum",				backgroundGetRenderedSplatNum,				METH_VARARGS },
 		{ "GetRenderedGraphicThingInstanceNum",	backgroundGetRenderedGTINum,				METH_VARARGS },
 		{ "SelectViewDistanceNum",				backgroundSelectViewDistanceNum,			METH_VARARGS },
 		{ "SetViewDistanceSet",					backgroundSetViewDistanceSet,				METH_VARARGS },
-		{ "GetFarClip",							backgroundGetFarClip,						METH_VARARGS },
 		{ "GetDistanceSetInfo",					backgroundGetDistanceSetInfo,				METH_VARARGS },
 		{ "SetBGLoading",						backgroundSetBGLoading,						METH_VARARGS },
 		{ "SetRenderSort",						backgroundSetRenderSort,					METH_VARARGS },

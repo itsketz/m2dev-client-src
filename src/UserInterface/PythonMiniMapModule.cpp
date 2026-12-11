@@ -26,20 +26,6 @@ PyObject * miniMapSetCenterPosition(PyObject * poSelf, PyObject * poArgs)
 }
 
 
-PyObject * miniMapSetMiniMapSize(PyObject * poSelf, PyObject * poArgs)
-{
-	float fWidth;
-	if (!PyTuple_GetFloat(poArgs, 0, &fWidth))
-		return Py_BuildException();
-
-	float fHeight;
-	if (!PyTuple_GetFloat(poArgs, 1, &fHeight))
-		return Py_BuildException();
-
-	CPythonMiniMap::Instance().SetMiniMapSize(fWidth, fHeight);
-	return Py_BuildNone();
-}
-
 PyObject * miniMapDestroy(PyObject * poSelf, PyObject * poArgs)
 {
 	CPythonMiniMap::Instance().Destroy();
@@ -134,13 +120,6 @@ PyObject * miniMapGetInfo(PyObject * poSelf, PyObject * poArgs)
 
 //////////////////////////////////////////////////////////////////////////
 // Atlas
-PyObject * miniMapLoadAtlas(PyObject * poSelf, PyObject * poArgs)
-{
-	if (!CPythonMiniMap::Instance().LoadAtlas())
-		TraceError("CPythonMiniMap::Instance().LoadAtlas() Failed");
-	return Py_BuildNone();
-}
-
 PyObject * miniMapUpdateAtlas(PyObject * poSelf, PyObject * poArgs)
 {
 	CPythonMiniMap::Instance().UpdateAtlas();
@@ -171,12 +150,6 @@ PyObject * miniMapHideAtlas(PyObject * poSelf, PyObject * poArgs)
 {
 	CPythonMiniMap::Instance().HideAtlas();
 	return Py_BuildNone();
-}
-
-PyObject * miniMapisShowAtlas(PyObject * poSelf, PyObject * poArgs)
-{
-	bool bShow = CPythonMiniMap::Instance().CanShowAtlas();
-	return Py_BuildValue("b", bShow);
 }
 
 PyObject * miniMapIsAtlas(PyObject * poSelf, PyObject * poArgs)
@@ -237,40 +210,6 @@ PyObject * miniMapGetAtlasSize(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("bii", (int)bGet, iSizeX, iSizeY);
 }
 
-PyObject * miniMapAddWayPoint(PyObject * poSelf, PyObject * poArgs)
-{
-	int iID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iID))
-		return Py_BuildException();
-	
-	float fX;
-	if (!PyTuple_GetFloat(poArgs, 1, &fX))
-		return Py_BuildException();
-	
-	float fY;
-	if (!PyTuple_GetFloat(poArgs, 2, &fY))
-		return Py_BuildException();
-
-	char * buf;
-	if (!PyTuple_GetString(poArgs, 3, &buf))
-		return Py_BuildException();
-
-	CPythonMiniMap::Instance().AddWayPoint(CPythonMiniMap::TYPE_WAYPOINT, (DWORD)iID, fX, fY, buf);
-	
-	return Py_BuildNone();
-}
-
-PyObject * miniMapRemoveWayPoint(PyObject * poSelf, PyObject * poArgs)
-{
-	int iID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iID))
-		return Py_BuildException();
-	
-	CPythonMiniMap::Instance().RemoveWayPoint((DWORD)iID);
-	
-	return Py_BuildNone();
-}
-
 PyObject* miniMapRegisterAtlasWindow(PyObject* poSelf, PyObject* poArgs)
 {
 	PyObject * poHandler;
@@ -283,20 +222,6 @@ PyObject* miniMapRegisterAtlasWindow(PyObject* poSelf, PyObject* poArgs)
 PyObject* miniMapUnregisterAtlasWindow(PyObject* poSelf, PyObject* poArgs)
 {
 	CPythonMiniMap::Instance().UnregisterAtlasWindow();
-	return Py_BuildNone();
-}
-
-PyObject* miniMapSetAtlasScale(PyObject* poSelf, PyObject* poArgs)
-{
-	float fx;
-	if (!PyTuple_GetFloat(poArgs, 0, &fx))
-		return Py_BuildException();
-
-	float fy;
-	if (!PyTuple_GetFloat(poArgs, 1, &fy))
-		return Py_BuildException();
-
-	CPythonMiniMap::Instance().SetAtlasScale(fx, fy);
 	return Py_BuildNone();
 }
 
@@ -320,7 +245,6 @@ void initMiniMap()
 		{ "SetScale",						miniMapSetScale,								METH_VARARGS },
 		{ "ScaleUp",						miniMapScaleUp,									METH_VARARGS },
 		{ "ScaleDown",						miniMapScaleDown,								METH_VARARGS },
-		{ "SetMiniMapSize",					miniMapSetMiniMapSize,							METH_VARARGS },
 
 		{ "SetCenterPosition",				miniMapSetCenterPosition,						METH_VARARGS },
 
@@ -336,24 +260,19 @@ void initMiniMap()
 
 		{ "GetInfo",						miniMapGetInfo,									METH_VARARGS },
 
-		{ "LoadAtlas",						miniMapLoadAtlas,								METH_VARARGS },
 		{ "UpdateAtlas",					miniMapUpdateAtlas,								METH_VARARGS },
 		{ "RenderAtlas",					miniMapRenderAtlas,								METH_VARARGS },
 		{ "ShowAtlas",						miniMapShowAtlas,								METH_VARARGS },
 		{ "HideAtlas",						miniMapHideAtlas,								METH_VARARGS },
-		{ "isShowAtlas",					miniMapisShowAtlas,								METH_VARARGS },
 		{ "IsAtlas",						miniMapIsAtlas,									METH_VARARGS },
 		{ "GetAtlasInfo",					miniMapGetAtlasInfo,							METH_VARARGS },
 		{ "GetAtlasSize",					miniMapGetAtlasSize,							METH_VARARGS },
 
-		{ "AddWayPoint",					miniMapAddWayPoint,								METH_VARARGS },
-		{ "RemoveWayPoint",					miniMapRemoveWayPoint,							METH_VARARGS },
 
 		{ "RegisterAtlasWindow",			miniMapRegisterAtlasWindow,						METH_VARARGS },
 		{ "UnregisterAtlasWindow",			miniMapUnregisterAtlasWindow,					METH_VARARGS },
 
 		{ "GetGuildAreaID",					miniMapGetGuildAreaID,							METH_VARARGS },
-		{ "SetAtlasScale",					miniMapSetAtlasScale,							METH_VARARGS },
 
 		{ NULL, NULL },
 	};

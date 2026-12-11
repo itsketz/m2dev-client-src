@@ -184,22 +184,6 @@ PyObject * playerIsMainCharacterIndex(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildValue("i", CPythonPlayer::Instance().IsMainCharacterIndex(iVID));
 }
 
-PyObject * playerCanAttackInstance(PyObject* poSelf, PyObject* poArgs)
-{
-	int iVID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVID))
-		return Py_BuildException();
-
-	CInstanceBase * pMainInstance = CPythonPlayer::Instance().NEW_GetMainActorPtr();
-	CInstanceBase * pTargetInstance = CPythonCharacterManager::Instance().GetInstancePtr(iVID);
-	if (!pMainInstance)
-		return Py_BuildValue("i", 0);
-	if (!pTargetInstance)
-		return Py_BuildValue("i", 0);
-
-	return Py_BuildValue("i", pMainInstance->IsAttackableInstance(*pTargetInstance));
-}
-
 PyObject * playerIsActingEmotion(PyObject* poSelf, PyObject* poArgs)
 {
 	CInstanceBase * pMainInstance = CPythonPlayer::Instance().NEW_GetMainActorPtr();
@@ -319,22 +303,6 @@ PyObject * playerActEmotion(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * playerShowPlayer(PyObject* poSelf, PyObject* poArgs)
-{
-	CInstanceBase * pMainInstance = CPythonPlayer::Instance().NEW_GetMainActorPtr();
-	if (pMainInstance)
-		pMainInstance->GetGraphicThingInstanceRef().Show();
-	return Py_BuildNone();
-}
-
-PyObject * playerHidePlayer(PyObject* poSelf, PyObject* poArgs)
-{
-	CInstanceBase * pMainInstance = CPythonPlayer::Instance().NEW_GetMainActorPtr();
-	if (pMainInstance)
-		pMainInstance->GetGraphicThingInstanceRef().Hide();
-	return Py_BuildNone();
-}
-
 
 PyObject * playerComboAttack(PyObject* poSelf, PyObject* poArgs)
 {
@@ -410,11 +378,6 @@ PyObject * playerEndKeyWalkingImmediately(PyObject* poSelf, PyObject* poArgs)
 }
 
 
-PyObject * playerStartMouseWalking(PyObject* poSelf, PyObject* poArgs)
-{
-	return Py_BuildNone();
-}
-
 PyObject * playerEndMouseWalking(PyObject* poSelf, PyObject* poArgs)
 {
 	return Py_BuildNone();
@@ -469,16 +432,6 @@ PyObject* playerSetMouseFunc(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* playerGetMouseFunc(PyObject* poSelf, PyObject* poArgs)
-{
-	int eMBT;
-	if (!PyTuple_GetInteger(poArgs, 0, &eMBT))
-		return Py_BuildException();	
-
-	CPythonPlayer& rkPlayer=CPythonPlayer::Instance();
-	return Py_BuildValue("i", rkPlayer.NEW_GetMouseFunc(eMBT));
-}
-
 PyObject* playerSetMouseMiddleButtonState(PyObject* poSelf, PyObject* poArgs)
 {
 	int eMBS;
@@ -501,13 +454,6 @@ PyObject * playerGetName(PyObject* poSelf, PyObject* poArgs)
 PyObject * playerGetRace(PyObject* poSelf, PyObject* poArgs)
 {
 	return Py_BuildValue("i", CPythonPlayer::Instance().GetRace());
-}
-
-PyObject * playerGetJob(PyObject* poSelf, PyObject* poArgs)
-{
-	int race = CPythonPlayer::Instance().GetRace();
-	int job = RaceToJob(race);
-	return Py_BuildValue("i", job);
 }
 
 PyObject * playerGetPlayTime(PyObject* poSelf, PyObject* poArgs)
@@ -543,16 +489,6 @@ PyObject * playerGetSkillCoolTime(PyObject* poSelf, PyObject* poArgs)
 	float fCoolTime = CPythonPlayer::Instance().GetSkillCoolTime(iSlotIndex);
 	float fElapsedCoolTime = CPythonPlayer::Instance().GetSkillElapsedCoolTime(iSlotIndex);
 	return Py_BuildValue("ff", fCoolTime, fElapsedCoolTime);
-}
-
-PyObject * playerResetSkillCoolTimeForSlot(PyObject* poSelf, PyObject* poArgs)
-{
-    int iSlotIndex;
-    if (!PyTuple_GetInteger(poArgs, 0, &iSlotIndex))
-        return Py_BuildException();
-
-    CPythonPlayer::Instance().ResetSkillCoolTimeForSlot(iSlotIndex);
-    return Py_BuildNone();
 }
 
 PyObject* playerResetHorseSkillCoolTime(PyObject* poSelf, PyObject* poArgs)
@@ -624,20 +560,6 @@ PyObject * playerGetStatus(PyObject* poSelf, PyObject* poArgs)
 	}
 
 	return Py_BuildValue("i", iValue);
-}
-
-PyObject * playerSetStatus(PyObject* poSelf, PyObject* poArgs)
-{
-	int iType;
-	if (!PyTuple_GetInteger(poArgs, 0, &iType))
-		return Py_BuildException();
-
-	int iValue;
-	if (!PyTuple_GetInteger(poArgs, 1, &iValue))
-		return Py_BuildException();
-
-	CPythonPlayer::Instance().SetStatus(iType, iValue);
-	return Py_BuildNone();
 }
 
 PyObject * playerGetElk(PyObject* poSelf, PyObject* poArgs)
@@ -805,16 +727,6 @@ PyObject * playerMoveItem(PyObject* poSelf, PyObject* poArgs)
 	}
 
 	CPythonPlayer::Instance().MoveItemData(srcCell, dstCell);
-	return Py_BuildNone();
-}
-
-PyObject * playerSendClickItemPacket(PyObject* poSelf, PyObject* poArgs)
-{
-	int ivid;
-	if (!PyTuple_GetInteger(poArgs, 0, &ivid))
-		return Py_BuildException();
-
-	CPythonPlayer::Instance().SendClickItemPacket(ivid);
 	return Py_BuildNone();
 }
 
@@ -1250,21 +1162,6 @@ PyObject * playerRequestUseLocalQuickSlot(PyObject* poSelf, PyObject* poArgs)
 		return Py_BuildException();
 
 	CPythonPlayer::Instance().RequestUseLocalQuickSlot(iLocalPosition);
-
-	return Py_BuildNone();
-}
-
-PyObject * playerRemoveQuickSlotByValue(PyObject* poSelf, PyObject* poArgs)
-{
-	int iType;
-	if (!PyTuple_GetInteger(poArgs, 0, &iType))
-		return Py_BuildException();
-	
-	int iPosition;
-	if (!PyTuple_GetInteger(poArgs, 1, &iPosition))
-		return Py_BuildException();
-
-	CPythonPlayer::Instance().RemoveQuickSlotByValue(iType, iPosition);
 
 	return Py_BuildNone();
 }
@@ -1803,19 +1700,6 @@ PyObject * playerIsPartyLeader(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildValue("i", CPythonPlayer::PARTY_ROLE_LEADER == pPartyMemberInfo->byState);
 }
 
-PyObject * playerIsPartyLeaderByPID(PyObject* poSelf, PyObject* poArgs)
-{
-	int iPID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iPID))
-		return Py_BuildException();
-
-	CPythonPlayer::TPartyMemberInfo * pPartyMemberInfo;
-	if (!CPythonPlayer::Instance().GetPartyMemberPtr(iPID, &pPartyMemberInfo))
-		return Py_BuildValue("i", FALSE);
-
-	return Py_BuildValue("i", CPythonPlayer::PARTY_ROLE_LEADER == pPartyMemberInfo->byState);
-}
-
 PyObject * playerGetPartyMemberHPPercentage(PyObject* poSelf, PyObject* poArgs)
 {
 	int iPID;
@@ -1955,87 +1839,6 @@ PyObject * playerSetItemData(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * playerSetItemMetinSocket(PyObject* poSelf, PyObject* poArgs)
-{
-	TItemPos ItemPos;
-	int iMetinSocketNumber;
-	int iNum;
-
-	switch (PyTuple_Size(poArgs))
-	{
-	case 3:
-		if (!PyTuple_GetInteger(poArgs, 0, &ItemPos.cell))
-			return Py_BuildException();
-
-		if (!PyTuple_GetInteger(poArgs, 1, &iMetinSocketNumber))
-			return Py_BuildException();
-
-		if (!PyTuple_GetInteger(poArgs, 2, &iNum))
-			return Py_BuildException();
-
-		break;
-	case 4:
-		if (!PyTuple_GetInteger(poArgs, 0, &ItemPos.window_type))
-			return Py_BuildException();
-		if (!PyTuple_GetInteger(poArgs, 1, &ItemPos.cell))
-			return Py_BuildException();
-		if (!PyTuple_GetInteger(poArgs, 2, &iMetinSocketNumber))
-			return Py_BuildException();
-		if (!PyTuple_GetInteger(poArgs, 3, &iNum))
-			return Py_BuildException();
-
-		break;
-	default:
-		return Py_BuildException();
-	}
-
-	CPythonPlayer::Instance().SetItemMetinSocket(ItemPos, iMetinSocketNumber, iNum);
-	return Py_BuildNone();
-}
-
-PyObject * playerSetItemAttribute(PyObject* poSelf, PyObject* poArgs)
-{
-	TItemPos ItemPos;
-	int iAttributeSlotIndex;
-	int iAttributeType;
-	int iAttributeValue;
-
-	switch (PyTuple_Size(poArgs))
-	{
-	case 4:
-		if (!PyTuple_GetInteger(poArgs, 0, &ItemPos.cell))
-			return Py_BuildException();
-
-		if (!PyTuple_GetInteger(poArgs, 1, &iAttributeSlotIndex))
-			return Py_BuildException();
-
-		if (!PyTuple_GetInteger(poArgs, 2, &iAttributeType))
-			return Py_BuildException();
-
-		if (!PyTuple_GetInteger(poArgs, 3, &iAttributeValue))
-			return Py_BuildException();
-		break;
-	case 5:
-		if (!PyTuple_GetInteger(poArgs, 0, &ItemPos.window_type))
-			return Py_BuildException();
-
-		if (!PyTuple_GetInteger(poArgs, 1, &ItemPos.cell))
-			return Py_BuildException();
-
-		if (!PyTuple_GetInteger(poArgs, 2, &iAttributeSlotIndex))
-			return Py_BuildException();
-
-		if (!PyTuple_GetInteger(poArgs, 3, &iAttributeType))
-			return Py_BuildException();
-
-		if (!PyTuple_GetInteger(poArgs, 4, &iAttributeValue))
-			return Py_BuildException();
-		break;
-	}
-	CPythonPlayer::Instance().SetItemAttribute(ItemPos, iAttributeSlotIndex, iAttributeType, iAttributeValue);
-	return Py_BuildNone();
-}
-
 PyObject * playerSetAutoPotionInfo(PyObject* poSelf, PyObject* poArgs)
 {
 	int potionType = 0;
@@ -2084,21 +1887,6 @@ PyObject * playerSlotTypeToInvenType(PyObject* poSelf, PyObject* poArgs)
 }
 
 #ifdef ENABLE_NEW_EQUIPMENT_SYSTEM
-// 플레이어가 벨트를 착용 중인지?
-PyObject * playerIsEquippingBelt(PyObject* poSelf, PyObject* poArgs)
-{
-	const CPythonPlayer* player = CPythonPlayer::InstancePtr();
-	bool bEquipping = false;
-
-	const TItemData* data = player->GetItemData(TItemPos(EQUIPMENT, c_Equipment_Belt));
-
-	if (NULL != data)
-		bEquipping = 0 < data->count;
-
-	return Py_BuildValue("b", bEquipping);
-	
-}
-
 // 검사하려는 벨트 인벤토리 Cell이 사용 가능한 칸인지? (사용가능 여부는 착용 중인 벨트의 강화 정도에 따라 달라짐)
 PyObject * playerIsAvailableBeltInventoryCell(PyObject* poSelf, PyObject* poArgs)
 {
@@ -2179,14 +1967,12 @@ void initPlayer()
 		{ "RegisterCacheEffect",		playerRegisterCacheEffect,			METH_VARARGS },
 		{ "SetMouseState",				playerSetMouseState,				METH_VARARGS },
 		{ "SetMouseFunc",				playerSetMouseFunc,					METH_VARARGS },
-		{ "GetMouseFunc",				playerGetMouseFunc,					METH_VARARGS },
 		{ "SetMouseMiddleButtonState",	playerSetMouseMiddleButtonState,	METH_VARARGS },
 		{ "SetMainCharacterIndex",		playerSetMainCharacterIndex,		METH_VARARGS },
 		{ "GetMainCharacterIndex",		playerGetMainCharacterIndex,		METH_VARARGS },
 		{ "GetMainCharacterName",		playerGetMainCharacterName,			METH_VARARGS },
 		{ "GetMainCharacterPosition",	playerGetMainCharacterPosition,		METH_VARARGS },
 		{ "IsMainCharacterIndex",		playerIsMainCharacterIndex,			METH_VARARGS },
-		{ "CanAttackInstance",			playerCanAttackInstance,			METH_VARARGS },
 		{ "IsActingEmotion",			playerIsActingEmotion,				METH_VARARGS },
 		{ "IsPVPInstance",				playerIsPVPInstance,				METH_VARARGS },
 		{ "IsSameEmpire",				playerIsSameEmpire,					METH_VARARGS },
@@ -2199,8 +1985,6 @@ void initPlayer()
 		{ "IsObserverMode",				playerIsObserverMode,				METH_VARARGS },
 		{ "ActEmotion",					playerActEmotion,					METH_VARARGS },
 
-		{ "ShowPlayer",					playerShowPlayer,					METH_VARARGS },
-		{ "HidePlayer",					playerHidePlayer,					METH_VARARGS },
 
 		{ "ComboAttack",				playerComboAttack,					METH_VARARGS },
 
@@ -2208,7 +1992,6 @@ void initPlayer()
 		{ "SetAttackKeyState",			playerSetAttackKeyState,			METH_VARARGS },
 		{ "SetSingleDIKKeyState",		playerSetSingleDIKKeyState,			METH_VARARGS },
 		{ "EndKeyWalkingImmediately",	playerEndKeyWalkingImmediately,		METH_VARARGS },
-		{ "StartMouseWalking",			playerStartMouseWalking,			METH_VARARGS },
 		{ "EndMouseWalking",			playerEndMouseWalking,				METH_VARARGS },
 		{ "ResetCameraRotation",		playerResetCameraRotation,			METH_VARARGS },
 		{ "SetQuickCameraMode",			playerSetQuickCameraMode,			METH_VARARGS },
@@ -2234,26 +2017,22 @@ void initPlayer()
 		{ "GetItemAttribute",					playerGetItemAttribute,						METH_VARARGS },
 		{ "GetISellItemPrice",					playerGetISellItemPrice,					METH_VARARGS },
 		{ "MoveItem",							playerMoveItem,								METH_VARARGS },
-		{ "SendClickItemPacket",				playerSendClickItemPacket,					METH_VARARGS },
 
 		///////////////////////////////////////////////////////////////////////////////////////////
 
 		{ "GetName",					playerGetName,						METH_VARARGS },
-		{ "GetJob",						playerGetJob,						METH_VARARGS },
 		{ "GetRace",					playerGetRace,						METH_VARARGS },
 		{ "GetPlayTime",				playerGetPlayTime,					METH_VARARGS },
 		{ "SetPlayTime",				playerSetPlayTime,					METH_VARARGS },
 
 		{ "IsSkillCoolTime",			playerIsSkillCoolTime,				METH_VARARGS },
 		{ "GetSkillCoolTime",			playerGetSkillCoolTime,				METH_VARARGS },
-		{ "ResetSkillCoolTimeForSlot",	playerResetSkillCoolTimeForSlot,	METH_VARARGS },
 		{ "ResetHorseSkillCoolTime", 	playerResetHorseSkillCoolTime, 		METH_VARARGS },
 		{ "IsSkillActive",				playerIsSkillActive,				METH_VARARGS },
 		{ "UseGuildSkill",				playerUseGuildSkill,				METH_VARARGS },
 		{ "AffectIndexToSkillIndex",	playerAffectIndexToSkillIndex,		METH_VARARGS },
 		{ "GetEXP",						playerGetEXP,						METH_VARARGS },
 		{ "GetStatus",					playerGetStatus,					METH_VARARGS },
-		{ "SetStatus",					playerSetStatus,					METH_VARARGS },
 		{ "GetElk",						playerGetElk,						METH_VARARGS },
 		{ "GetMoney",					playerGetElk,						METH_VARARGS },
 		{ "GetGuildID",					playerGetGuildID,					METH_VARARGS },
@@ -2270,7 +2049,6 @@ void initPlayer()
 		{ "SetQuickPage",				playerSetQuickPage,					METH_VARARGS },
 		{ "GetLocalQuickSlot",			playerGetLocalQuickSlot,			METH_VARARGS },
 		{ "GetGlobalQuickSlot",			playerGetGlobalQuickSlot,			METH_VARARGS },
-		{ "RemoveQuickSlotByValue",		playerRemoveQuickSlotByValue,		METH_VARARGS },
 
 		{ "isItem",						playerisItem,						METH_VARARGS },
 		{ "IsEquipmentSlot",			playerIsEquipmentSlot,				METH_VARARGS },
@@ -2280,7 +2058,6 @@ void initPlayer()
 		{ "IsOpenPrivateShop",			playerIsOpenPrivateShop,			METH_VARARGS },
 
 		{ "IsBeltInventorySlot",			playerIsBeltInventorySlot,			METH_VARARGS },
-		{ "IsEquippingBelt",				playerIsEquippingBelt,				METH_VARARGS },	
 		{ "IsAvailableBeltInventoryCell",	playerIsAvailableBeltInventoryCell,	METH_VARARGS },
 
 		// Refine
@@ -2302,7 +2079,6 @@ void initPlayer()
 		// Party
 		{ "IsPartyMember",				playerIsPartyMember,				METH_VARARGS },
 		{ "IsPartyLeader",				playerIsPartyLeader,				METH_VARARGS },
-		{ "IsPartyLeaderByPID",			playerIsPartyLeaderByPID,			METH_VARARGS },
 		{ "GetPartyMemberHPPercentage",	playerGetPartyMemberHPPercentage,	METH_VARARGS },
 		{ "GetPartyMemberState",		playerGetPartyMemberState,			METH_VARARGS },
 		{ "GetPartyMemberAffects",		playerGetPartyMemberAffects,		METH_VARARGS },
@@ -2323,8 +2099,6 @@ void initPlayer()
 		{ "GetTargetVID",				playerGetTargetVID,					METH_VARARGS },
 
 		{ "SetItemData",				playerSetItemData,					METH_VARARGS },
-		{ "SetItemMetinSocket",			playerSetItemMetinSocket,			METH_VARARGS },
-		{ "SetItemAttribute",			playerSetItemAttribute,				METH_VARARGS },
 		{ "SetItemCount",				playerSetItemCount,					METH_VARARGS },
 
 		{ "GetItemLink",				playerGetItemLink,					METH_VARARGS },

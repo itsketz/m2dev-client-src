@@ -11,11 +11,6 @@ bool PyTuple_GetWindow(PyObject* poArgs, int pos, UI::CWindow ** ppRetWindow)
 	return *ppRetWindow != nullptr;
 }
 
-PyObject * wndMgrGetAspect(PyObject * poSelf, PyObject * poArgs)
-{
-	return Py_BuildValue("f", UI::CWindowManager::Instance().GetAspect());
-}
-
 PyObject * wndMgrOnceIgnoreMouseLeftButtonUpEvent(PyObject * poSelf, PyObject * poArgs)
 {
 	UI::CWindowManager::Instance().OnceIgnoreMouseLeftButtonUpEvent();
@@ -603,11 +598,6 @@ PyObject * wndMgrGetMousePosition(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("ii", lx, ly);
 }
 
-PyObject * wndMgrIsDragging(PyObject * poSelf, PyObject * poArgs)
-{
-	return Py_BuildValue("i", UI::CWindowManager::Instance().IsDragging());
-}
-
 PyObject * wndMgrIsPickedWindow(PyObject * poSelf, PyObject * poArgs)
 {
 	UI::CWindow * pWin;
@@ -665,29 +655,6 @@ PyObject * wndMgrAddFlag(PyObject * poSelf, PyObject * poArgs)
 			TraceError("Unknown window flag %s", pszFlag);
 	}
 
-	return Py_BuildNone();
-}
-
-PyObject * wndMgrSetLimitBias(PyObject * poSelf, PyObject * poArgs)
-{
-	UI::CWindow * pWin;
-	if (!PyTuple_GetWindow(poArgs, 0, &pWin))
-		return Py_BuildException();
-
-	int l;
-	if (!PyTuple_GetInteger(poArgs, 1, &l))
-		return Py_BuildException();
-	int r;
-	if (!PyTuple_GetInteger(poArgs, 2, &r))
-		return Py_BuildException();
-	int t;
-	if (!PyTuple_GetInteger(poArgs, 3, &t))
-		return Py_BuildException();
-	int b;
-	if (!PyTuple_GetInteger(poArgs, 4, &b))
-		return Py_BuildException();
-
-	pWin->SetLimitBias(l, r, t, b);
 	return Py_BuildNone();
 }
 
@@ -883,20 +850,6 @@ PyObject * wndMgrDisableCoverButton(PyObject * poSelf, PyObject * poArgs)
 	pSlotWin->DisableCoverButton(iSlotIndex);
 
 	return Py_BuildNone();
-}
-
-PyObject * wndMgrIsDisableCoverButton(PyObject * poSelf, PyObject * poArgs)
-{
-	UI::CWindow * pWindow;
-	if (!PyTuple_GetWindow(poArgs, 0, &pWindow))
-		return Py_BuildException();
-
-	int iSlotIndex;
-	if (!PyTuple_GetInteger(poArgs, 1, &iSlotIndex))
-		return Py_BuildException();
-
-	UI::CSlotWindow * pSlotWin = (UI::CSlotWindow *)pWindow;
-	return Py_BuildValue("i", pSlotWin->IsDisableCoverButton(iSlotIndex));
 }
 
 PyObject * wndMgrSetAlwaysRenderCoverButton(PyObject * poSelf, PyObject * poArgs)
@@ -1440,25 +1393,6 @@ PyObject * wndMgrHideSlotBaseImage(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * wndMgrSetSlotType(PyObject * poSelf, PyObject * poArgs)
-{
-	UI::CWindow * pWin;
-	if (!PyTuple_GetWindow(poArgs, 0, &pWin))
-		return Py_BuildException();
-
-	int iType;
-	if (!PyTuple_GetInteger(poArgs, 1, &iType))
-		return Py_BuildException();
-
-	if (!pWin->IsType(UI::CSlotWindow::Type()))
-		return Py_BuildException();
-
-	UI::CSlotWindow * pSlotWin = (UI::CSlotWindow *)pWin;
-	pSlotWin->SetSlotType(iType);
-
-	return Py_BuildNone();
-}
-
 PyObject * wndMgrSetSlotStyle(PyObject * poSelf, PyObject * poArgs)
 {
 	UI::CWindow * pWin;
@@ -1495,66 +1429,6 @@ PyObject * wndMgrSelectSlot(PyObject * poSelf, PyObject * poArgs)
 	pSlotWin->SelectSlot(iIndex);
 
 	return Py_BuildNone();
-}
-
-PyObject * wndMgrClearSelected(PyObject * poSelf, PyObject * poArgs)
-{
-	UI::CWindow * pWin;
-	if (!PyTuple_GetWindow(poArgs, 0, &pWin))
-		return Py_BuildException();
-
-	if (!pWin->IsType(UI::CSlotWindow::Type()))
-		return Py_BuildException();
-
-	UI::CSlotWindow * pSlotWin = (UI::CSlotWindow *)pWin;
-	pSlotWin->ClearSelected();
-
-	return Py_BuildNone();
-}
-
-PyObject * wndMgrGetSelectedSlotCount(PyObject * poSelf, PyObject * poArgs)
-{
-	UI::CWindow * pWin;
-	if (!PyTuple_GetWindow(poArgs, 0, &pWin))
-		return Py_BuildException();
-
-	if (!pWin->IsType(UI::CSlotWindow::Type()))
-		return Py_BuildException();
-
-	UI::CSlotWindow * pSlotWin = (UI::CSlotWindow *)pWin;
-	return Py_BuildValue("i", pSlotWin->GetSelectedSlotCount());
-}
-
-PyObject * wndMgrGetSelectedSlotNumber(PyObject * poSelf, PyObject * poArgs)
-{
-	UI::CWindow * pWin;
-	if (!PyTuple_GetWindow(poArgs, 0, &pWin))
-		return Py_BuildException();
-	int iSlotNumber;
-	if (!PyTuple_GetInteger(poArgs, 1, &iSlotNumber))
-		return Py_BuildException();
-
-	if (!pWin->IsType(UI::CSlotWindow::Type()))
-		return Py_BuildException();
-
-	UI::CSlotWindow * pSlotWin = (UI::CSlotWindow *)pWin;
-	return Py_BuildValue("i", pSlotWin->GetSelectedSlotNumber(iSlotNumber));
-}
-
-PyObject * wndMgrIsSelectedSlot(PyObject * poSelf, PyObject * poArgs)
-{
-	UI::CWindow * pWin;
-	if (!PyTuple_GetWindow(poArgs, 0, &pWin))
-		return Py_BuildException();
-	int iSlotNumber;
-	if (!PyTuple_GetInteger(poArgs, 1, &iSlotNumber))
-		return Py_BuildException();
-
-	if (!pWin->IsType(UI::CSlotWindow::Type()))
-		return Py_BuildException();
-
-	UI::CSlotWindow * pSlotWin = (UI::CSlotWindow *)pWin;
-	return Py_BuildValue("i", pSlotWin->isSelectedSlot(iSlotNumber));
 }
 
 PyObject * wndMgrGetSlotCount(PyObject * poSelf, PyObject * poArgs)
@@ -1652,12 +1526,6 @@ PyObject * wndMgrAttachIcon(PyObject * poSelf, PyObject * poArgs)
 		return Py_BuildException();
 
 	UI::CWindowManager::Instance().AttachIcon(iType, iIndex, iSlotNumber, iWidth, iHeight);
-	return Py_BuildNone();
-}
-
-PyObject * wndMgrDeattachIcon(PyObject * poSelf, PyObject * poArgs)
-{
-	UI::CWindowManager::Instance().DeattachIcon();
 	return Py_BuildNone();
 }
 
@@ -1897,40 +1765,6 @@ PyObject * wndTextGetCursorPosition(PyObject * poSelf, PyObject * poArgs)
 		return Py_BuildException();
 
 	return Py_BuildValue("i", ((UI::CTextLine*)pWindow)->GetCursorPosition());
-}
-
-PyObject * wndTextSetSelection(PyObject * poSelf, PyObject * poArgs)
-{
-	UI::CWindow * pWindow;
-
-	if (!PyTuple_GetWindow(poArgs, 0, &pWindow))
-		return Py_BuildException();
-
-	int iStart;
-
-	if (!PyTuple_GetInteger(poArgs, 1, &iStart))
-		return Py_BuildException();
-
-	int iEnd;
-
-	if (!PyTuple_GetInteger(poArgs, 2, &iEnd))
-		return Py_BuildException();
-
-	((UI::CTextLine*)pWindow)->SetSelection(iStart, iEnd);
-
-	return Py_BuildNone();
-}
-
-PyObject * wndTextClearSelection(PyObject * poSelf, PyObject * poArgs)
-{
-	UI::CWindow * pWindow;
-
-	if (!PyTuple_GetWindow(poArgs, 0, &pWindow))
-		return Py_BuildException();
-
-	((UI::CTextLine*)pWindow)->ClearSelection();
-
-	return Py_BuildNone();
 }
 
 PyObject * wndNumberSetNumber(PyObject * poSelf, PyObject * poArgs)
@@ -2415,17 +2249,6 @@ PyObject * wndMgrSetOutlineFlag(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * wndMgrShowOverInWindowName(PyObject * poSelf, PyObject * poArgs)
-{
-	int iFlag;
-	if (!PyTuple_GetInteger(poArgs, 0, &iFlag))
-		return Py_BuildException();
-
-	g_bShowOverInWindowName = iFlag;
-
-	return Py_BuildNone();
-}
-
 PyObject* wndMgrEnableScissorRect(PyObject* poSelf, PyObject* poArgs)
 {
 	UI::CWindow* pWindow;
@@ -2465,9 +2288,7 @@ void initwndMgr()
 		{ "GetScreenWidth",				wndMgrGetScreenWidth,				METH_VARARGS },
 		{ "GetScreenHeight",			wndMgrGetScreenHeight,				METH_VARARGS },
 		{ "AttachIcon",					wndMgrAttachIcon,					METH_VARARGS },
-		{ "DeattachIcon",				wndMgrDeattachIcon,					METH_VARARGS },
 		{ "SetAttachingFlag",			wndMgrSetAttachingFlag,				METH_VARARGS },
-		{ "GetAspect",					wndMgrGetAspect,					METH_VARARGS },
 		{ "GetHyperlink",				wndMgrGetHyperlink,					METH_VARARGS },
 		{ "OnceIgnoreMouseLeftButtonUpEvent",	wndMgrOnceIgnoreMouseLeftButtonUpEvent,		METH_VARARGS },
 
@@ -2526,9 +2347,7 @@ void initwndMgr()
 		{ "IsIn",						wndMgrIsIn,							METH_VARARGS },
 		{ "GetMouseLocalPosition",		wndMgrGetMouseLocalPosition,		METH_VARARGS },
 		{ "GetMousePosition",			wndMgrGetMousePosition,				METH_VARARGS },
-		{ "IsDragging",					wndMgrIsDragging,					METH_VARARGS },
 
-		{ "SetLimitBias",				wndMgrSetLimitBias,					METH_VARARGS },
 
 		{ "UpdateRect",					wndMgrUpdateRect,					METH_VARARGS },
 
@@ -2552,14 +2371,12 @@ void initwndMgr()
 		{ "DisableSlot",				wndMgrDisableSlot,					METH_VARARGS },
 		{ "ShowSlotBaseImage",			wndMgrShowSlotBaseImage,			METH_VARARGS },
 		{ "HideSlotBaseImage",			wndMgrHideSlotBaseImage,			METH_VARARGS },
-		{ "SetSlotType",				wndMgrSetSlotType,					METH_VARARGS },
 		{ "SetSlotStyle",				wndMgrSetSlotStyle,					METH_VARARGS },
 		{ "SetSlotBaseImage",			wndMgrSetSlotBaseImage,				METH_VARARGS },
 
 		{ "SetCoverButton",				wndMgrSetCoverButton,				METH_VARARGS },
 		{ "EnableCoverButton",			wndMgrEnableCoverButton,			METH_VARARGS },
 		{ "DisableCoverButton",			wndMgrDisableCoverButton,			METH_VARARGS },
-		{ "IsDisableCoverButton",		wndMgrIsDisableCoverButton,			METH_VARARGS },
 		{ "SetAlwaysRenderCoverButton",	wndMgrSetAlwaysRenderCoverButton,	METH_VARARGS },
 		
 		{ "AppendSlotButton",			wndMgrAppendSlotButton,				METH_VARARGS },
@@ -2573,10 +2390,6 @@ void initwndMgr()
 		{ "SetUsableItem",				wndMgrSetUsableItem,				METH_VARARGS },
 
 		{ "SelectSlot",					wndMgrSelectSlot,					METH_VARARGS },
-		{ "ClearSelected",				wndMgrClearSelected,				METH_VARARGS },
-		{ "GetSelectedSlotCount",		wndMgrGetSelectedSlotCount,			METH_VARARGS },
-		{ "GetSelectedSlotNumber",		wndMgrGetSelectedSlotNumber,		METH_VARARGS },
-		{ "IsSelectedSlot",				wndMgrIsSelectedSlot,				METH_VARARGS },
 		{ "GetSlotCount",				wndMgrGetSlotCount,					METH_VARARGS },
 		{ "LockSlot",					wndMgrLockSlot,						METH_VARARGS },
 		{ "UnlockSlot",					wndMgrUnlockSlot,					METH_VARARGS },
@@ -2602,8 +2415,6 @@ void initwndMgr()
 		{ "ShowCursor",					wndTextShowCursor,					METH_VARARGS },
 		{ "HideCursor",					wndTextHideCursor,					METH_VARARGS },
 		// MR-15: Expose text highlighting to Python
-		{ "SetSelection",				wndTextSetSelection,				METH_VARARGS },
-		{ "ClearSelection",				wndTextClearSelection,				METH_VARARGS },
 		// MR-15: -- END OF -- Expose text highlighting to Python
 		{ "GetCursorPosition",			wndTextGetCursorPosition,			METH_VARARGS },
 		// NumberLine
@@ -2656,7 +2467,6 @@ void initwndMgr()
 
 		// For Debug
 		{ "SetOutlineFlag",				wndMgrSetOutlineFlag,				METH_VARARGS },
-		{ "ShowOverInWindowName",		wndMgrShowOverInWindowName,			METH_VARARGS },
 
 		{ "EnableScissorRect",			wndMgrEnableScissorRect,			METH_VARARGS },
 		{ "DisableScissorRect",			wndMgrDisableScissorRect,			METH_VARARGS },

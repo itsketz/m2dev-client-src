@@ -118,16 +118,6 @@ PyObject * chrDeleteInstance(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * chrDeleteInstanceByFade(PyObject* poSelf, PyObject* poArgs)
-{
-	int iVirtualID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVirtualID))
-		return Py_BuildException();
-
-	CPythonCharacterManager::Instance().DeleteInstanceByFade(iVirtualID);
-	return Py_BuildNone();
-}
-
 PyObject * chrSelectInstance(PyObject* poSelf, PyObject* poArgs)
 {
 	int iVirtualID;
@@ -317,12 +307,6 @@ PyObject * chrShow(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * chrPickAll(PyObject* poSelf, PyObject* poArgs)
-{
-	DWORD VirtualID = CPythonCharacterManager::Instance().PickAll();
-	return Py_BuildValue("i", VirtualID);
-}
-
 PyObject * chrSetRace(PyObject* poSelf, PyObject* poArgs)
 {
 	int iRace;
@@ -350,19 +334,6 @@ PyObject * chrSetHair(PyObject* poSelf, PyObject* poArgs)
 
 	pkInst->SetHair(iRace);
 
-	return Py_BuildNone();
-}
-
-PyObject * chrChangeHair(PyObject* poSelf, PyObject* poArgs)
-{
-	int iHair;
-
-	if (!PyTuple_GetInteger(poArgs, 0, &iHair))
-		return Py_BuildException();
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-	if (!pkInst)
-		return Py_BuildNone();
-	pkInst->ChangeHair(iHair);
 	return Py_BuildNone();
 }
 
@@ -452,75 +423,6 @@ PyObject * chrSetInstanceType(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * chrAttachEffectByName(PyObject* poSelf, PyObject* poArgs)
-{
-	int iParentPartIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iParentPartIndex))
-		return Py_BuildException();
-
-	char * pszBoneName;
-	if (!PyTuple_GetString(poArgs, 1, &pszBoneName))
-	{
-		pszBoneName = NULL;
-		//return Py_BuildException();
-	}
-
-	char * pszEffectName;
-	if (!PyTuple_GetString(poArgs, 2, &pszEffectName))
-		return Py_BuildException();
-
-	int iLife = CActorInstance::EFFECT_LIFE_INFINITE;
-
-	if (PyTuple_Size(poArgs)==4)
-	{
-		if (!PyTuple_GetInteger(poArgs, 3, &iLife))
-			return Py_BuildException();
-	}
-
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-
-	if (!pkInst)
-		return Py_BuildNone();
-
-	//pkInst->AttachEffectByName(iParentPartIndex, pszBoneName, pszEffectName, iLife);
-	return Py_BuildNone();
-}
-
-PyObject * chrAttachEffectByID(PyObject* poSelf, PyObject* poArgs)
-{
-	int iParentPartIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iParentPartIndex))
-		return Py_BuildException();
-
-	char * pszBoneName;
-	if (!PyTuple_GetString(poArgs, 1, &pszBoneName))
-	{
-		pszBoneName = NULL;
-	}
-	//	return Py_BuildException();
-	
-	// FIXME : bug or error on getting unsigned value
-	int iEffectID;
-	if (!PyTuple_GetInteger(poArgs, 2, &iEffectID))
-		return Py_BuildException();
-
-	int iLife = CActorInstance::EFFECT_LIFE_INFINITE;
-	
-	if (PyTuple_Size(poArgs)==4)
-	{
-		if (!PyTuple_GetInteger(poArgs, 3, &iLife))
-			return Py_BuildException();
-	}
-	
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-	
-	if (!pkInst)
-		return Py_BuildNone();
-	
-	//pkInst->AttachEffectByID(iParentPartIndex, pszBoneName, iEffectID, iLife);
-	return Py_BuildNone();
-}
-
 PyObject * chrRefresh(PyObject* poSelf, PyObject* poArgs)
 {
 	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
@@ -530,24 +432,6 @@ PyObject * chrRefresh(PyObject* poSelf, PyObject* poArgs)
 
 	// Select 화면에서는 WAIT 모션이 준비 되지 않은 상태이기 때문에 문제가 생긴다.
 	//pkInst->Refresh(CRaceMotionData::NAME_WAIT, true);
-	return Py_BuildNone();
-}
-
-PyObject * chrMountHorse(PyObject* poSelf, PyObject* poArgs)
-{
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-	if (!pkInst)
-		return Py_BuildNone();
- 	pkInst->MountHorse(20030);
-	return Py_BuildNone();
-}
-
-PyObject * chrDismountHorse(PyObject* poSelf, PyObject* poArgs)
-{
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-	if (!pkInst)
-		return Py_BuildNone();
- 	pkInst->DismountHorse();
 	return Py_BuildNone();
 }
 
@@ -566,23 +450,6 @@ PyObject * chrDie(PyObject* poSelf, PyObject* poArgs)
 	if (!pkInst)
 		return Py_BuildNone();
  	pkInst->Die();
-	return Py_BuildNone();
-}
-
-PyObject * chrLookAt(PyObject* poSelf, PyObject* poArgs)
-{
-	int iCellX;
-	if (!PyTuple_GetInteger(poArgs, 0, &iCellX))
-		return Py_BuildException();
-
-	int iCellY;
-	if (!PyTuple_GetInteger(poArgs, 1, &iCellY))
-		return Py_BuildException();
-
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-	if (!pkInst)
-		return Py_BuildNone();
-// 	pkInst->LookAt(TPixelPosition(iCellX * c_Section_xAttributeCellSize, iCellY * c_Section_xAttributeCellSize));
 	return Py_BuildNone();
 }
 
@@ -651,26 +518,6 @@ PyObject * chrPushOnceMotion(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * chrPushLoopMotion(PyObject* poSelf, PyObject* poArgs)
-{
-	int iMotionIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iMotionIndex))
-		return Py_BuildException();
-
-	float fBlendTime;
-	if (!PyTuple_GetFloat(poArgs, 1, &fBlendTime))
-	{
-		fBlendTime = 0.1f;
-	}
-
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-	if (!pkInst)
-		return Py_BuildNone();
-	pkInst->PushLoopMotion(WORD(iMotionIndex), fBlendTime);
-
-	return Py_BuildNone();
-}
-
 PyObject * chrSetPixelPosition(PyObject* poSelf, PyObject* poArgs)
 {
 	int iX;
@@ -705,23 +552,6 @@ PyObject * chrSetDirection(PyObject* poSelf, PyObject* poArgs)
 	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
 	pkInst->SetDirection(iDirection);
 	return Py_BuildNone();
-}
-
-PyObject * chrGetPixelPosition(PyObject* poSelf, PyObject* poArgs)
-{
-	int iVirtualID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVirtualID))
-		return Py_BuildException();
-
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetInstancePtr(iVirtualID);
-
-	if (!pkInst)
-		return Py_BuildException();
-
-	TPixelPosition PixelPosition;
-	pkInst->NEW_GetPixelPosition(&PixelPosition);
-
-	return Py_BuildValue("fff", PixelPosition.x, PixelPosition.y, PixelPosition.z);
 }
 
 PyObject * chrSetRotation(PyObject* poSelf, PyObject* poArgs)
@@ -761,37 +591,6 @@ PyObject * chrSetRotationAll(PyObject* poSelf, PyObject* poArgs)
 	pCharacterInstance->GetGraphicThingInstanceRef().SetXYRotation(fRotX, fRotY);
 	pCharacterInstance->GetGraphicThingInstanceRef().SetRotation(fRotZ);
 	return Py_BuildNone();
-}
-
-PyObject * chrBlendRotation(PyObject* poSelf, PyObject* poArgs)
-{
-	float fRotation;
-	if (!PyTuple_GetFloat(poArgs, 0, &fRotation))
-		return Py_BuildException();
-	float fBlendTime;
-	if (!PyTuple_GetFloat(poArgs, 1, &fBlendTime))
-		return Py_BuildException();
-
-	fRotation = fmod(720.0f - fRotation, 360.0f);
-
-	CInstanceBase * pCharacterInstance = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-	if (!pCharacterInstance)
-		return Py_BuildNone();
-	pCharacterInstance->BlendRotation(fRotation, fBlendTime);
-
-	return Py_BuildNone();
-}
-
-PyObject * chrGetRotation(PyObject* poSelf, PyObject* poArgs)
-{
-	CInstanceBase * pCharacterInstance = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-
-	if (!pCharacterInstance)
-		return Py_BuildValue("f", 0.0f);
-
-	float fRotation = pCharacterInstance->GetRotation();
-
-	return Py_BuildValue("f", 360.0f - fRotation);
 }
 
 PyObject * chrGetRace(PyObject* poSelf, PyObject* poArgs)
@@ -871,20 +670,6 @@ PyObject * chrGetProjectPosition(PyObject* poSelf, PyObject* poArgs)
 		return Py_BuildValue("ii", -100, -100);
 
 	return Py_BuildValue("ii", int(fx), int(fy));
-}
-
-PyObject * chrGetVirtualNumber(PyObject* poSelf, PyObject* poArgs)
-{
-	int iVirtualID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVirtualID))
-		return Py_BuildException();
-
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetInstancePtr(iVirtualID);
-
-	if (NULL != pkInst)
-		return Py_BuildValue("i", pkInst->GetVirtualNumber());
-
-	return Py_BuildValue("i", CActorInstance::TYPE_PC);
 }
 
 PyObject * chrGetInstanceType(PyObject* poSelf, PyObject* poArgs)
@@ -1048,27 +833,6 @@ PyObject * chrtestSetSpecularRenderMode(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * chrtestSetSpecularRenderMode2(PyObject* poSelf, PyObject* poArgs)
-{
-	int iVirtualID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVirtualID))
-		return Py_BuildException();
-	int iPart;
-	if (!PyTuple_GetInteger(poArgs, 1, &iPart))
-		return Py_BuildException();
-	float fAlpha;
-	if (!PyTuple_GetFloat(poArgs, 2, &fAlpha))
-		return Py_BuildException();
-
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetInstancePtr(iVirtualID);
-	if (pkInst)
-	{
-		pkInst->GetGraphicThingInstanceRef().SetSpecularInfoForce(TRUE, iPart, fAlpha);
-	}
-
-	return Py_BuildNone();
-}
-
 PyObject * chrtestRestoreRenderMode(PyObject* poSelf, PyObject* poArgs)
 {
 	int iVirtualID;
@@ -1080,59 +844,6 @@ PyObject * chrtestRestoreRenderMode(PyObject* poSelf, PyObject* poArgs)
 	{
 		pkInst->RestoreRenderMode();
 	}
-
-	return Py_BuildNone();
-}
-
-PyObject * chrFaintTest(PyObject* poSelf, PyObject* poArgs)
-{
-	CInstanceBase * pCharacterInstance = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-	if (pCharacterInstance)
-	{
-		if (pCharacterInstance->GetGraphicThingInstanceRef().IsFaint())
-		{
-			pCharacterInstance->GetGraphicThingInstanceRef().SetFaint(false);
-		}
-		else
-		{
-			pCharacterInstance->GetGraphicThingInstanceRef().InterceptOnceMotion(CRaceMotionData::NAME_DAMAGE_FLYING);
-			pCharacterInstance->GetGraphicThingInstanceRef().PushOnceMotion(CRaceMotionData::NAME_STAND_UP);
-			pCharacterInstance->GetGraphicThingInstanceRef().PushLoopMotion(CRaceMotionData::NAME_WAIT);
-			pCharacterInstance->GetGraphicThingInstanceRef().SetFaint(true);
-		}
-	}
-
-	return Py_BuildNone();
-}
-
-PyObject * chrSetMoveSpeed(PyObject* poSelf, PyObject* poArgs)
-{
-	//int iSpeed;
-	//if (!PyTuple_GetInteger(poArgs, 0, &iSpeed))
-	//	return Py_BadArgument();
-
-	//CInstanceBase * pCharacterInstance = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-
-	//if (!pCharacterInstance)
-	//	return Py_BuildValue("i", 0);
-
-	//pCharacterInstance->SetMoveSpeed(iSpeed);
-
-	return Py_BuildNone();
-}
-
-PyObject * chrSetAttackSpeed(PyObject* poSelf, PyObject* poArgs)
-{
-	//int iSpeed;
-	//if (!PyTuple_GetInteger(poArgs, 0, &iSpeed))
-	//	return Py_BadArgument();
-
-	//CInstanceBase * pCharacterInstance = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-
-	//if (!pCharacterInstance)
-	//	return Py_BuildValue("i", 0);
-
-	//pCharacterInstance->SetAttackSpeed(iSpeed);
 
 	return Py_BuildNone();
 }
@@ -1171,62 +882,10 @@ PyObject * chrWeaponTraceUseAlpha(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * chrMoveToDestPosition(PyObject* poSelf, PyObject* poArgs)
-{
-	int iVID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVID))
-		return Py_BadArgument();
-
-	int ix;
-	if (!PyTuple_GetInteger(poArgs, 1, &ix))
-		return Py_BadArgument();
-	int iy;
-	if (!PyTuple_GetInteger(poArgs, 2, &iy))
-		return Py_BadArgument();
-
-	CInstanceBase * pCharacterInstance = CPythonCharacterManager::Instance().GetInstancePtr(iVID);
-	if (!pCharacterInstance)
-		return Py_BuildNone();
-
-	pCharacterInstance->NEW_MoveToDestPixelPositionDirection(TPixelPosition(ix, iy, 0.0f));
-
-	return Py_BuildNone();
-}
-
-PyObject * chrtestSetRideMan(PyObject* poSelf, PyObject* poArgs)
-{
-	int ix;
-	if (!PyTuple_GetInteger(poArgs, 0, &ix))
-		return Py_BadArgument();
-	int iy;
-	if (!PyTuple_GetInteger(poArgs, 1, &iy))
-		return Py_BadArgument();
-	int imount = 20030;
-	PyTuple_GetInteger(poArgs, 2, &imount);
-
-	CInstanceBase * pCharacterInstance = CPythonCharacterManager::Instance().RegisterInstance(1);
-	CInstanceBase::SCreateData kCreateData;
-	ZeroMemory(&kCreateData, sizeof(kCreateData));
-	kCreateData.m_bType = CActorInstance::TYPE_PC;
-	kCreateData.m_dwRace = 0;
-	kCreateData.m_dwArmor = 0;
-	kCreateData.m_dwHair = 100;
-	kCreateData.m_dwMovSpd = 100;
-	kCreateData.m_dwAtkSpd = 100;
-	kCreateData.m_dwMountVnum = imount;
-	kCreateData.m_lPosX = ix;
-	kCreateData.m_lPosY = iy;
-	pCharacterInstance->Create(kCreateData);
-
-	return Py_BuildNone();
-}
-
 void initchr()
 {
 	static PyMethodDef s_methods[] =
 	{
-		{ "DismountHorse",				chrDismountHorse,					METH_VARARGS },
-		{ "MountHorse",					chrMountHorse,						METH_VARARGS },
 
 		{ "Destroy",					chrDestroy,							METH_VARARGS },
 		{ "Update",						chrUpdate,							METH_VARARGS },
@@ -1237,7 +896,6 @@ void initchr()
 		// Functions For Python Code
 		{ "CreateInstance",				chrCreateInstance,					METH_VARARGS },
 		{ "DeleteInstance",				chrDeleteInstance,					METH_VARARGS },
-		{ "DeleteInstanceByFade",		chrDeleteInstanceByFade,			METH_VARARGS },
 		{ "SelectInstance",				chrSelectInstance,					METH_VARARGS },
 
 		{ "HasInstance",				chrHasInstance,						METH_VARARGS },
@@ -1254,14 +912,12 @@ void initchr()
 		{ "Hide",						chrHide,							METH_VARARGS },
 		{ "Show",						chrShow,							METH_VARARGS },
 		{ "Pick",						chrPick,							METH_VARARGS },
-		{ "PickAll",					chrPickAll,							METH_VARARGS },
 
 		{ "SetArmor",					chrSetArmor,						METH_VARARGS },
 		{ "SetWeapon",					chrSetWeapon,						METH_VARARGS },
 		{ "ChangeShape",				chrChangeShape,						METH_VARARGS },
 		{ "SetRace",					chrSetRace,							METH_VARARGS },
 		{ "SetHair",					chrSetHair,							METH_VARARGS },
-		{ "ChangeHair",					chrChangeHair,						METH_VARARGS },
 		{ "SetVirtualID",				chrSetVirtualID,					METH_VARARGS },
 		{ "SetNameString",				chrSetNameString,					METH_VARARGS },
 		{ "SetInstanceType",			chrSetInstanceType,					METH_VARARGS },
@@ -1272,27 +928,19 @@ void initchr()
 		{ "Revive",						chrRevive,							METH_VARARGS },
 		{ "Die",						chrDie,								METH_VARARGS },
 
-		{ "AttachEffectByID",			chrAttachEffectByID,				METH_VARARGS },
-		{ "AttachEffectByName",			chrAttachEffectByName,				METH_VARARGS },
 
-		{ "LookAt",						chrLookAt,							METH_VARARGS },
 		{ "SetMotionMode",				chrSetMotionMode,					METH_VARARGS },
 		{ "SetLoopMotion",				chrSetLoopMotion,					METH_VARARGS },
 		{ "BlendLoopMotion",			chrBlendLoopMotion,					METH_VARARGS },
 		{ "PushOnceMotion",				chrPushOnceMotion,					METH_VARARGS },
-		{ "PushLoopMotion",				chrPushLoopMotion,					METH_VARARGS },
-		{ "GetPixelPosition",			chrGetPixelPosition,				METH_VARARGS },
 		{ "SetRotation",				chrSetRotation,						METH_VARARGS },
 		{ "SetRotationAll",				chrSetRotationAll,					METH_VARARGS },
-		{ "BlendRotation",				chrBlendRotation,					METH_VARARGS },
-		{ "GetRotation",				chrGetRotation,						METH_VARARGS },
 		{ "GetRace",					chrGetRace,							METH_VARARGS },
 		{ "GetName",					chrGetName,							METH_VARARGS },
 		{ "GetNameByVID",				chrGetNameByVID,					METH_VARARGS },
 		{ "GetGuildID",					chrGetGuildID,						METH_VARARGS },
 		{ "GetProjectPosition",			chrGetProjectPosition,				METH_VARARGS },
 
-		{ "GetVirtualNumber",			chrGetVirtualNumber,				METH_VARARGS },
 		{ "GetInstanceType",			chrGetInstanceType,					METH_VARARGS },
 
 		{ "GetBoundBoxOnlyXY",			chrGetBoundBoxOnlyXY,				METH_VARARGS },
@@ -1302,22 +950,16 @@ void initchr()
 
 		// For Test
 		{ "testGetPKData",					chrtestGetPKData,					METH_VARARGS },
-		{ "FaintTest",						chrFaintTest,						METH_VARARGS },
-		{ "SetMoveSpeed",					chrSetMoveSpeed,					METH_VARARGS },
-		{ "SetAttackSpeed",					chrSetAttackSpeed,					METH_VARARGS },
 		{ "WeaponTraceSetTexture",			chrWeaponTraceSetTexture,			METH_VARARGS },
 		{ "WeaponTraceUseAlpha",			chrWeaponTraceUseAlpha,				METH_VARARGS },
 		{ "WeaponTraceUseTexture",			chrWeaponTraceUseTexture,			METH_VARARGS },
-		{ "MoveToDestPosition",				chrMoveToDestPosition,				METH_VARARGS },
 		{ "testSetComboType",				chrtestSetComboType,				METH_VARARGS },
 		{ "testSetAddRenderMode",			chrtestSetAddRenderMode,			METH_VARARGS },
 		{ "testSetModulateRenderMode",		chrtestSetModulateRenderMode,		METH_VARARGS },
 		{ "testSetAddRenderModeRGB",		chrtestSetAddRenderModeRGB,			METH_VARARGS },
 		{ "testSetModulateRenderModeRGB",	chrtestSetModulateRenderModeRGB,	METH_VARARGS },
 		{ "testSetSpecularRenderMode",		chrtestSetSpecularRenderMode,		METH_VARARGS },
-		{ "testSetSpecularRenderMode2",		chrtestSetSpecularRenderMode2,		METH_VARARGS },
 		{ "testRestoreRenderMode",			chrtestRestoreRenderMode,			METH_VARARGS },
-		{ "testSetRideMan",					chrtestSetRideMan,					METH_VARARGS },
 
 		{ NULL,								NULL,								NULL		 },
 	};

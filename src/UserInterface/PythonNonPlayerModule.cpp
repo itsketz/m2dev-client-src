@@ -4,28 +4,6 @@
 #include "InstanceBase.h"
 #include "PythonCharacterManager.h"
 
-PyObject * nonplayerGetEventType(PyObject * poSelf, PyObject * poArgs)
-{
-	int iVirtualNumber;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVirtualNumber))
-		return Py_BuildException();
-
-	BYTE iType = CPythonNonPlayer::Instance().GetEventType(iVirtualNumber);
-
-	return Py_BuildValue("i", iType);
-}
-
-PyObject * nonplayerGetEventTypeByVID(PyObject * poSelf, PyObject * poArgs)
-{
-	int iVirtualID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVirtualID))
-		return Py_BuildException();
-
-	BYTE iType = CPythonNonPlayer::Instance().GetEventTypeByVID(iVirtualID);
-
-	return Py_BuildValue("i", iType);
-}
-
 PyObject * nonplayerGetLevelByVID(PyObject * poSelf, PyObject * poArgs)
 {
 	int iVirtualID;
@@ -77,27 +55,14 @@ PyObject * nonplayerGetMonsterName(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("s", rkNonPlayer.GetMonsterName(iVNum));
 }
 
-PyObject * nonplayerLoadNonPlayerData(PyObject * poSelf, PyObject * poArgs)
-{
-	char * szFileName;
-	if(!PyTuple_GetString(poArgs, 0, &szFileName))
-		return Py_BuildException();
-
-	CPythonNonPlayer::Instance().LoadNonPlayerData(szFileName);
-	return Py_BuildNone();
-}
-
 void initNonPlayer()
 {
 	static PyMethodDef s_methods[] =
 	{
-		{ "GetEventType",				nonplayerGetEventType,				METH_VARARGS },
-		{ "GetEventTypeByVID",			nonplayerGetEventTypeByVID,			METH_VARARGS },
 		{ "GetLevelByVID",				nonplayerGetLevelByVID,				METH_VARARGS },
 		{ "GetGradeByVID",				nonplayerGetGradeByVID,				METH_VARARGS },
 		{ "GetMonsterName",				nonplayerGetMonsterName,			METH_VARARGS },
 
-		{ "LoadNonPlayerData",			nonplayerLoadNonPlayerData,			METH_VARARGS },
 
 		{ NULL,							NULL,								NULL		 },
 	};

@@ -135,16 +135,6 @@ PyObject * itemGetItemSubType(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("i", pItemData->GetSubType());
 }
 
-PyObject * itemGetIBuyItemPrice(PyObject * poSelf, PyObject * poArgs)
-{
-	CItemData * pItemData = CItemManager::Instance().GetSelectedItemDataPointer();
-	
-	if (!pItemData)
-		return Py_BuildException("no selected item data");
-
-	return Py_BuildValue("i", pItemData->GetIBuyItemPrice());
-}
-
 PyObject * itemGetISellItemPrice(PyObject * poSelf, PyObject * poArgs)
 {
 	CItemData * pItemData = CItemManager::Instance().GetSelectedItemDataPointer();
@@ -288,19 +278,6 @@ PyObject * itemGetValue(PyObject * poSelf, PyObject * poArgs)
 		return Py_BuildException("Not yet select item data");
 
 	return Py_BuildValue("i", pItemData->GetValue(iValueIndex));
-}
-
-PyObject * itemGetSocket(PyObject * poSelf, PyObject * poArgs)
-{
-	int iValueIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iValueIndex))
-		return Py_BadArgument();
-
-	CItemData * pItemData = CItemManager::Instance().GetSelectedItemDataPointer();
-	if (!pItemData)
-		return Py_BuildException("Not yet select item data");
-
-	return Py_BuildValue("i", pItemData->GetSocket(iValueIndex));
 }
 
 PyObject * itemGetIconInstance(PyObject * poSelf, PyObject * poArgs)
@@ -479,43 +456,6 @@ PyObject * itemUpdate(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * itemCreateItem(PyObject * poSelf, PyObject * poArgs)
-{
-	int iVirtualID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVirtualID))
-		return Py_BadArgument();
-	int iVirtualNumber;
-	if (!PyTuple_GetInteger(poArgs, 1, &iVirtualNumber))
-		return Py_BadArgument();
-
-	float x;
-	if (!PyTuple_GetFloat(poArgs, 2, &x))
-		return Py_BadArgument();
-	float y;
-	if (!PyTuple_GetFloat(poArgs, 3, &y))
-		return Py_BadArgument();
-	float z;
-	if (!PyTuple_GetFloat(poArgs, 4, &z))
-		return Py_BadArgument();
-	
-	bool bDrop = true;
-	PyTuple_GetBoolean(poArgs, 5, &bDrop);
-
-	CPythonItem::Instance().CreateItem(iVirtualID, iVirtualNumber, x, y, z, bDrop);
-
-	return Py_BuildNone();
-}
-
-PyObject * itemDeleteItem(PyObject * poSelf, PyObject * poArgs)
-{
-	int iVirtualID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVirtualID))
-		return Py_BadArgument();
-
-	CPythonItem::Instance().DeleteItem(iVirtualID);
-	return Py_BuildNone();
-}
-
 PyObject * itemPick(PyObject * poSelf, PyObject * poArgs)
 {
 	DWORD dwItemID;
@@ -523,16 +463,6 @@ PyObject * itemPick(PyObject * poSelf, PyObject * poArgs)
 		return Py_BuildValue("i", dwItemID);
 	else
 		return Py_BuildValue("i", -1);
-}
-
-PyObject* itemLoadItemTable(PyObject* poSelf, PyObject* poArgs)
-{
-	char * szFileName;
-	if (!PyTuple_GetString(poArgs, 0, &szFileName))
-		return Py_BadArgument();
-
-	CItemManager::Instance().LoadItemTable(szFileName);
-	return Py_BuildNone();
 }
 
 void initItem()
@@ -551,7 +481,6 @@ void initItem()
 		{ "GetItemSize",					itemGetItemSize,						METH_VARARGS },
 		{ "GetItemType",					itemGetItemType,						METH_VARARGS },
 		{ "GetItemSubType",					itemGetItemSubType,						METH_VARARGS },
-		{ "GetIBuyItemPrice",				itemGetIBuyItemPrice,					METH_VARARGS },
 		{ "GetISellItemPrice",				itemGetISellItemPrice,					METH_VARARGS },
 		{ "IsAntiFlag",						itemIsAntiFlag,							METH_VARARGS },
 		{ "IsFlag",							itemIsFlag,								METH_VARARGS },
@@ -562,7 +491,6 @@ void initItem()
 		{ "GetLimitValue",					itemGetLimitValue,						METH_VARARGS },
 		{ "GetAffect",						itemGetAffect,							METH_VARARGS },
 		{ "GetValue",						itemGetValue,							METH_VARARGS },
-		{ "GetSocket",						itemGetSocket,							METH_VARARGS },
 		{ "GetIconInstance",				itemGetIconInstance,					METH_VARARGS },
 		{ "GetUseType",						itemGetUseType,							METH_VARARGS },
 		{ "DeleteIconInstance",				itemDeleteIconInstance,					METH_VARARGS },
@@ -575,11 +503,8 @@ void initItem()
 
 		{ "Update",							itemUpdate,								METH_VARARGS },
 		{ "Render",							itemRender,								METH_VARARGS },
-		{ "CreateItem",						itemCreateItem,							METH_VARARGS },
-		{ "DeleteItem",						itemDeleteItem,							METH_VARARGS },
 		{ "Pick",							itemPick,								METH_VARARGS },
 
-		{ "LoadItemTable",					itemLoadItemTable,						METH_VARARGS },
 
 		{ NULL,								NULL,									NULL		 },
 	};

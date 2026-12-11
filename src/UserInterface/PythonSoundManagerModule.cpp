@@ -76,16 +76,6 @@ PyObject* sndStopAllSound(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* sndSetMasterVolume(PyObject* poSelf, PyObject* poArgs)
-{
-	float fVolume;
-	if (!PyTuple_GetFloat(poArgs, 0, &fVolume))
-		return Py_BuildException();
-
-	SoundEngine::Instance().SetMasterVolume(fVolume);
-	return Py_BuildNone();
-}
-
 PyObject* sndSetMusicVolume(PyObject* poSelf, PyObject* poArgs)
 {
 	float fVolume;
@@ -118,7 +108,6 @@ void initsnd()
 		{ "FadeLimitOutMusic",		sndFadeLimitOutMusic,		METH_VARARGS },
 		{ "StopAllSound",			sndStopAllSound,			METH_VARARGS },
 
-		{ "SetMasterVolume",		sndSetMasterVolume,			METH_VARARGS },
 		{ "SetMusicVolume",			sndSetMusicVolume,			METH_VARARGS },
 		{ "SetSoundVolume",			sndSetSoundVolume,			METH_VARARGS },
 		{ NULL,						NULL,						NULL },

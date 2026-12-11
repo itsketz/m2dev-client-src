@@ -12,16 +12,6 @@ PyObject * eventRegisterEventSet(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("i", iEventIndex);
 }
 
-PyObject * eventRegisterEventSetFromString(PyObject * poSelf, PyObject * poArgs)
-{
-	char * szEventString;
-	if (!PyTuple_GetString(poArgs, 0, &szEventString))
-		return Py_BuildException();
-
-	int iEventIndex = CPythonEventManager::Instance().RegisterEventSetFromString(szEventString);
-	return Py_BuildValue("i", iEventIndex);
-}
-
 PyObject * eventClearEventSet(PyObject * poSelf, PyObject * poArgs)
 {
 	int iIndex;
@@ -274,7 +264,6 @@ void initEvent()
 	static PyMethodDef s_methods[] =
 	{
 		{ "RegisterEventSet",			eventRegisterEventSet,				METH_VARARGS },
-		{ "RegisterEventSetFromString",	eventRegisterEventSetFromString,	METH_VARARGS },
 		{ "ClearEventSet",				eventClearEventSet,					METH_VARARGS },
 
 		{ "SetRestrictedCount",			eventSetRestrictedCount,			METH_VARARGS },

@@ -108,16 +108,6 @@ PyObject* imeDisableIME(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* imeSetInputMode(PyObject* poSelf, PyObject* poArgs)
-{	
-	int	mode;
-	if (!PyTuple_GetInteger(poArgs, 0, &mode))
-		return Py_BuildException();
-
-	CPythonIME::Instance().SetInputMode(mode);
-	return Py_BuildNone();
-}
-
 PyObject * imeSetNumberMode(PyObject* poSelf, PyObject* poArgs)
 {
 	CPythonIME::Instance().SetNumberMode();
@@ -144,11 +134,6 @@ PyObject * imeSetStringMode(PyObject* poSelf, PyObject* poArgs)
 {
 	CPythonIME::Instance().SetStringMode();
 	return Py_BuildNone();
-}
-
-PyObject* imeGetInputMode(PyObject* poSelf, PyObject* poArgs)
-{
-	return Py_BuildValue("i", CPythonIME::Instance().GetInputMode());
 }
 
 PyObject* imeMoveLeft(PyObject* poSelf, PyObject* poArgs)
@@ -195,31 +180,6 @@ PyObject* imeDelete(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* imePasteTextFromClipBoard(PyObject* poSelf, PyObject* poArgs)
-{
-	CPythonIME::Instance().PasteTextFromClipBoard();
-	return Py_BuildNone();
-}
-
-PyObject* imeSelectAll(PyObject* poSelf, PyObject* poArgs)
-{
-	CPythonIME::Instance().SelectAll();
-	return Py_BuildNone();
-}
-
-PyObject* imeCopySelectionToClipboard(PyObject* poSelf, PyObject* poArgs)
-{
-	CPythonIME::Instance().CopySelectionToClipboard();
-	return Py_BuildNone();
-}
-
-PyObject* imeCutSelection(PyObject* poSelf, PyObject* poArgs)
-{
-	CPythonIME::Instance().CopySelectionToClipboard();
-	CPythonIME::Instance().DeleteSelection();
-	return Py_BuildNone();
-}
-
 PyObject* imeEnablePaste(PyObject* poSelf, PyObject* poArgs)
 {
 	int	iFlag;
@@ -261,11 +221,6 @@ PyObject* imeSetSecretMode(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* imeIsSecretMode(PyObject * poSelf, PyObject * poArgs)
-{
-	return Py_BuildValue("i", CPythonIME::IsSecretMode() ? 1 : 0);
-}
-
 void initime()
 {
 	static PyMethodDef s_methods[] =
@@ -286,8 +241,6 @@ void initime()
 		{ "GetReadingError",		imeGetReadingError,			METH_VARARGS },
 		{ "EnableIME",				imeEnableIME,				METH_VARARGS },
 		{ "DisableIME",				imeDisableIME,				METH_VARARGS },
-		{ "GetInputMode",			imeGetInputMode,			METH_VARARGS },
-		{ "SetInputMode",			imeSetInputMode,			METH_VARARGS },
 
 		{ "SetNumberMode",			imeSetNumberMode,			METH_VARARGS },
 		{ "SetStringMode",			imeSetStringMode,			METH_VARARGS },
@@ -303,13 +256,8 @@ void initime()
 		{ "PasteString",			imePasteString,				METH_VARARGS },
 		{ "PasteBackspace",			imePasteBackspace,			METH_VARARGS },
 		{ "PasteReturn",			imePasteReturn,				METH_VARARGS },
-		{ "PasteTextFromClipBoard",	imePasteTextFromClipBoard,	METH_VARARGS },
-		{ "SelectAll",				imeSelectAll,				METH_VARARGS },
-		{ "CutSelection",			imeCutSelection,			METH_VARARGS },
-		{ "CopySelection",			imeCopySelectionToClipboard,METH_VARARGS },
 		{ "EnablePaste",			imeEnablePaste,				METH_VARARGS },
 		{ "SetSecretMode",			imeSetSecretMode,			METH_VARARGS },
-		{ "IsSecretMode",			imeIsSecretMode,			METH_VARARGS },
 
 		{ NULL,						NULL,						NULL		 },
 	};	

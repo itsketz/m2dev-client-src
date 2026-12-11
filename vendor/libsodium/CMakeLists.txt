@@ -19,9 +19,9 @@ project(sodium C)
 set(SODIUM_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/libsodium")
 
 # Generate version.h from version.h.in
-set(VERSION "1.0.20")
+set(VERSION "1.0.22")
 set(SODIUM_LIBRARY_VERSION_MAJOR 26)
-set(SODIUM_LIBRARY_VERSION_MINOR 2)
+set(SODIUM_LIBRARY_VERSION_MINOR 4)
 set(SODIUM_LIBRARY_MINIMAL_DEF "")
 configure_file(
     "${SODIUM_SRC_DIR}/include/sodium/version.h.in"
@@ -36,7 +36,9 @@ file(GLOB_RECURSE SODIUM_SOURCES
     "${SODIUM_SRC_DIR}/crypto_core/*.c"
     "${SODIUM_SRC_DIR}/crypto_generichash/*.c"
     "${SODIUM_SRC_DIR}/crypto_hash/*.c"
+    "${SODIUM_SRC_DIR}/crypto_ipcrypt/*.c"
     "${SODIUM_SRC_DIR}/crypto_kdf/*.c"
+    "${SODIUM_SRC_DIR}/crypto_kem/*.c"
     "${SODIUM_SRC_DIR}/crypto_kx/*.c"
     "${SODIUM_SRC_DIR}/crypto_onetimeauth/*.c"
     "${SODIUM_SRC_DIR}/crypto_pwhash/*.c"
@@ -47,6 +49,7 @@ file(GLOB_RECURSE SODIUM_SOURCES
     "${SODIUM_SRC_DIR}/crypto_sign/*.c"
     "${SODIUM_SRC_DIR}/crypto_stream/*.c"
     "${SODIUM_SRC_DIR}/crypto_verify/*.c"
+    "${SODIUM_SRC_DIR}/crypto_xof/*.c"
     "${SODIUM_SRC_DIR}/randombytes/*.c"
     "${SODIUM_SRC_DIR}/sodium/*.c"
 )

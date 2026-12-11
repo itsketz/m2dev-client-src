@@ -678,13 +678,13 @@ bool LoadLocaleData(const char* localePath)
 
 	if (!rkSkillMgr.RegisterSkillDesc(szSkillDescFileName))
 	{
-		TraceError("LoadLocaleData - RegisterSkillDesc(%s) Error", szMobProto);
+		TraceError("LoadLocaleData - RegisterSkillDesc(%s) Error", szSkillDescFileName);
 		return false;
 	}
 
 	if (!rkSkillMgr.RegisterSkillTable(szSkillTableFileName))
 	{
-		TraceError("LoadLocaleData - RegisterSkillTable(%s) Error", szMobProto);
+		TraceError("LoadLocaleData - RegisterSkillTable(%s) Error", szSkillTableFileName);
 		return false;
 	}
 

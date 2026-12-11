@@ -32,6 +32,9 @@ if(MSVC)
 	add_compile_definitions(UNICODE _UNICODE)
 	# Prebuilt third-party libs (Granny, Python, SpeedTree, DirectX) ship without PDBs
 	add_link_options(/ignore:4099)
+	# Prebuilt release libs (Python /MT) request LIBCMT; Debug links the debug CRT (LIBCMTD).
+	# Without this both CRTs end up in the image (LNK4098).
+	add_link_options($<$<CONFIG:Debug>:/NODEFAULTLIB:LIBCMT>)
 endif()
 
 add_compile_options(

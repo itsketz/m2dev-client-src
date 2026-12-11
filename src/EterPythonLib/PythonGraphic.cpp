@@ -1,8 +1,8 @@
 #include "StdAfx.h"
 #include "EterLib/StateManager.h"
-#include "EterLib/JpegFile.h"
 #include "PythonGraphic.h"
 #include <utf8.h>
+#include <stb_image_write.h>
 
 bool g_isScreenShotKey = false;
 
@@ -167,9 +167,34 @@ void GenScreenShotTag(const char* src, DWORD crc32, char* leaf, size_t leafLen)
 	_snprintf(leaf, leafLen, "YMIR_METIN2:%s:0x%.8x", p, crc32);
 }
 
+namespace
+{
+	// stb_image_write callback: writes encoded JPEG data to an already opened file
+	void StbWriteToFile(void* pContext, void* pData, int iSize)
+	{
+		FILE* fp = static_cast<FILE*>(pContext);
+		if (fp && pData && iSize > 0)
+			fwrite(pData, 1, static_cast<size_t>(iSize), fp);
+	}
+}
+
+// pbyBuffer: uWidth * uHeight * 3 bytes, RGB, top-down (see SaveScreenShot)
 bool CPythonGraphic::SaveJPEG(const char * pszFileName, LPBYTE pbyBuffer, UINT uWidth, UINT uHeight)
 {
-	return jpeg_save(pbyBuffer, uWidth, uHeight, 100, pszFileName) != 0;
+	if (!pszFileName || !pbyBuffer || uWidth == 0 || uHeight == 0)
+		return false;
+
+	// UTF-8 -> UTF-16 for Unicode path support (same as the rest of SaveScreenShot)
+	std::wstring wFileName = Utf8ToWide(pszFileName);
+	FILE* fp = _wfopen(wFileName.c_str(), L"wb");
+	if (!fp)
+		return false;
+
+	const int iEncoded = stbi_write_jpg_to_func(StbWriteToFile, fp, static_cast<int>(uWidth), static_cast<int>(uHeight), 3, pbyBuffer, 100);
+	const bool bWriteError = ferror(fp) != 0;
+	const bool bClosed = fclose(fp) == 0;
+
+	return iEncoded != 0 && !bWriteError && bClosed;
 }
 
 bool CPythonGraphic::SaveScreenShot(const char * c_pszFileName)

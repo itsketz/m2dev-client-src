@@ -256,7 +256,10 @@ CResource * CResourceManager::GetTypeResourcePointer(const char * c_szFileName, 
 	CResource * pResource = FindResourcePointer(dwFileCRC);
 
 	if (pResource)	// 이미 리소스가 있으면 리턴 한다.
+	{
+		__ReportCRCCollision(pResource, c_pszFile);
 		return pResource;
+	}
 
 	CResource *	(*newFunc) (const char *) = NULL;
 
@@ -306,7 +309,10 @@ CResource * CResourceManager::GetResourcePointer(const char * c_szFileName)
 	CResource * pResource = FindResourcePointer(dwFileCRC);
 
 	if (pResource)	// 이미 리소스가 있으면 리턴 한다.
+	{
+		__ReportCRCCollision(pResource, c_pszFile);
 		return pResource;
+	}
 
 	const char * pcFileExt = strrchr(c_pszFile, '.');
 
@@ -362,29 +368,43 @@ bool CResourceManager::isResourcePointerData(DWORD dwFileCRC)
 	return (itor->second)->IsData();
 }
 
+// Resources are keyed by CRC32 of the normalised file name. Two different names with
+// the same CRC would silently share one resource - report it (once per name pair).
+void CResourceManager::__ReportCRCCollision(CResource* pResource, const char* c_pszLowerFileName)
+{
+	if (!pResource || !c_pszLowerFileName)
+		return;
+
+	const std::string& rstStored = pResource->GetFileNameString();
+	if (rstStored == c_pszLowerFileName)
+		return;
+
+	static std::set<std::string> s_kReported;
+	std::string stKey = rstStored + "|" + c_pszLowerFileName;
+	if (s_kReported.insert(std::move(stKey)).second)
+		TraceError("CResourceManager: CRC32 collision - '%s' resolves to already loaded '%s'", c_pszLowerFileName, rstStored.c_str());
+}
+
 DWORD CResourceManager::__GetFileCRC(const char * c_szFileName, const char ** c_ppszLowerFileName)
 {
-	static char s_szFullPathFileName[MAX_PATH];
-	const char * src = c_szFileName;
-	char * dst = s_szFullPathFileName;
-	int	len = 0;
+	// Was a static char[MAX_PATH] filled without a length check (overflow for names
+	// >= MAX_PATH). thread_local std::string: no fixed limit; the returned pointer stays
+	// valid until the next call on the same thread (as before with the static buffer).
+	thread_local std::string s_strFullPathFileName;
+	s_strFullPathFileName.assign(c_szFileName);
 
-	while (src[len])
+	for (char& c : s_strFullPathFileName)
 	{
-		if (src[len]=='/')
-			dst[len] = '\\';
+		if (c == '/')
+			c = '\\';
 		else
-			dst[len] = (char) ascii_tolower(src[len]);
-
-		++len;
+			c = (char) ascii_tolower(c);
 	}
 
-	dst[len] = '\0';
-
 	if (c_ppszLowerFileName)
-		*c_ppszLowerFileName = &s_szFullPathFileName[0];
+		*c_ppszLowerFileName = s_strFullPathFileName.c_str();
 
-	return (GetCRC32(s_szFullPathFileName, len));
+	return (GetCRC32(s_strFullPathFileName.c_str(), s_strFullPathFileName.size()));
 }
 
 typedef struct SDumpData

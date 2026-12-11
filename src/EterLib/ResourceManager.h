@@ -51,6 +51,7 @@ class CResourceManager : public CSingleton<CResourceManager>
 		void		__DestroyCacheMap();
 
 		DWORD		__GetFileCRC(const char * c_szFileName, const char ** c_pszLowerFile = NULL);
+		void	__ReportCRCCollision(CResource* pResource, const char* c_pszLowerFileName);
 	
 	protected:
 		typedef std::map<DWORD,	CResource *>									TResourcePointerMap;

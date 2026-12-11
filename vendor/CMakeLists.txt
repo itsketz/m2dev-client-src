@@ -24,6 +24,9 @@ if (WIN32)
 
 	## zstd stuff
 	set_target_properties(libzstd_static PROPERTIES FOLDER vendor/zstd)
-	set_target_properties(clean-all PROPERTIES FOLDER vendor/zstd)
-	set_target_properties(uninstall PROPERTIES FOLDER vendor/zstd)
+	foreach(_zstd_aux clean-all uninstall)
+		if(TARGET ${_zstd_aux})
+			set_target_properties(${_zstd_aux} PROPERTIES FOLDER vendor/zstd)
+		endif()
+	endforeach()
 endif()

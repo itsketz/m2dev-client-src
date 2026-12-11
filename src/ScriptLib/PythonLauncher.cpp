@@ -14,9 +14,22 @@
 CPythonLauncher::CPythonLauncher()
 {
 	InitStandardPythonModules();
-	Py_FrozenFlag = 1;
 
-	Py_Initialize();
+	// PyConfig replaces the deprecated global Py_FrozenFlag (deprecated since Python 3.12).
+	// Settings mirror the previous Py_Initialize() behaviour (compat config):
+	// no command-line parsing, no changes to C stdio modes, signal handlers installed.
+	PyConfig config;
+	PyConfig_InitPythonConfig(&config);
+	config.pathconfig_warnings = 0;   // was Py_FrozenFlag = 1: no "could not find platform libraries" warnings
+	config.parse_argv = 0;
+	config.configure_c_stdio = 0;
+	config.install_signal_handlers = 1;
+
+	const PyStatus status = Py_InitializeFromConfig(&config);
+	PyConfig_Clear(&config);
+
+	if (PyStatus_Exception(status))
+		Py_ExitStatusException(status); // same outcome as Py_Initialize(): fatal error, process ends
 }
 
 CPythonLauncher::~CPythonLauncher()

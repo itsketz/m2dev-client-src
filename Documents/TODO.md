@@ -137,9 +137,9 @@
 
 ### Schritt 3b
 *Hilfs- & Systembibliotheken*
-- [ ] `[3b-01]` Versionen prüfen/aktualisieren: zstd 1.5.7, LZO 2.10, libsodium 1.0.20, FreeType 2.13.3, mio, miniaudio 0.11.22, rapidjson, stb, utf8-cpp, argparse, WIL, WebView2-Loader.
-- [ ] `[3b-02]` Pack-Verschlüsselung: Schlüssel ist ein Platzhalter (`00 11 22 33 …`) und der Index aller Einträge nutzt dieselbe Nonce (Keystream-Wiederverwendung) – `src:src/PackLib/config.h`, `Pack.cpp`, `src:src/PackMaker/main.cpp`. Änderung erfordert neues Packen aller Assets.
-- [ ] `[3b-03]` `MovieMan` nutzt DirectShow-`IMultiMediaStream` + DirectDraw (veraltet) – `src:src/UserInterface/MovieMan.cpp`.
+- [x] `[3b-01]` Aktualisiert: **miniaudio 0.11.22 → 0.11.26** (`src@0cbe7e4`), **libsodium 1.0.20 → 1.0.22** (`src@fb8880c`), **zstd 1.5.7 → 1.6.0** und **FreeType 2.13.3 → 2.14.3** (`src@ce89ef8`, CMake-Nachbesserung `src@e618643`); Windows-CI `48877339529` ohne Fehler. Bereits aktuell: LZO 2.10, stb_image 2.30, stb_image_write 1.16. Nicht angefasst [-]: mio, rapidjson, utf8-cpp, argparse, WIL (Header ohne Versionskennung, keine bekannten Sicherheitsprobleme; Aktualisierung nur bei Bedarf), WebView2-Loader (proprietär, NuGet hier nicht erreichbar).
+- [!] `[3b-02]` **BLOCKIERT** – Pack-Verschlüsselung (Platzhalter-Schlüssel, gleiche Nonce für den Index): Behebung ändert das Pack-Format, erfordert neues Packen aller 88 `.pck` mit PackMaker unter Windows und einen Starttest; ohne lokale Laufzeitprüfung zu riskant. Empfehlung: zufälliger Schlüssel außerhalb des Repos, Nonce je Eintrag (z. B. aus Eintragsindex + Pack-Salt), danach alle Packs neu bauen.
+- [x] `[3b-03]` DirectShow/DirectDraw-Video-System **entfernt** statt umgebaut (war tot: keine Aufrufer, keine Videodateien) – `src@b2742b0`; CI `48878871473` ohne Fehler.
 
 ### Schritt 3c
 *Python-Runtime & Bindings*

@@ -3,31 +3,6 @@
 #include "EterLib/NetStream.h"
 #include "MarkImage.h"
 
-#ifdef __VTUNE__
-
-class CGuildMarkUploader : public CNetworkStream, public CSingleton<CGuildMarkUploader>
-{
-	public:
-		enum
-		{
-			ERROR_NONE,
-			ERROR_CONNECT,
-			ERROR_LOAD,
-			ERROR_WIDTH,
-			ERROR_HEIGHT,
-		};
-
-	public:
-		CGuildMarkUploader() {}
-		virtual ~CGuildMarkUploader() {}
-
-		void Disconnect() {}
-		bool Connect(const CNetworkAddress& c_rkNetAddr, DWORD dwHandle, DWORD dwRandomKey, DWORD dwGuildID, const char* c_szFileName, UINT* peError) {return false;}
-		bool ConnectToSendSymbol(const CNetworkAddress& c_rkNetAddr, DWORD dwHandle, DWORD dwRandomKey, DWORD dwGuildID, const char* c_szFileName, UINT* peError) {return false;}
-		void Process() {}
-};
-
-#else
 
 class CGuildMarkUploader : public CNetworkStream, public CSingleton<CGuildMarkUploader>
 {
@@ -111,4 +86,3 @@ class CGuildMarkUploader : public CNetworkStream, public CSingleton<CGuildMarkUp
 		std::vector<uint8_t> m_symbolBuf;
 };
 
-#endif

@@ -11,13 +11,3 @@
 
 #include "Util.h"
 
-// Armadillo nanomite protection
-#ifndef NANOBEGIN
-	#ifdef __BORLANDC__
-		#define NANOBEGIN     
-		#define NANOEND       
-	#else
-		#define NANOBEGIN     
-		#define NANOEND       
-	#endif
-#endif

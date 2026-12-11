@@ -292,14 +292,4 @@ void CCamera::Update()
 	SetTargetHeight(fNewTargetHeight);
 
 	// Cinematic
-#ifdef __20040725_CAMERA_WORK__
-	m_MovementPosition += m_MovementSpeed;
-	
-	if (0.0f != m_MovementPosition.m_fViewDir)
-		MoveFront(m_MovementPosition.m_fViewDir);
-	if (0.0f != m_MovementPosition.m_fCrossDir)
-		MoveAlongCross(m_MovementPosition.m_fCrossDir);
-	if (0.0f != m_MovementPosition.m_fUpDir)
-		MoveVertical(m_MovementPosition.m_fUpDir);
-#endif
 }

@@ -35,17 +35,6 @@
 #define atoi _atoi64
 #endif
 
-// Armadillo nanomite protection
-#ifndef NANOBEGIN
-	#ifdef __BORLANDC__
-		#define NANOBEGIN     
-		#define NANOEND      
-	#else
-		#define NANOBEGIN     
-		#define NANOEND       
-	#endif
-#endif
-
 #include "vk.h"
 #include "filename.h"
 

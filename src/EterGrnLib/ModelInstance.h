@@ -197,9 +197,6 @@ class CGrannyModelInstance : public CGraphicCollisionObject
 		SMaterialData material_data_;
 		// MR-12: -- END OF -- Fix specular isolation issue
 		// END_OF_TEST
-#ifdef _TEST
-		D3DXMATRIX TEST_matWorld;
-#endif
 	public:
 		bool							HaveBlendThing() { return m_pModel->HaveBlendThing(); }
 };

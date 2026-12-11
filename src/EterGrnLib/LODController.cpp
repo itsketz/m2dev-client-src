@@ -91,7 +91,6 @@ void __FreeDeformVertexBuffer(CGraphicVertexBuffer* pkDelVB)
 
 void __ReserveSharedVertexBuffers(unsigned index, unsigned count)
 {
-	NANOBEGIN
 	if (index >= SHARED_VB_NUM)
 		return;
 
@@ -107,7 +106,6 @@ void __ReserveSharedVertexBuffers(unsigned index, unsigned count)
 			D3DPOOL_DEFAULT);	
 		gs_vbs[index].push_back(pkNewVB);
 	}
-	NANOEND
 }
 
 void GrannyCreateSharedDeformBuffer()
@@ -409,23 +407,7 @@ void CGrannyLODController::RenderWithOneTexture()
 {
 	assert(m_pCurrentModelInstance != NULL);
 
-//#define CHECK_LOD
-#ifdef CHECK_LOD
-	if (m_que_pkModelInst.size() > 0 && m_pCurrentModelInstance == m_que_pkModelInst[0])
-		m_pCurrentModelInstance->RenderWithoutTexture();
-
-	if (m_que_pkModelInst.size() > 1 && m_pCurrentModelInstance == m_que_pkModelInst[1])
-		m_pCurrentModelInstance->RenderWithOneTexture();
-
-	if (m_que_pkModelInst.size() > 2 && m_pCurrentModelInstance == m_que_pkModelInst[2])
-		m_pCurrentModelInstance->RenderWithOneTexture();
-
-	if (m_que_pkModelInst.size() > 3 && m_pCurrentModelInstance == m_que_pkModelInst[3])
-		m_pCurrentModelInstance->RenderWithOneTexture();
-
-#else
 	m_pCurrentModelInstance->RenderWithOneTexture();
-#endif
 }
 
 void CGrannyLODController::BlendRenderWithOneTexture()
@@ -538,22 +520,6 @@ void CGrannyLODController::UpdateTime(float fElapsedTime)
 
 	//DWORD t4=timeGetTime();
 
-#ifdef __PERFORMANCE_CHECKER__
-	{
-		static FILE* fp=fopen("perf_lod_update.txt", "w");
-
-		if (t4-t1>3)
-		{
-			fprintf(fp, "LOD.Total %d (Time %f)\n", t4-t1, timeGetTime()/1000.0f);
-			fprintf(fp, "LOD.SMI %d\n", t2-t1);
-			fprintf(fp, "LOD.UP %d\n", t3-t2);
-			fprintf(fp, "LOD.UL %d\n", t4-t3);
-			fprintf(fp, "-------------------------------- \n");
-			fflush(fp);
-		}			
-		fflush(fp);
-	}
-#endif
 }
 
 void CGrannyLODController::SetCurrentModelInstance(CGrannyModelInstance * pgrnModelInstance)

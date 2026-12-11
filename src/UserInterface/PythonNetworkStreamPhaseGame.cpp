@@ -162,30 +162,6 @@ struct PERF_PacketInfo
 };
 
 
-#ifdef __PERFORMANCE_CHECK__
-
-class PERF_PacketTimeAnalyzer
-{
-	public:
-		~PERF_PacketTimeAnalyzer()
-		{
-			FILE* fp=fopen("perf_dispatch_packet_result.txt", "w");		
-
-			for (std::map<DWORD, PERF_PacketInfo>::iterator i=m_kMap_kPacketInfo.begin(); i!=m_kMap_kPacketInfo.end(); ++i)
-			{
-				if (i->second.dwTime>0)
-					fprintf(fp, "header %d: count %d, time %d, tpc %d\n", i->first, i->second.dwCount, i->second.dwTime, i->second.dwTime/i->second.dwCount);
-			}
-			fclose(fp);
-		}
-
-	public:
-		std::map<DWORD, PERF_PacketInfo> m_kMap_kPacketInfo;
-};
-
-PERF_PacketTimeAnalyzer gs_kPacketTimeAnalyzer;
-
-#endif
 
 // Game Phase ---------------------------------------------------------------------------
 void CPythonNetworkStream::GamePhase()
@@ -196,9 +172,6 @@ void CPythonNetworkStream::GamePhase()
 		m_kQue_stHack.pop_front();
 	}
 
-#ifdef __PERFORMANCE_CHECK__
-	DWORD timeBeginDispatch=timeGetTime();
-#endif
 
 	const DWORD MAX_RECV_COUNT = 32;
 	const DWORD SAFE_RECV_BUFSIZE = 8192;
@@ -214,17 +187,6 @@ void CPythonNetworkStream::GamePhase()
 			break;
 	}
 
-#ifdef __PERFORMANCE_CHECK__
-	DWORD timeEndDispatch=timeGetTime();
-
-	if (timeEndDispatch-timeBeginDispatch>2)
-	{
-		static FILE* fp=fopen("perf_dispatch_packet.txt", "w");
-		fprintf(fp, "delay %d\n", timeEndDispatch-timeBeginDispatch);
-		fputs("=====================================================\n", fp);
-		fflush(fp);
-	}
-#endif
 
 	static DWORD s_nextRefreshTime = ELTimer_GetMSec();
 
@@ -663,7 +625,6 @@ bool CPythonNetworkStream::SendMessengerRemovePacket(const char * c_szKey, const
 
 bool CPythonNetworkStream::SendCharacterStatePacket(const TPixelPosition& c_rkPPosDst, float fDstRot, UINT eFunc, UINT uArg)
 {
-	NANOBEGIN
 	if (!__CanActMainInstance())
 		return true;
 
@@ -698,7 +659,6 @@ bool CPythonNetworkStream::SendCharacterStatePacket(const TPixelPosition& c_rkPP
 			kStatePacket.bArg);
 		return false;
 	}
-	NANOEND
 	return true;
 }
 
@@ -2274,12 +2234,6 @@ bool CPythonNetworkStream::SendAttackPacket(UINT uMotAttack, DWORD dwVIDVictim)
 	if (!__CanActMainInstance())
 		return true;
 
-#ifdef ATTACK_TIME_LOG
-	static DWORD prevTime = timeGetTime();
-	DWORD curTime = timeGetTime();
-	TraceError("TIME: %.4f(%.4f) ATTACK_PACKET: %d TARGET: %d", curTime/1000.0f, (curTime-prevTime)/1000.0f, uMotAttack, dwVIDVictim);
-	prevTime = curTime;
-#endif
 
 	TPacketCGAttack kPacketAtk;
 

@@ -272,7 +272,6 @@ bool CPythonLauncher::RunCompiledFile(const char* c_szFileName)
 
 bool CPythonLauncher::RunMemoryTextFile(const char* c_szFileName, UINT uFileSize, const VOID* c_pvFileData)
 {
-	NANOBEGIN
 	const CHAR* c_pcFileData=(const CHAR*)c_pvFileData;
 
 	std::string stConvFileData;
@@ -291,7 +290,6 @@ bool CPythonLauncher::RunMemoryTextFile(const char* c_szFileName, UINT uFileSize
 	stConvFileData+= "'exec'))";
 
 	const CHAR* c_pcConvFileData=stConvFileData.c_str();
-	NANOEND
 	return RunLine(c_pcConvFileData);
 }
 

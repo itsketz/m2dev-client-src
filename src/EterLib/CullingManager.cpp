@@ -2,11 +2,7 @@
 #include "CullingManager.h"
 #include "GrpObjectInstance.h"
 
-//#define COUNT_SHOWING_SPHERE
 
-#ifdef COUNT_SHOWING_SPHERE
-int showingcount = 0;
-#endif
 
 void CCullingManager::RayTraceCallback(const Vector3d &/*p1*/,          // source pos of ray
 							  const Vector3d &/*dir*/,          // dest pos of ray
@@ -46,27 +42,10 @@ void CCullingManager::VisibilityCallback(const Frustum &/*f*/,SpherePack *sphere
 	}*/
 	if (state == VS_OUTSIDE)
 	{
-#ifdef COUNT_SHOWING_SPHERE
-		if (pInstance->isShow())
-		{
-			Tracef("SH : %p  ",sphere->GetUserData());
-			showingcount--;
-			Tracef("show size : %5d\n",showingcount);
-		}
-
-#endif
 		pInstance->Hide();
 	}
 	else
 	{
-#ifdef COUNT_SHOWING_SPHERE
-		if (!pInstance->isShow())
-		{
-			Tracef("HS : %p  ",sphere->GetUserData());
-			showingcount++;
-			Tracef("show size : %5d\n",showingcount);
-		}
-#endif
 		pInstance->Show();
 	}
 }
@@ -116,11 +95,6 @@ void CCullingManager::Process()
 CCullingManager::CullingHandle CCullingManager::Register(CGraphicObjectInstance * obj)
 {
 	assert(obj);
-#ifdef COUNT_SHOWING_SPHERE
-	Tracef("CR : %p  ",obj);
-	showingcount++;
-	Tracef("show size : %5d\n",showingcount);
-#endif
 	Vector3d center;
 	float radius;
 	obj->GetBoundingSphere(center,radius);
@@ -129,14 +103,6 @@ CCullingManager::CullingHandle CCullingManager::Register(CGraphicObjectInstance 
 
 void CCullingManager::Unregister(CullingHandle h)
 {
-#ifdef COUNT_SHOWING_SPHERE
-	if (((CGraphicObjectInstance*)h->GetUserData())->isShow())
-	{
-		Tracef("DE : %p  ",h->GetUserData());
-		showingcount--;
-		Tracef("show size : %5d\n",showingcount);
-	}
-#endif
 	m_Factory->Remove(h);
 }
 

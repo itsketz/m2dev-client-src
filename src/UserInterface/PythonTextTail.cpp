@@ -505,16 +505,8 @@ void CPythonTextTail::RegisterCharacterTextTail(DWORD dwGuildID, DWORD dwVirtual
 
 void CPythonTextTail::RegisterItemTextTail(DWORD VirtualID, const char * c_szText, CGraphicObjectInstance * pOwner)
 {
-#ifdef __DEBUG
-	char szName[256];
-	spritnf(szName, "%s[%d]", c_szText, VirtualID);
-
 	TTextTail * pTextTail = RegisterTextTail(VirtualID, c_szText, pOwner, c_TextTail_Name_Position, c_TextTail_Item_Color);
 	m_ItemTextTailMap.insert(TTextTailMap::value_type(VirtualID, pTextTail));
-#else
-	TTextTail * pTextTail = RegisterTextTail(VirtualID, c_szText, pOwner, c_TextTail_Name_Position, c_TextTail_Item_Color);
-	m_ItemTextTailMap.insert(TTextTailMap::value_type(VirtualID, pTextTail));
-#endif
 }
 
 void CPythonTextTail::RegisterChatTail(DWORD VirtualID, const char * c_szChat)

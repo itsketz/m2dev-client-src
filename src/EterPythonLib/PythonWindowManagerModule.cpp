@@ -2667,11 +2667,6 @@ void initwndMgr()
 
 	PyObject * poModule = Py_InitModule("wndMgr", s_methods);
 
-// 하나의 딕셔너리에 너무 많은 Function이 포함 되는 것 같아 이런식으로 딕셔너리를 나누는 것을 고려 중 - [levites]
-//	PyObject * poMgrModule = Py_InitModule("wndMgr", s_methods);
-//	PyObject * poTextModule = Py_InitModule("wndText", s_methods);
-//	PyObject * poSlotModule = Py_InitModule("wndSlot", s_methods);
-
 	PyModule_AddIntConstant(poModule, "SLOT_STYLE_NONE",				UI::SLOT_STYLE_NONE);
 	PyModule_AddIntConstant(poModule, "SLOT_STYLE_PICK_UP",				UI::SLOT_STYLE_PICK_UP);
 	PyModule_AddIntConstant(poModule, "SLOT_STYLE_SELECT",				UI::SLOT_STYLE_SELECT);

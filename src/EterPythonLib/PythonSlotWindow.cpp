@@ -7,7 +7,6 @@
 #include "UserInterface/PythonSkill.h"
 #include "UserInterface/PythonPlayer.h"
 
-//#define __RENDER_SLOT_AREA__
 
 using namespace UI;
 
@@ -1098,19 +1097,6 @@ void CSlotWindow::OnRender()
 	//
 	// 모든 슬롯 상자 그리기
 	//////////////////////////////////////////////////////////////////////////
-#ifdef __RENDER_SLOT_AREA__
-	CPythonGraphic::Instance().SetDiffuseColor(0.5f, 0.5f, 0.5f);
-	for (itor = m_SlotList.begin(); itor != m_SlotList.end(); ++itor)
-	{
-		TSlot & rSlot = *itor;
-		CPythonGraphic::Instance().RenderBox2d(m_rect.left + rSlot.ixPosition,
-											   m_rect.top + rSlot.iyPosition,
-											   m_rect.left + rSlot.ixPosition + rSlot.ixCellSize,
-											   m_rect.top + rSlot.iyPosition + rSlot.iyCellSize);
-	}
-	CPythonGraphic::Instance().SetDiffuseColor(1.0f, 0.0f, 0.0f, 1.0f);
-	CPythonGraphic::Instance().RenderBox2d(m_rect.left, m_rect.top, m_rect.right, m_rect.bottom);
-#endif
 	//////////////////////////////////////////////////////////////////////////
 
 	for (itor = m_SlotList.begin(); itor != m_SlotList.end(); ++itor)

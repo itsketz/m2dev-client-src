@@ -244,18 +244,6 @@ PyObject* appGetLocalePathCommon(PyObject* poSelf, PyObject* poArgs)
 }
 // END_OF_LOCALE
 
-#ifdef __VTUNE__
-
-PyObject* appGetImageInfo(PyObject* poSelf, PyObject* poArgs)
-{
-	char* szFileName;
-	if (!PyTuple_GetString(poArgs, 0, &szFileName))
-		return Py_BuildException();
-
-	return Py_BuildValue("iii", 0, 0, 0);
-}
-
-#else
 
 PyObject* appGetImageInfo(PyObject* poSelf, PyObject* poArgs)
 {
@@ -268,7 +256,6 @@ PyObject* appGetImageInfo(PyObject* poSelf, PyObject* poArgs)
 
 	return Py_BuildValue("iii", canLoad, w, h);
 }
-#endif
 
 PyObject* appIsExistFile(PyObject* poSelf, PyObject* poArgs)
 {

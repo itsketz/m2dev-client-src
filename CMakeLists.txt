@@ -54,8 +54,6 @@ add_definitions(-DWIN32_LEAN_AND_MEAN)
 add_definitions(-D_CRT_SECURE_NO_WARNINGS)
 add_definitions(-DWINDOWS_IGNORE_PACKING_MISMATCH)
 
-add_definitions(-DUSE_LOD)
-add_definitions(-DDUNGEON_WORK)
 add_definitions(-DBUILDING_GRANNY_STATIC)
 add_definitions(-DGRANNY_THREADED)
 add_definitions(-DPy_NO_ENABLE_SHARED)

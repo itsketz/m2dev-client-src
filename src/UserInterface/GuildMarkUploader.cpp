@@ -5,8 +5,6 @@
 #include "stb_image.h"
 #include "stb_image_write.h"
 
-#ifdef __VTUNE__
-#else
 
 CGuildMarkUploader::CGuildMarkUploader()
 {
@@ -363,4 +361,3 @@ bool CGuildMarkUploader::__AnalyzePacket(UINT uHeader, UINT uPacketSize, bool (C
 
 	return (this->*pfnDispatchPacket)();
 }
-#endif

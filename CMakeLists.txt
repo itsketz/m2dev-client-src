@@ -28,6 +28,8 @@ add_compile_options(/MP)
 
 if(MSVC)
 	add_compile_definitions(UNICODE _UNICODE)
+	# Prebuilt third-party libs (Granny, Python, SpeedTree, DirectX) ship without PDBs
+	add_link_options(/ignore:4099)
 endif()
 
 add_compile_options(

@@ -279,7 +279,7 @@ bool CPythonGraphic::SaveScreenShot(const char * c_pszFileName)
 		case D3DFMT_R5G6B5 :
 			{
 				for(UINT x = 0; x < uWidth; ++x) {
-					UINT uColor		= *((UINT *) pRow);
+					UINT uColor		= *((const WORD *) pRow);	// 16-bit pixel: reading a UINT overran the last row
 					uint8_t byBlue		= (uColor >> 11) & 0x1F;
 					uint8_t byGreen	= (uColor >> 5) & 0x3F;
 					uint8_t byRed		= uColor & 0x1F;
@@ -295,7 +295,7 @@ bool CPythonGraphic::SaveScreenShot(const char * c_pszFileName)
 		case D3DFMT_A1R5G5B5 :
 			{
 				for(UINT x = 0; x < uWidth; ++x) {
-					UINT uColor		= *((UINT *) pRow);
+					UINT uColor		= *((const WORD *) pRow);	// 16-bit pixel: reading a UINT overran the last row
 					uint8_t byBlue		= (uColor >> 10) & 0x1F;
 					uint8_t byGreen	= (uColor >> 5) & 0x1F;
 					uint8_t byRed		= uColor & 0x1F;

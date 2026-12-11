@@ -56,9 +56,9 @@ void CPythonApplication::ShowWebPage(const char* c_szURL, const RECT& c_rcWebPag
 				return -1;
 			}
 
-			// Add a few settings for the webview
-			// The demo step is redundant since the values are the default settings
-#ifdef _LIVE
+			// Harden the webview in distribution builds (Release/RelWithDebInfo):
+			// no dev tools, no default context menu, no browser shortcuts, no zoom
+#if defined(_LIVE) || defined(_DISTRIBUTE)
 			wil::com_ptr<ICoreWebView2Settings> baseSettings;
 			gs_webView->get_Settings(&baseSettings);
 

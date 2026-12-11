@@ -411,9 +411,6 @@ bool CPythonNetworkStream::RecvPhasePacket()
 
 		case PHASE_SELECT:
 			SetSelectPhase();
-#if defined(ENABLE_DISCORD_RPC)
-			Discord_Update(false);
-#endif
 			BuildProcessCRC();
 			// MARK_BUG_FIX
 			__DownloadMark();
@@ -426,9 +423,6 @@ bool CPythonNetworkStream::RecvPhasePacket()
 
 		case PHASE_GAME:
 			SetGamePhase();
-#if defined(ENABLE_DISCORD_RPC)
-			Discord_Update(true);
-#endif
 			break;
 
 		case PHASE_DEAD:
@@ -492,10 +486,6 @@ void CPythonNetworkStream::SetOffLinePhase()
 	Tracen("## Network - OffLine Phase ##");	
 	Tracen("");
 	
-#if defined(ENABLE_DISCORD_RPC)
-	Discord_Update(false);
-#endif
-
 	m_dwChangingPhaseTime = ELTimer_GetMSec();
 	m_phaseProcessFunc.Set(this, &CPythonNetworkStream::OffLinePhase);
 	m_phaseLeaveFunc.Set(this, &CPythonNetworkStream::__LeaveOfflinePhase);

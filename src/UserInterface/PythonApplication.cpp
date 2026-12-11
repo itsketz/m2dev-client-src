@@ -818,10 +818,6 @@ bool CPythonApplication::Create(PyObject * poSelf, const char * c_szName, int wi
 		CPythonIME::Instance().UseDefaultIME();
 	}
 
-#if defined(ENABLE_DISCORD_RPC)
-	m_pyNetworkStream.Discord_Start();
-#endif
-
 	if (!m_pySystem.IsWindowed())
 	{
 		m_isWindowed = false;
@@ -1112,9 +1108,6 @@ void CPythonApplication::Destroy()
 
 	m_pyGraphic.Destroy();
 	
-#if defined(ENABLE_DISCORD_RPC)
-	m_pyNetworkStream.Discord_Close();
-#endif	
 	
 	//m_pyNetworkDatagram.Destroy();	
 

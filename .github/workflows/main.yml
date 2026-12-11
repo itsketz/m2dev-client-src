@@ -6,6 +6,16 @@ on:
       - main
       - ki
   workflow_dispatch:
+    inputs:
+      config:
+        description: "Build-Konfiguration"
+        required: false
+        default: RelWithDebInfo
+        type: choice
+        options:
+          - RelWithDebInfo
+          - Release
+          - Debug
 
 jobs:
   win:
@@ -23,7 +33,7 @@ jobs:
           mkdir build
           cd build
           cmake ..
-          cmake --build . --config RelWithDebInfo
+          cmake --build . --config ${{ inputs.config || 'RelWithDebInfo' }}
 
       - name: Collect outputs
         run: |

@@ -1,6 +1,7 @@
 #include "Pack.h"
 #include "EterLib/BufferPool.h"
 #include <zstd.h>
+#include <cstring>
 
 static thread_local ZSTD_DCtx* g_zstdDCtx = nullptr;
 
@@ -34,22 +35,44 @@ bool CPack::Load(const std::string& path)
 
 	memcpy(&m_header, m_file.data(), sizeof(TPackFileHeader));
 
-	if (file_size < sizeof(TPackFileHeader) + m_header.entry_num * sizeof(TPackFileEntry)) {
+	// Overflow-safe: entry_num comes from the file
+	const size_t index_space = file_size - sizeof(TPackFileHeader);
+	if (m_header.entry_num > index_space / sizeof(TPackFileEntry)) {
 		return false;
 	}
 
-	m_index.resize(m_header.entry_num);
+	if (m_header.data_begin > file_size) {
+		return false;
+	}
 
-	for (size_t i = 0; i < m_header.entry_num; i++) {
+	m_index.resize(static_cast<size_t>(m_header.entry_num));
+
+	// Every index entry is encrypted from keystream position 0 with the header nonce,
+	// so the keystream is identical for all entries: generate it once and XOR
+	// (same result as calling crypto_stream_xchacha20_xor per entry, without the
+	// per-call HChaCha20 key setup).
+	std::array<uint8_t, sizeof(TPackFileEntry)> keystream;
+	crypto_stream_xchacha20(keystream.data(), keystream.size(), m_header.nonce, PACK_KEY.data());
+
+	const size_t data_space = file_size - static_cast<size_t>(m_header.data_begin);
+
+	for (size_t i = 0; i < m_index.size(); i++) {
 		TPackFileEntry& entry = m_index[i];
 		memcpy(&entry, m_file.data() + sizeof(TPackFileHeader) + i * sizeof(TPackFileEntry), sizeof(TPackFileEntry));
-		DecryptData((uint8_t*)&entry, sizeof(TPackFileEntry), m_header.nonce);
 
-		if (file_size < m_header.data_begin + entry.offset + entry.compressed_size) {
+		uint8_t* entry_bytes = reinterpret_cast<uint8_t*>(&entry);
+		for (size_t b = 0; b < keystream.size(); ++b)
+			entry_bytes[b] ^= keystream[b];
+
+		// file_name is used as a C string: never read past the field
+		entry.file_name[sizeof(entry.file_name) - 1] = '\0';
+
+		if (entry.offset > data_space || entry.compressed_size > data_space - entry.offset) {
 			return false;
 		}
 	}
 
+	sodium_memzero(keystream.data(), keystream.size());
 	return true;
 }
 

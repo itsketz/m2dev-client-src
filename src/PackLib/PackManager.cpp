@@ -23,6 +23,7 @@ bool CPackManager::AddPack(const std::string& path)
 
 	std::lock_guard<std::mutex> lock(m_mutex);
 	const auto& index = pack->GetIndex();
+	m_entries.reserve(m_entries.size() + index.size());
 	for (const auto& entry : index)
 	{
 		m_entries[entry.file_name] = std::make_pair(pack, entry);

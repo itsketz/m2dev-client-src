@@ -28,6 +28,11 @@ on:
         description: "CPython-Tag fuer target=python-static (z. B. v3.14.11)"
         required: false
         default: v3.14.11
+      python_commit:
+        description: "target=python-static: Lib + Header direkt auf den gestarteten Branch committen"
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   win:
@@ -70,6 +75,8 @@ jobs:
     name: "CPython static library"
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'python-static' }}
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout CPython
         uses: actions/checkout@v4
@@ -142,6 +149,38 @@ jobs:
           "pythoncore objects: " + ($check | Select-String -SimpleMatch '\pythoncore\').Count
           "zlib-ng objects:    " + ($check | Select-String -SimpleMatch '\zlib-ng\').Count
           (Get-Item "out/library/${libName}_static.lib").Length
+
+          # GitHub rejects files > 100 MiB: split into two libraries by member list.
+          # The MSVC linker resolves symbols across all listed libraries.
+          $full = "out/library/${libName}_static.lib"
+          $members = @(& $lib /NOLOGO /LIST $full | Where-Object { $_ -match '\.(obj|res)$' })
+          $half = [int][Math]::Ceiling($members.Count / 2)
+          New-Item -ItemType Directory -Force split1, split2 | Out-Null
+          Push-Location split1; foreach ($m in $members[0..($half-1)]) { & $lib /NOLOGO "/EXTRACT:$m" "/OUT:$([IO.Path]::GetFileName($m))" "../$full" }; Pop-Location
+          Push-Location split2; foreach ($m in $members[$half..($members.Count-1)]) { & $lib /NOLOGO "/EXTRACT:$m" "/OUT:$([IO.Path]::GetFileName($m))" "../$full" }; Pop-Location
+          $n1 = (Get-ChildItem split1).Count; $n2 = (Get-ChildItem split2).Count
+          if ($n1 + $n2 -ne $members.Count) { throw "split: duplicate member names ($n1 + $n2 != $($members.Count))" }
+          & $lib /NOLOGO /LTCG "/OUT:out/library/${libName}_static.lib" (Get-ChildItem split1 | ForEach-Object FullName)
+          & $lib /NOLOGO /LTCG "/OUT:out/library/${libName}_static_2.lib" (Get-ChildItem split2 | ForEach-Object FullName)
+          Get-ChildItem out/library | Format-Table Name, Length
+          foreach ($f in Get-ChildItem out/library) { if ($f.Length -ge 100MB) { throw "$($f.Name) still >= 100 MiB" } }
+
+      - name: Commit library and headers
+        if: ${{ inputs.python_commit }}
+        shell: pwsh
+        run: |
+          $ver = '${{ inputs.python_version }}'
+          git clone --depth 1 --branch "${{ github.ref_name }}" "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" repo
+          Remove-Item repo/extern/include/python -Recurse -Force
+          Copy-Item out/include/python repo/extern/include/python -Recurse
+          Get-ChildItem repo/extern/library/Python -Filter *.lib | Remove-Item
+          Copy-Item out/library/*.lib repo/extern/library/Python/
+          Set-Location repo
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add -A extern/include/python extern/library/Python
+          git commit -m "build(python): statische Lib + Header aus CPython $ver (CI-Lauf ${{ github.run_id }})"
+          git push origin "HEAD:${{ github.ref_name }}"
 
       - name: Upload
         uses: actions/upload-artifact@v4

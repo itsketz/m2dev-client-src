@@ -203,48 +203,6 @@ PyObject* grpPopState(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* grpTranslate(PyObject* poSelf, PyObject* poArgs)
-{
-	float x;
-	if (!PyTuple_GetFloat(poArgs, 0, &x))
-		return Py_BuildException("grp.Translate:Wrong X");
-
-	float y;
-	if (!PyTuple_GetFloat(poArgs, 1, &y))
-		return Py_BuildException("grp.Translate:Wrong Y");
-
-	float z;
-	if (!PyTuple_GetFloat(poArgs, 2, &z))
-		return Py_BuildException("grp.Translate:Wrong Z");
-
-	CPythonGraphic::Instance().Translate(x, y, z);
-
-	return Py_BuildNone();
-}
-
-PyObject* grpRotate(PyObject* poSelf, PyObject* poArgs)
-{
-	float Degree;
-	if (!PyTuple_GetFloat(poArgs, 0, &Degree))
-		return Py_BuildException();
-
-	float x;
-	if (!PyTuple_GetFloat(poArgs, 1, &x))
-		return Py_BuildException();
-
-	float y;
-	if (!PyTuple_GetFloat(poArgs, 2, &y))
-		return Py_BuildException();
-
-	float z;
-	if (!PyTuple_GetFloat(poArgs, 3, &z))
-		return Py_BuildException();
-
-	CPythonGraphic::Instance().Rotate(Degree, x, y, z);
-
-	return Py_BuildNone();
-}
-
 
 PyObject* grpSetPerspective(PyObject* poSelf, PyObject* poArgs)
 {
@@ -296,16 +254,6 @@ PyObject* grpSetColor(PyObject* poSelf, PyObject* poArgs)
 		return Py_BuildException();
 
 	CPythonGraphic::Instance().SetDiffuseColor(DWORD(color));
-	return Py_BuildNone();
-}
-
-PyObject* grpSetAlpha(PyObject* poSelf, PyObject* poArgs)
-{
-	float Alpha;
-	if (!PyTuple_GetFloat(poArgs, 0, &Alpha))
-		return Py_BuildException();
-
-	//CPythonGraphic::Instance().SetAlpha(Alpha);
 	return Py_BuildNone();
 }
 
@@ -452,28 +400,6 @@ PyObject * grpRenderGradationBar(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * grpSetDiffuseColor(PyObject * poSelf, PyObject * poArgs)
-{
-	float r;
-	if (!PyTuple_GetFloat(poArgs, 0, &r))
-		return Py_BuildException();
-
-	float g;
-	if (!PyTuple_GetFloat(poArgs, 1, &g))
-		return Py_BuildException();
-
-	float b;
-	if (!PyTuple_GetFloat(poArgs, 2, &b))
-		return Py_BuildException();
-
-	float a;
-	if (!PyTuple_GetFloat(poArgs, 3, &a))
-		return Py_BuildException();
-
-	CPythonGraphic::Instance().SetDiffuseColor(r, g, b, a);
-	return Py_BuildNone();
-}
-
 // SCREENSHOT_CWDSAVE
 PyObject * grpSaveScreenShotToPath(PyObject * poSelf, PyObject * poArgs)
 {
@@ -603,12 +529,8 @@ void initgrp()
 		{ "GenerateColor",				grpGenerateColor,				METH_VARARGS },
 		{ "PopState",					grpPopState,					METH_VARARGS },
 		{ "PushState",					grpPushState,					METH_VARARGS },
-		{ "Translate",					grpTranslate,					METH_VARARGS },
-		{ "Rotate",						grpRotate,						METH_VARARGS },
 		{ "SetPerspective",				grpSetPerspective,				METH_VARARGS },
 		{ "SetColor",					grpSetColor,					METH_VARARGS },
-		{ "SetAlpha",					grpSetAlpha,					METH_VARARGS },
-		{ "SetDiffuseColor",			grpSetDiffuseColor,				METH_VARARGS },
 		{ "SetCursorPosition",			grpSetCursorPosition,			METH_VARARGS },
 		{ "RenderLine",					grpRenderLine,					METH_VARARGS },
 		{ "RenderBox",					grpRenderBox,					METH_VARARGS },

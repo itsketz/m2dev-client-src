@@ -2,49 +2,6 @@
 #include "EffectLib/EffectManager.h"
 #include "PythonCharacterManager.h"
 
-PyObject * effectRegisterEffect(PyObject * poSelf, PyObject * poArgs)
-{
-	char * szFileName;
-	if (!PyTuple_GetString(poArgs, 0, &szFileName))
-		return Py_BuildException();
-
-	CEffectManager::Instance().RegisterEffect(szFileName);
-	return Py_BuildNone();
-}
-
-PyObject * effectUpdate(PyObject * poSelf, PyObject * poArgs)
-{
-	CEffectManager::Instance().Update();
-	return Py_BuildNone();
-}
-
-PyObject * effectRender(PyObject * poSelf, PyObject * poArgs)
-{
-	CEffectManager::Instance().Render();
-	return Py_BuildNone();
-}
-
-PyObject * effectSetPosition(PyObject * poSelf, PyObject * poArgs)
-{
-	int iIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iIndex))
-		return Py_BuildException();
-	float fx;
-	if (!PyTuple_GetFloat(poArgs, 1, &fx))
-		return Py_BuildException();
-	float fy;
-	if (!PyTuple_GetFloat(poArgs, 2, &fy))
-		return Py_BuildException();
-	float fz;
-	if (!PyTuple_GetFloat(poArgs, 3, &fz))
-		return Py_BuildException();
-
-	CEffectManager::Instance().SelectEffectInstance(iIndex);
-	CEffectManager::Instance().SetEffectInstancePosition(D3DXVECTOR3(fx, fy, fz));
-
-	return Py_BuildNone();
-}
-
 PyObject * effectRegisterIndexedFlyData(PyObject * poSelf, PyObject * poArgs)
 {
 	int iIndex;
@@ -66,13 +23,9 @@ void initeffect()
 {
 	static PyMethodDef s_methods[] =
 	{
-		{ "RegisterEffect",				effectRegisterEffect,			METH_VARARGS },
-		{ "SetPosition",				effectSetPosition,				METH_VARARGS },
 
 		{ "RegisterIndexedFlyData",		effectRegisterIndexedFlyData,	METH_VARARGS },
 
-		{ "Update",						effectUpdate,					METH_VARARGS },
-		{ "Render",						effectRender,					METH_VARARGS },
 
 		{ NULL,							NULL,							NULL         },
 	};

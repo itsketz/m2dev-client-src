@@ -2,18 +2,6 @@
 #include "PythonIME.h"
 #include "PythonApplication.h"
 
-PyObject* imeEnable(PyObject* poSelf, PyObject* poArgs)
-{
-	CPythonIME::Instance().Initialize(CPythonApplication::Instance().GetWindowHandle());
-	return Py_BuildNone();
-}
-
-PyObject* imeDisable(PyObject* poSelf, PyObject* poArgs)
-{
-	CPythonIME::Instance().Uninitialize();
-	return Py_BuildNone();
-}
-
 PyObject* imeEnableCaptureInput(PyObject* poSelf, PyObject* poArgs)
 {
 	CPythonIME::Instance().EnableCaptureInput();
@@ -225,8 +213,6 @@ void initime()
 {
 	static PyMethodDef s_methods[] =
 	{
-		{ "Enable",					imeEnable,					METH_VARARGS },
-		{ "Disable",				imeDisable,					METH_VARARGS },
 
 		{ "EnableCaptureInput",		imeEnableCaptureInput,		METH_VARARGS },
 		{ "DisableCaptureInput",	imeDisableCaptureInput,		METH_VARARGS },

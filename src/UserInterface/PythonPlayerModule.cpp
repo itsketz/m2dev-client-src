@@ -292,41 +292,7 @@ PyObject * playerIsObserverMode(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildValue("i", rkPlayer.IsObserverMode());
 }
 
-PyObject * playerActEmotion(PyObject* poSelf, PyObject* poArgs)
-{
-	int iVID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVID))
-		return Py_BuildException();
 
-	CPythonPlayer& rkPlayer=CPythonPlayer::Instance();
-	rkPlayer.ActEmotion(iVID);
-	return Py_BuildNone();
-}
-
-
-PyObject * playerComboAttack(PyObject* poSelf, PyObject* poArgs)
-{
-	CPythonPlayer::Instance().NEW_Attack();
-	return Py_BuildNone();
-}
-
-
-PyObject * playerRegisterEffect(PyObject* poSelf, PyObject* poArgs)
-{
-	int iEft;
-	if (!PyTuple_GetInteger(poArgs, 0, &iEft))
-		return Py_BadArgument();
-
-	char* szFileName;
-	if (!PyTuple_GetString(poArgs, 1, &szFileName))
-		return Py_BadArgument();
-
-	CPythonPlayer & rkPlayer = CPythonPlayer::Instance();
-	if (!rkPlayer.RegisterEffect(iEft, szFileName, false))
-		return Py_BuildException("CPythonPlayer::RegisterEffect(eEft=%d, szFileName=%s", iEft, szFileName);
-
-	return Py_BuildNone();
-}
 
 PyObject * playerRegisterCacheEffect(PyObject* poSelf, PyObject* poArgs)
 {
@@ -697,36 +663,6 @@ PyObject * playerChangeCurrentSkillNumberOnly(PyObject * poSelf, PyObject * poAr
 PyObject * playerClearSkillDict(PyObject * poSelf, PyObject * poArgs)
 {
 	CPythonPlayer::Instance().ClearSkillDict();
-	return Py_BuildNone();
-}
-
-PyObject * playerMoveItem(PyObject* poSelf, PyObject* poArgs)
-{
-	TItemPos srcCell;
-	TItemPos dstCell;
-	switch (PyTuple_Size(poArgs))
-	{
-	case 2:
-		//int iSourceSlotIndex;
-		if (!PyTuple_GetInteger(poArgs, 0, &srcCell.cell))
-			return Py_BuildException();
-		if (!PyTuple_GetInteger(poArgs, 1, &dstCell.cell))
-			return Py_BuildException();
-		break;
-	case 4:
-		if (!PyTuple_GetByte(poArgs, 0, &srcCell.window_type))
-			return Py_BuildException();
-		if (!PyTuple_GetInteger(poArgs, 1, &srcCell.cell))
-			return Py_BuildException();
-		if (!PyTuple_GetByte(poArgs, 2, &dstCell.window_type))
-			return Py_BuildException();
-		if (!PyTuple_GetInteger(poArgs, 3, &dstCell.cell))
-			return Py_BuildException();
-	default:
-		return Py_BuildException();
-	}
-
-	CPythonPlayer::Instance().MoveItemData(srcCell, dstCell);
 	return Py_BuildNone();
 }
 
@@ -1164,17 +1100,6 @@ PyObject * playerRequestUseLocalQuickSlot(PyObject* poSelf, PyObject* poArgs)
 	CPythonPlayer::Instance().RequestUseLocalQuickSlot(iLocalPosition);
 
 	return Py_BuildNone();
-}
-
-PyObject * playerisItem(PyObject* poSelf, PyObject* poArgs)
-{
-	int iSlotIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iSlotIndex))
-		return Py_BuildException();
-
-	char Flag = CPythonPlayer::Instance().IsItem(TItemPos(INVENTORY, iSlotIndex));
-
-	return Py_BuildValue("i", Flag);
 }
 
 #ifdef ENABLE_NEW_EQUIPMENT_SYSTEM
@@ -1631,23 +1556,6 @@ PyObject * playerIsRefineGradeScroll(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildValue("i", REFINE_SCROLL_TYPE_UP_GRADE == pScrollItemData->GetValue(0));
 }
 
-PyObject * playerUpdate(PyObject* poSelf, PyObject* poArgs)
-{
-	CPythonPlayer::Instance().Update();
-	return Py_BuildNone();
-}
-
-PyObject * playerRender(PyObject* poSelf, PyObject* poArgs)
-{
-	return Py_BuildNone();
-}
-
-PyObject * playerClear(PyObject* poSelf, PyObject* poArgs)
-{
-	CPythonPlayer::Instance().Clear();
-	return Py_BuildNone();
-}
-
 PyObject * playerClearTarget(PyObject* poSelf, PyObject* poArgs)
 {
 	CPythonPlayer::Instance().SetTarget(0);
@@ -1963,7 +1871,6 @@ void initPlayer()
 
 		{ "PickCloseItem",				playerPickCloseItem,				METH_VARARGS },
 		{ "SetGameWindow",				playerSetGameWindow,				METH_VARARGS },
-		{ "RegisterEffect",				playerRegisterEffect,				METH_VARARGS },
 		{ "RegisterCacheEffect",		playerRegisterCacheEffect,			METH_VARARGS },
 		{ "SetMouseState",				playerSetMouseState,				METH_VARARGS },
 		{ "SetMouseFunc",				playerSetMouseFunc,					METH_VARARGS },
@@ -1983,10 +1890,8 @@ void initPlayer()
 		{ "IsInSafeArea",				playerIsInSafeArea,					METH_VARARGS },
 		{ "IsMountingHorse",			playerIsMountingHorse,				METH_VARARGS },
 		{ "IsObserverMode",				playerIsObserverMode,				METH_VARARGS },
-		{ "ActEmotion",					playerActEmotion,					METH_VARARGS },
 
 
-		{ "ComboAttack",				playerComboAttack,					METH_VARARGS },
 
 		{ "SetAutoCameraRotationSpeed",	playerSetAutoCameraRotationSpeed,	METH_VARARGS },
 		{ "SetAttackKeyState",			playerSetAttackKeyState,			METH_VARARGS },
@@ -2016,7 +1921,6 @@ void initPlayer()
 		{ "GetItemMetinSocket",					playerGetItemMetinSocket,					METH_VARARGS },
 		{ "GetItemAttribute",					playerGetItemAttribute,						METH_VARARGS },
 		{ "GetISellItemPrice",					playerGetISellItemPrice,					METH_VARARGS },
-		{ "MoveItem",							playerMoveItem,								METH_VARARGS },
 
 		///////////////////////////////////////////////////////////////////////////////////////////
 
@@ -2050,7 +1954,6 @@ void initPlayer()
 		{ "GetLocalQuickSlot",			playerGetLocalQuickSlot,			METH_VARARGS },
 		{ "GetGlobalQuickSlot",			playerGetGlobalQuickSlot,			METH_VARARGS },
 
-		{ "isItem",						playerisItem,						METH_VARARGS },
 		{ "IsEquipmentSlot",			playerIsEquipmentSlot,				METH_VARARGS },
 		{ "IsDSEquipmentSlot",			playerIsDSEquipmentSlot,			METH_VARARGS },
 		{ "IsCostumeSlot",				playerIsCostumeSlot,				METH_VARARGS },
@@ -2072,9 +1975,6 @@ void initPlayer()
 		{ "SetTarget",					playerSetTarget,					METH_VARARGS },
 		{ "OpenCharacterMenu",			playerOpenCharacterMenu,			METH_VARARGS },
 
-		{ "Update",						playerUpdate,						METH_VARARGS },
-		{ "Render",						playerRender,						METH_VARARGS },
-		{ "Clear",						playerClear,						METH_VARARGS },
 
 		// Party
 		{ "IsPartyMember",				playerIsPartyMember,				METH_VARARGS },

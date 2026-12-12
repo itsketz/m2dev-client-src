@@ -11,20 +11,6 @@ PyObject * miniMapSetScale(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * miniMapSetCenterPosition(PyObject * poSelf, PyObject * poArgs)
-{
-	float fCenterX;
-	if (!PyTuple_GetFloat(poArgs, 0, &fCenterX))
-		return Py_BuildException();
-	
-	float fCenterY;
-	if (!PyTuple_GetFloat(poArgs, 1, &fCenterY))
-		return Py_BuildException();
-	
-	CPythonMiniMap::Instance().SetCenterPosition(fCenterX, fCenterY);
-	return Py_BuildNone();
-}
-
 
 PyObject * miniMapDestroy(PyObject * poSelf, PyObject * poArgs)
 {
@@ -246,7 +232,6 @@ void initMiniMap()
 		{ "ScaleUp",						miniMapScaleUp,									METH_VARARGS },
 		{ "ScaleDown",						miniMapScaleDown,								METH_VARARGS },
 
-		{ "SetCenterPosition",				miniMapSetCenterPosition,						METH_VARARGS },
 
 		{ "Destroy",						miniMapDestroy,									METH_VARARGS },
 		{ "Create",							miniMapCreate,									METH_VARARGS },

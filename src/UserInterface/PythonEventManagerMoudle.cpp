@@ -58,19 +58,6 @@ PyObject * eventAddEventSetLocalYPosition(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * eventInsertText(PyObject * poSelf, PyObject * poArgs)
-{
-	int iIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iIndex))
-		return Py_BuildException();
-	char * szText;
-	if (!PyTuple_GetString(poArgs, 1, &szText))
-		return Py_BuildException();
-
-	CPythonEventManager::Instance().InsertText(iIndex, szText);
-	return Py_BuildNone();
-}
-
 PyObject * eventInsertTextInline(PyObject * poSelf, PyObject * poArgs)
 {
 	int iIndex;
@@ -270,7 +257,6 @@ void initEvent()
 
 		{ "GetEventSetLocalYPosition",	eventGetEventSetLocalYPosition,		METH_VARARGS },
 		{ "AddEventSetLocalYPosition",	eventAddEventSetLocalYPosition,		METH_VARARGS },
-		{ "InsertText",					eventInsertText,					METH_VARARGS },
 		{ "InsertTextInline",			eventInsertTextInline,				METH_VARARGS },
 
 		{ "UpdateEventSet",				eventUpdateEventSet,				METH_VARARGS },

@@ -1279,12 +1279,6 @@ PyObject* wndMgrTransferSlotCoolTime(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * wndMgrSetToggleSlot(PyObject * poSelf, PyObject * poArgs)
-{
-	assert(!"wndMgrSetToggleSlot");
-	return Py_BuildNone();
-}
-
 PyObject * wndMgrActivateSlot(PyObject * poSelf, PyObject * poArgs)
 {
 	UI::CWindow * pWin;
@@ -1408,25 +1402,6 @@ PyObject * wndMgrSetSlotStyle(PyObject * poSelf, PyObject * poArgs)
 
 	UI::CSlotWindow * pSlotWin = (UI::CSlotWindow *)pWin;
 	pSlotWin->SetSlotStyle(iStyle);
-
-	return Py_BuildNone();
-}
-
-PyObject * wndMgrSelectSlot(PyObject * poSelf, PyObject * poArgs)
-{
-	UI::CWindow * pWin;
-	if (!PyTuple_GetWindow(poArgs, 0, &pWin))
-		return Py_BuildException();
-
-	int iIndex;
-	if (!PyTuple_GetInteger(poArgs, 1, &iIndex))
-		return Py_BuildException();
-
-	if (!pWin->IsType(UI::CSlotWindow::Type()))
-		return Py_BuildException();
-
-	UI::CSlotWindow * pSlotWin = (UI::CSlotWindow *)pWin;
-	pSlotWin->SelectSlot(iIndex);
 
 	return Py_BuildNone();
 }
@@ -1827,12 +1802,6 @@ PyObject * wndMarkBox_SetImageFilename(PyObject * poSelf, PyObject * poArgs)
 		return Py_BuildException();
 
 	((UI::CMarkBox*)pWindow)->LoadImage(szFileName);
-	return Py_BuildNone();
-}
-
-PyObject * wndMarkBox_SetImage(PyObject * poSelf, PyObject * poArgs)
-{
-	// 아무것도 하지 않음
 	return Py_BuildNone();
 }
 
@@ -2364,7 +2333,6 @@ void initwndMgr()
 		{ "StoreSlotCoolTime",			wndMgrStoreSlotCoolTime,			METH_VARARGS },
 		{ "RestoreSlotCoolTime",		wndMgrRestoreSlotCoolTime,			METH_VARARGS },
 		{ "TransferSlotCoolTime",		wndMgrTransferSlotCoolTime,			METH_VARARGS },
-		{ "SetToggleSlot",				wndMgrSetToggleSlot,				METH_VARARGS },
 		{ "ActivateSlot",				wndMgrActivateSlot,					METH_VARARGS },
 		{ "DeactivateSlot",				wndMgrDeactivateSlot,				METH_VARARGS },
 		{ "EnableSlot",					wndMgrEnableSlot,					METH_VARARGS },
@@ -2389,7 +2357,6 @@ void initwndMgr()
 		{ "SetUseMode",					wndMgrSetUseMode,					METH_VARARGS },
 		{ "SetUsableItem",				wndMgrSetUsableItem,				METH_VARARGS },
 
-		{ "SelectSlot",					wndMgrSelectSlot,					METH_VARARGS },
 		{ "GetSlotCount",				wndMgrGetSlotCount,					METH_VARARGS },
 		{ "LockSlot",					wndMgrLockSlot,						METH_VARARGS },
 		{ "UnlockSlot",					wndMgrUnlockSlot,					METH_VARARGS },
@@ -2424,7 +2391,6 @@ void initwndMgr()
 		{ "SetPath",						wndNumberSetPath,							METH_VARARGS },
 
 		// ImageBox
-		{ "MarkBox_SetImage",			wndMarkBox_SetImage,				METH_VARARGS },
 		{ "MarkBox_SetImageFilename",	wndMarkBox_SetImageFilename,		METH_VARARGS },
 		{ "MarkBox_Load",				wndMarkBox_Load,					METH_VARARGS },
 		{ "MarkBox_SetIndex",			wndMarkBox_SetIndex,				METH_VARARGS },

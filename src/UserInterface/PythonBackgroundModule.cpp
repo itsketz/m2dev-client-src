@@ -140,30 +140,6 @@ PyObject * backgroundInitialize(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * backgroundUpdate(PyObject * poSelf, PyObject * poArgs)
-{
-	float fCameraX;
-	if (!PyTuple_GetFloat(poArgs, 0, &fCameraX))
-		return Py_BadArgument();
-
-	float fCameraY;
-	if (!PyTuple_GetFloat(poArgs, 1, &fCameraY))
-		return Py_BadArgument();
-
-	float fCameraZ;
-	if (!PyTuple_GetFloat(poArgs, 2, &fCameraZ))
-		return Py_BadArgument();
-
-	CPythonBackground::Instance().Update(fCameraX, fCameraY, fCameraZ);
-	return Py_BuildNone();
-}
-
-PyObject * backgroundRender(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonBackground::Instance().Render();
-	return Py_BuildNone();
-}
-
 PyObject * backgroundRenderCollision(PyObject * poSelf, PyObject * poArgs)
 {
 	CPythonBackground::Instance().RenderCollision();
@@ -421,8 +397,6 @@ void initBackground()
 
 
 		{ "Initialize",							backgroundInitialize,						METH_VARARGS },
-		{ "Update",								backgroundUpdate,							METH_VARARGS },
-		{ "Render",								backgroundRender,							METH_VARARGS },
 		{ "RenderCollision",					backgroundRenderCollision,					METH_VARARGS },
 		{ "GetHeight",							backgroundGetHeight,						METH_VARARGS },
 		

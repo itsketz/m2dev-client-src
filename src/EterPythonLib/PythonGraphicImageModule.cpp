@@ -111,77 +111,6 @@ PyObject * grpSetImagePosition(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * grpSetImageOrigin(PyObject * poSelf, PyObject * poArgs)
-{
-	CGraphicExpandedImageInstance * pImageInstance;
-	if (!PyTuple_GetExpandedImageInstance(poArgs, 0, &pImageInstance))
-		return Py_BadArgument();
-
-	float x;
-	if (!PyTuple_GetFloat(poArgs, 1, &x))
-		return Py_BadArgument();
-	float y;
-	if (!PyTuple_GetFloat(poArgs, 2, &y))
-		return Py_BadArgument();
-
-	pImageInstance->SetOrigin(x, y);
-	return Py_BuildNone();
-}
-
-PyObject * grpSetImageRotation(PyObject * poSelf, PyObject * poArgs)
-{
-	CGraphicExpandedImageInstance * pImageInstance;
-	if (!PyTuple_GetExpandedImageInstance(poArgs, 0, &pImageInstance))
-		return Py_BadArgument();
-
-	float Degree;
-	if (!PyTuple_GetFloat(poArgs, 1, &Degree))
-		return Py_BadArgument();
-
-	pImageInstance->SetRotation(Degree);
-	return Py_BuildNone();
-}
-
-PyObject * grpSetImageScale(PyObject * poSelf, PyObject * poArgs)
-{
-	CGraphicExpandedImageInstance * pImageInstance;
-	if (!PyTuple_GetExpandedImageInstance(poArgs, 0, &pImageInstance))
-		return Py_BadArgument();
-	
-	float x;
-	if (!PyTuple_GetFloat(poArgs, 1, &x))
-		return Py_BadArgument();
-	float y;
-	if (!PyTuple_GetFloat(poArgs, 2, &y))
-		return Py_BadArgument();
-
-	pImageInstance->SetScale(x, y);
-	return Py_BuildNone();
-}
-
-PyObject * grpSetRenderingRect(PyObject * poSelf, PyObject * poArgs)
-{
-	CGraphicExpandedImageInstance * pImageInstance;
-	if (!PyTuple_GetExpandedImageInstance(poArgs, 0, &pImageInstance))
-		return Py_BadArgument();
-	
-	float fLeft;
-	if (!PyTuple_GetFloat(poArgs, 1, &fLeft))
-		return Py_BadArgument();
-	float fTop;
-	if (!PyTuple_GetFloat(poArgs, 2, &fTop))
-		return Py_BadArgument();
-	float fRight;
-	if (!PyTuple_GetFloat(poArgs, 3, &fRight))
-		return Py_BadArgument();
-	float fBottom;
-	if (!PyTuple_GetFloat(poArgs, 4, &fBottom))
-		return Py_BadArgument();
-
-	pImageInstance->SetRenderingRect(fLeft, fTop, fRight, fBottom);
-	return Py_BuildNone();
-}
-
 PyObject * grpSetImageDiffuseColor(PyObject * poSelf, PyObject * poArgs)
 {
 	CGraphicImageInstance* pImageInstance;
@@ -240,10 +169,6 @@ void initgrpImage()
 		{ "Generate",				grpImageGenerate,				METH_VARARGS },
 		{ "GenerateFromHandle",		grpImageGenerateFromHandle,		METH_VARARGS },
 		{ "Delete",					grpImageDelete,					METH_VARARGS },
-		{ "SetOrigin",				grpSetImageOrigin,				METH_VARARGS },
-		{ "SetRotation",			grpSetImageRotation,			METH_VARARGS },
-		{ "SetScale",				grpSetImageScale,				METH_VARARGS },
-		{ "SetRenderingRect",		grpSetRenderingRect,			METH_VARARGS },
 		{ "SetDiffuseColor",		grpSetImageDiffuseColor,		METH_VARARGS },
 		{ "GetWidth",				grpGetWidth,					METH_VARARGS },
 		{ "GetHeight",				grpGetHeight,					METH_VARARGS },

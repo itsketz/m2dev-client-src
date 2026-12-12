@@ -1515,35 +1515,6 @@ CPythonSkill::SSkillData::SSkillData()
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
-PyObject * skillSetPathName(PyObject * poSelf, PyObject * poArgs)
-{
-	char * szPathName;
-	if (!PyTuple_GetString(poArgs, 0, &szPathName))
-		return Py_BadArgument();
-
-	CPythonSkill::Instance().SetPathName(szPathName);
-	return Py_BuildNone();
-}
-
-PyObject * skillRegisterSkill(PyObject * poSelf, PyObject * poArgs)
-{
-	int iSkillIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iSkillIndex))
-		return Py_BadArgument();
-	char * szFileName;
-	if (!PyTuple_GetString(poArgs, 1, &szFileName))
-		return Py_BadArgument();
-
-	std::string strFullFileName;
-	strFullFileName = CPythonSkill::Instance().GetPathName();
-	strFullFileName += szFileName;
-
-	if (!CPythonSkill::Instance().RegisterSkill(iSkillIndex, strFullFileName.c_str()))
-		return Py_BuildException("skill.RegisterSkill - Failed to find skill data file : %d, %s", iSkillIndex, strFullFileName.c_str());
-
-	return Py_BuildNone();
-}
-
 PyObject * skillLoadSkillData(PyObject * poSelf, PyObject * poArgs)
 {
 
@@ -2015,22 +1986,6 @@ PyObject * skillGetIconImage(PyObject * poSelf, PyObject * poArgs)
 
 
 
-PyObject * skillGetIconInstance(PyObject * poSelf, PyObject * poArgs)
-{
-	int iSkillIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iSkillIndex))
-		return Py_BadArgument();
-
-	CPythonSkill::SSkillData * c_pSkillData;
-	if (!CPythonSkill::Instance().GetSkillData(iSkillIndex, &c_pSkillData))
-		return Py_BuildException("skill.GetIconInstance - Failed to find skill by %d", iSkillIndex);
-
-	CGraphicImageInstance * pImageInstance = CGraphicImageInstance::New();
-	pImageInstance->SetImagePointer(c_pSkillData->pImage);
-
-	return Py_BuildValue("K", pImageInstance);
-}
-
 PyObject * skillGetIconImageNew(PyObject * poSelf, PyObject * poArgs)
 {
 	int iSkillIndex;
@@ -2090,26 +2045,6 @@ PyObject * skillDeleteIconInstance(PyObject * poSelf, PyObject * poArgs)
 
 	CGraphicImageInstance::Delete(pImgInstance);
 	return Py_BuildNone();
-}
-
-PyObject * skillGetGradeData(PyObject * poSelf, PyObject * poArgs)
-{
-	int iSkillIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iSkillIndex))
-		return Py_BadArgument();
-
-	int iGradeIndex;
-	if (!PyTuple_GetInteger(poArgs, 1, &iGradeIndex))
-		return Py_BadArgument();
-
-	CPythonSkill::SSkillData * c_pSkillData;
-	if (!CPythonSkill::Instance().GetSkillData(iSkillIndex, &c_pSkillData))
-		return Py_BuildException("skill.GetGradeData - Failed to find skill by %d", iSkillIndex);
-
-	if (iGradeIndex < 0 || iGradeIndex >= CPythonSkill::SKILL_GRADE_COUNT)
-		return Py_BuildException("Strange grade index [%d]", iSkillIndex, iGradeIndex);
-
-	return Py_BuildValue("i", c_pSkillData->GradeData[iGradeIndex]);
 }
 
 PyObject * skillGetNewAffectDataCount(PyObject * poSelf, PyObject * poArgs)
@@ -2174,18 +2109,10 @@ PyObject * skillGetDuration(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("i", c_pSkillData->GetDuration(fSkillLevel));
 }
 
-PyObject * skillTEST(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonSkill::Instance().TEST();
-	return Py_BuildNone();
-}
-
 void initskill()
 {
 	static PyMethodDef s_methods[] =
 	{
-		{ "SetPathName",					skillSetPathName,						METH_VARARGS },
-		{ "RegisterSkill",					skillRegisterSkill,						METH_VARARGS },
 		{ "LoadSkillData",					skillLoadSkillData,						METH_VARARGS },
 		{ "ClearSkillData",					skillClearSkillData,					METH_VARARGS },
 
@@ -2216,16 +2143,13 @@ void initskill()
 		{ "CanUseSkill",							skillCanUseSkill,							METH_VARARGS },
 		{ "GetIconImage",							skillGetIconImage,							METH_VARARGS },
 		{ "GetIconImageNew",						skillGetIconImageNew,						METH_VARARGS },
-		{ "GetIconInstance",						skillGetIconInstance,						METH_VARARGS },
 		{ "GetIconInstanceNew",						skillGetIconInstanceNew,					METH_VARARGS },
 		{ "DeleteIconInstance",						skillDeleteIconInstance,					METH_VARARGS },
-		{ "GetGradeData",							skillGetGradeData,							METH_VARARGS },
 
 		{ "GetNewAffectDataCount",					skillGetNewAffectDataCount,					METH_VARARGS },
 		{ "GetNewAffectData",						skillGetNewAffectData,						METH_VARARGS },
 		{ "GetDuration",							skillGetDuration,							METH_VARARGS },
 
-		{ "TEST",									skillTEST,									METH_VARARGS },
 
 		{ NULL,										NULL,										NULL },
 	};

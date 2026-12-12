@@ -91,16 +91,6 @@ extern double g_specularSpd;
 // TEXTTAIL_LIVINGTIME_CONTROL
 extern void TextTail_SetLivingTime(long livingTime);
 
-PyObject* appSetTextTailLivingTime(PyObject* poSelf, PyObject* poArgs)
-{
-	float livingTime;
-	if (!PyTuple_GetFloat(poArgs, 0, &livingTime))
-		return Py_BuildException();
-
-	TextTail_SetLivingTime(livingTime*1000);
-
-	return Py_BuildNone();
-}
 // END_OF_TEXTTAIL_LIVINGTIME_CONTROL
 
 PyObject* appSetHairColorEnable(PyObject* poSelf, PyObject* poArgs)
@@ -158,17 +148,6 @@ PyObject* SetTwoHandedWeaponAttSpeedDecreaseValue(PyObject* poSelf, PyObject* po
 	return Py_BuildNone();
 }
 
-PyObject* appSetRideHorseEnable(PyObject* poSelf, PyObject* poArgs)
-{
-	int nEnable;
-	if (!PyTuple_GetInteger(poArgs, 0, &nEnable))
-		return Py_BuildException();
-
-	RIDE_HORSE_ENABLE=nEnable;
-
-	return Py_BuildNone();
-}
-
 PyObject* appSetCameraMaxDistance(PyObject* poSelf, PyObject* poArgs)
 {
 	float fMax;
@@ -182,17 +161,6 @@ PyObject* appSetCameraMaxDistance(PyObject* poSelf, PyObject* poArgs)
 PyObject* appSetControlFP(PyObject* poSelf, PyObject* poArgs)
 {
 	_controlfp( _PC_24, _MCW_PC );
-	return Py_BuildNone();
-}
-
-PyObject* appSetSpecularSpeed(PyObject* poSelf, PyObject* poArgs)
-{
-	float fSpeed;
-	if (!PyTuple_GetFloat(poArgs, 0, &fSpeed))
-		return Py_BuildException();
-
-	g_specularSpd = fSpeed;
-
 	return Py_BuildNone();
 }
 
@@ -226,11 +194,6 @@ PyObject* appLoadLocaleData(PyObject* poSelf, PyObject* poArgs)
 		return Py_BuildException();
 
 	return Py_BuildValue("i", LoadLocaleData(localePath));
-}
-
-PyObject* appGetLocaleName(PyObject* poSelf, PyObject* poArgs)
-{
-	return Py_BuildValue("s", GetLocaleName());
 }
 
 PyObject* appGetLocalePath(PyObject* poSelf, PyObject* poArgs)
@@ -366,14 +329,6 @@ PyObject* appGetInfo(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildValue("s", stInfo.c_str());
 }
 
-PyObject* appProcess(PyObject* poSelf, PyObject* poArgs)
-{
-	if (CPythonApplication::Instance().Process())
-		return Py_BuildValue("i", 1);
-
-	return Py_BuildValue("i", 0);
-}
-
 PyObject* appAbort(PyObject* poSelf, PyObject* poArgs)
 {
 	CPythonApplication::Instance().Abort();
@@ -419,11 +374,6 @@ PyObject * appGetCamera(PyObject * poSelf, PyObject * poArgs)
 PyObject * appGetCameraPitch(PyObject * poSelf, PyObject * poArgs)
 {
 	return Py_BuildValue("f", CPythonApplication::Instance().GetPitch());
-}
-
-PyObject * appGetCameraRotation(PyObject * poSelf, PyObject * poArgs)
-{
-	return Py_BuildValue("f", CPythonApplication::Instance().GetRotation());
 }
 
 PyObject * appGetTime(PyObject * poSelf, PyObject * poArgs)
@@ -528,10 +478,6 @@ PyObject * appGetUpdateTime(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("i", CPythonApplication::Instance().GetCurUpdateTime());
 }
 
-PyObject * appGetLoad(PyObject * poSelf, PyObject * poArgs)
-{
-	return Py_BuildValue("i", CPythonApplication::Instance().GetLoad());
-}
 PyObject * appGetFaceCount(PyObject * poSelf, PyObject * poArgs)
 {
 	return Py_BuildValue("i", CPythonApplication::Instance().GetFaceCount());
@@ -540,17 +486,6 @@ PyObject * appGetFaceCount(PyObject * poSelf, PyObject * poArgs)
 PyObject * appGetAvaiableTextureMememory(PyObject * poSelf, PyObject * poArgs)
 {											
 	return Py_BuildValue("i", CGraphicBase::GetAvailableTextureMemory());
-}
-
-PyObject * appSetFPS(PyObject * poSelf, PyObject * poArgs)
-{
-	int	iFPS;
-	if (!PyTuple_GetInteger(poArgs, 0, &iFPS))
-		return Py_BuildException();
-
-	CPythonApplication::Instance().SetFPS(iFPS);
-
-	return Py_BuildNone();
 }
 
 PyObject * appSetGlobalCenterPosition(PyObject * poSelf, PyObject * poArgs)
@@ -593,16 +528,6 @@ PyObject * appGetCursorPosition(PyObject * poSelf, PyObject * poArgs)
 	rkWndMgr.GetMousePosition(lx, ly);
 
 	return Py_BuildValue("ii", lx, ly);
-}
-
-PyObject * appRunPythonFile(PyObject * poSelf, PyObject * poArgs)
-{
-	char *szFileName;
-	if (!PyTuple_GetString(poArgs, 0, &szFileName))
-		return Py_BuildException();
-
-	bool ret = CPythonLauncher::Instance().RunFile(szFileName);
-	return Py_BuildValue("i", ret);
 }
 
 PyObject * appIsPressed(PyObject * poSelf, PyObject * poArgs)
@@ -663,43 +588,6 @@ PyObject * appIsLiarCursorOn(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("i", TRUE == CPythonApplication::Instance().GetLiarCursorOn());
 }
 
-PyObject * appSetSoftwareCursor(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonApplication::Instance().SetCursorMode(CPythonApplication::CURSOR_MODE_SOFTWARE);
-	return Py_BuildNone();
-}
-
-PyObject * appSetHardwareCursor(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonApplication::Instance().SetCursorMode(CPythonApplication::CURSOR_MODE_HARDWARE);
-	return Py_BuildNone();
-}
-
-PyObject * appSetConnectData(PyObject * poSelf, PyObject * poArgs)
-{
-	char * szIP;
-	if (!PyTuple_GetString(poArgs, 0, &szIP))
-		return Py_BuildException();
-
-	int	iPort;
-	if (!PyTuple_GetInteger(poArgs, 1, &iPort))
-		return Py_BuildException();
-
-	CPythonApplication::Instance().SetConnectData(szIP, iPort);
-
-	return Py_BuildNone();
-}
-
-PyObject * appGetConnectData(PyObject * poSelf, PyObject * poArgs)
-{
-	std::string strIP;
-	int iPort;
-
-	CPythonApplication::Instance().GetConnectData(strIP, iPort);
-
-	return Py_BuildValue("si", strIP.c_str(), iPort);
-}
-
 PyObject * appGetRandom(PyObject * poSelf, PyObject * poArgs)
 {
 	int from;
@@ -744,17 +632,6 @@ PyObject * appGetDegreeDifference(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("f", GetDegreeDifference(fSource, fTarget));
 }
 
-PyObject * appSleep(PyObject * poSelf, PyObject * poArgs)
-{
-	int	iTime;
-	if (!PyTuple_GetInteger(poArgs, 0, &iTime))
-		return Py_BuildException();
-
-	Sleep(iTime);
-
-	return Py_BuildNone();
-}
-
 PyObject * appSetDefaultFontName(PyObject * poSelf, PyObject * poArgs)
 {
 	char * szFontName;
@@ -797,15 +674,6 @@ PyObject * appSetCameraSpeed(PyObject * poSelf, PyObject * poArgs)
 	if (pCamera)
 		pCamera->SetResistance(float(iPercentage) / 100.0f);
 	return Py_BuildNone();
-}
-
-PyObject * appIsFileExist(PyObject * poSelf, PyObject * poArgs)
-{
-	char * szFileName;
-	if (!PyTuple_GetString(poArgs, 0, &szFileName))
-		return Py_BuildException();
-
-	return Py_BuildValue("i", -1 != _access(szFileName, 0));
 }
 
 PyObject * appSetCameraSetting(PyObject * poSelf, PyObject * poArgs)
@@ -879,32 +747,6 @@ PyObject * appSetSightRange(PyObject * poSelf, PyObject * poArgs)
 }
 
 extern int g_iAccumulationTime;
-
-PyObject * apptestGetAccumulationTime(PyObject * poSelf, PyObject * poArgs)
-{
-	return Py_BuildValue("i", g_iAccumulationTime);
-}
-
-PyObject * apptestResetAccumulationTime(PyObject * poSelf, PyObject * poArgs)
-{
-	g_iAccumulationTime = 0;
-	return Py_BuildNone();
-}
-
-PyObject * apptestSetSpecularColor(PyObject * poSelf, PyObject * poArgs)
-{
-	float fr;
-	if (!PyTuple_GetFloat(poArgs, 0, &fr))
-		return Py_BuildException();
-	float fg;
-	if (!PyTuple_GetFloat(poArgs, 1, &fg))
-		return Py_BuildException();
-	float fb;
-	if (!PyTuple_GetFloat(poArgs, 2, &fb))
-		return Py_BuildException();
-	g_fSpecularColor = D3DXCOLOR(fr, fg, fb, 1.0f);
-	return Py_BuildNone();
-}
 
 PyObject * appSetVisibleNotice(PyObject * poSelf, PyObject * poArgs)
 {
@@ -1030,12 +872,6 @@ PyObject* appIsRTL(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildValue("i", IsRTL() ? 1 : 0);
 }
 
-PyObject* appReloadLocaleConfig(PyObject* poSelf, PyObject* poArgs)
-{
-	LoadConfig("config/locale.cfg");
-	return Py_BuildNone();
-}
-
 PyObject* appReloadLocale(PyObject* poSelf, PyObject* poArgs)
 {
 	/**
@@ -1131,7 +967,6 @@ void initapp()
 	static PyMethodDef s_methods[] =
 	{
 		// TEXTTAIL_LIVINGTIME_CONTROL
-		{ "SetTextTailLivingTime",		appSetTextTailLivingTime,		METH_VARARGS },
 		// END_OF_TEXTTAIL_LIVINGTIME_CONTROL
 
 		{ "EnablePerformanceTime",		appEnablePerformanceTime,		METH_VARARGS },
@@ -1141,7 +976,6 @@ void initapp()
 		{ "SetWeaponSpecularEnable",	appSetWeaponSpecularEnable,		METH_VARARGS },
 		{ "SetSkillEffectUpgradeEnable",appSetSkillEffectUpgradeEnable,	METH_VARARGS },
 		{ "SetTwoHandedWeaponAttSpeedDecreaseValue", SetTwoHandedWeaponAttSpeedDecreaseValue, METH_VARARGS },
-		{ "SetRideHorseEnable",			appSetRideHorseEnable,			METH_VARARGS },
 
 		{ "SetCameraMaxDistance",		appSetCameraMaxDistance,		METH_VARARGS },
 		{ "SetMinFog",					appSetMinFog,					METH_VARARGS },
@@ -1152,7 +986,6 @@ void initapp()
 		{ "RenderGame",					appRenderGame,					METH_VARARGS },
 		{ "Loop",						appLoop,						METH_VARARGS },
 		{ "Create",						appCreate,						METH_VARARGS },
-		{ "Process",					appProcess,						METH_VARARGS },
 		{ "Exit",						appExit,						METH_VARARGS },
 		{ "Abort",						appAbort,						METH_VARARGS },
 		{ "SetMouseHandler",			appSetMouseHandler,				METH_VARARGS },		
@@ -1162,7 +995,6 @@ void initapp()
 		{ "SetCamera",					appSetCamera,					METH_VARARGS },
 		{ "GetCamera",					appGetCamera,					METH_VARARGS },
 		{ "GetCameraPitch",				appGetCameraPitch,				METH_VARARGS },
-		{ "GetCameraRotation",			appGetCameraRotation,			METH_VARARGS },
 		{ "GetTime",					appGetTime,						METH_VARARGS },
 		{ "GetGlobalTime",				appGetGlobalTime,				METH_VARARGS },
 		{ "GetGlobalTimeStamp",			appGetGlobalTimeStamp,			METH_VARARGS },
@@ -1179,16 +1011,13 @@ void initapp()
 		{ "GetAvailableTextureMemory",	appGetAvaiableTextureMememory,	METH_VARARGS },
 		{ "GetRenderTime",				appGetRenderTime,				METH_VARARGS },
 		{ "GetUpdateTime",				appGetUpdateTime,				METH_VARARGS },
-		{ "GetLoad",					appGetLoad,						METH_VARARGS },
 		{ "GetFaceSpeed",				appGetFaceSpeed,				METH_VARARGS },
 		{ "GetFaceCount",				appGetFaceCount,				METH_VARARGS },
-		{ "SetFPS",						appSetFPS,						METH_VARARGS },
 		{ "SetGlobalCenterPosition",	appSetGlobalCenterPosition,		METH_VARARGS },
 		{ "SetCenterPosition",			appSetCenterPosition,			METH_VARARGS },
 		{ "GetCursorPosition",			appGetCursorPosition,			METH_VARARGS },
 
 		{ "GetRandom",					appGetRandom,					METH_VARARGS },
-		{ "RunPythonFile",				appRunPythonFile,				METH_VARARGS },
 		{ "IsWebPageMode",				appIsWebPageMode,				METH_VARARGS },		
 		{ "ShowWebPage",				appShowWebPage,					METH_VARARGS },		
 		{ "MoveWebPage",				appMoveWebPage,					METH_VARARGS },		
@@ -1200,15 +1029,10 @@ void initapp()
 		{ "HideCursor",					appHideCursor,					METH_VARARGS },
 		{ "IsShowCursor",				appIsShowCursor,				METH_VARARGS },
 		{ "IsLiarCursorOn",				appIsLiarCursorOn,				METH_VARARGS },
-		{ "SetSoftwareCursor",			appSetSoftwareCursor,			METH_VARARGS },
-		{ "SetHardwareCursor",			appSetHardwareCursor,			METH_VARARGS },
 
-		{ "SetConnectData",				appSetConnectData,				METH_VARARGS },
-		{ "GetConnectData",				appGetConnectData,				METH_VARARGS },
 
 		{ "GetRotatingDirection",		appGetRotatingDirection,		METH_VARARGS },
 		{ "GetDegreeDifference",		appGetDegreeDifference,			METH_VARARGS },
-		{ "Sleep",						appSleep,						METH_VARARGS },
 		{ "SetDefaultFontName",			appSetDefaultFontName,			METH_VARARGS },
 		{ "SetGuildSymbolPath",			appSetGuildSymbolPath,			METH_VARARGS },
 
@@ -1222,14 +1046,12 @@ void initapp()
 
 		{ "SetSightRange",				appSetSightRange,				METH_VARARGS },
 
-		{ "IsFileExist",				appIsFileExist,					METH_VARARGS },
 		{ "OpenTextFile",				appOpenTextFile,				METH_VARARGS },
 		{ "CloseTextFile",				appCloseTextFile,				METH_VARARGS },
 		{ "GetTextFileLineCount",		appGetTextFileLineCount,		METH_VARARGS },
 		{ "GetTextFileLine",			appGetTextFileLine,				METH_VARARGS },
 
 		// LOCALE
-		{ "GetLocaleName",				appGetLocaleName,				METH_VARARGS },
 		{ "GetLocalePath",				appGetLocalePath,				METH_VARARGS },
 		{ "GetLocalePathCommon",		appGetLocalePathCommon,			METH_VARARGS },
 		{ "LoadLocaleData",				appLoadLocaleData,				METH_VARARGS },
@@ -1237,11 +1059,7 @@ void initapp()
 		// END_OF_LOCALE
 
 		{ "SetControlFP",				appSetControlFP,				METH_VARARGS },
-		{ "SetSpecularSpeed",			appSetSpecularSpeed,			METH_VARARGS },
 
-		{ "testGetAccumulationTime",	apptestGetAccumulationTime,		METH_VARARGS },
-		{ "testResetAccumulationTime",	apptestResetAccumulationTime,	METH_VARARGS },
-		{ "testSetSpecularColor",		apptestSetSpecularColor,		METH_VARARGS },
 
 		{ "SetVisibleNotice",			appSetVisibleNotice,			METH_VARARGS },
 		{ "IsVisibleNotice",			appIsVisibleNotice,				METH_VARARGS },
@@ -1251,7 +1069,6 @@ void initapp()
 		{ "SetGuildMarkPath",			appSetGuildMarkPath,			METH_VARARGS },
 
 
-		{ "ReloadLocaleConfig",			appReloadLocaleConfig,			METH_VARARGS },
 		{ "ReloadLocale",				appReloadLocale,				METH_VARARGS },
 
 		{ NULL, NULL },

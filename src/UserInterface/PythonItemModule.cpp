@@ -439,23 +439,6 @@ PyObject * itemIsMetin(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("i", FALSE);
 }
 
-PyObject * itemRender(PyObject * poSelf, PyObject * poArgs)
-{
-	CPythonItem::Instance().Render();
-	return Py_BuildNone();
-}
-
-PyObject * itemUpdate(PyObject * poSelf, PyObject * poArgs)
-{
-	IAbstractApplication& rkApp=IAbstractApplication::GetSingleton();
-
-	POINT ptMouse;
-	rkApp.GetMousePosition(&ptMouse);	
-
-	CPythonItem::Instance().Update(ptMouse);
-	return Py_BuildNone();
-}
-
 PyObject * itemPick(PyObject * poSelf, PyObject * poArgs)
 {
 	DWORD dwItemID;
@@ -501,8 +484,6 @@ void initItem()
 		{ "IsMetin",						itemIsMetin,							METH_VARARGS },
 		{ "CanAddToQuickSlotItem",			itemCanAddToQuickSlotItem,				METH_VARARGS },
 
-		{ "Update",							itemUpdate,								METH_VARARGS },
-		{ "Render",							itemRender,								METH_VARARGS },
 		{ "Pick",							itemPick,								METH_VARARGS },
 
 

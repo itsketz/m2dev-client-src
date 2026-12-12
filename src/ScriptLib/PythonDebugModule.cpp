@@ -28,16 +28,6 @@ PyObject* dbgTrace(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* dbgTracen(PyObject* poSelf, PyObject* poArgs)
-{
-	char* szMsg;
-	if (!PyTuple_GetString(poArgs, 0, &szMsg)) 
-		return Py_BuildException();
-
-	Tracen(szMsg);
-	return Py_BuildNone();
-}
-
 PyObject* dbgTraceError(PyObject* poSelf, PyObject* poArgs)
 {
 	char* szMsg;
@@ -55,7 +45,6 @@ void initdbg()
 	{
 		{ "LogBox",						dbgLogBox,					METH_VARARGS },
 		{ "Trace",						dbgTrace,					METH_VARARGS },
-		{ "Tracen",						dbgTracen,					METH_VARARGS },
 		{ "TraceError",					dbgTraceError,				METH_VARARGS },
 		{ NULL, 						NULL									 },
 	};	

@@ -20,16 +20,6 @@ PyObject* grpTextGenerate(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildValue("K", pTextInstance);
 }
 
-PyObject* grpTextDestroy(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicTextInstance* pTextInstance;
-	if (!PyTuple_GetTextInstance(poArgs, 0, &pTextInstance))
-		return Py_BuildException();
-
-	CGraphicTextInstance::Delete(pTextInstance);
-	return Py_BuildNone();
-}
-
 PyObject* grpTextSetPosition(PyObject* poSelf, PyObject* poArgs)
 {
 	CGraphicTextInstance* pTextInstance;
@@ -61,20 +51,6 @@ PyObject* grpTextSetText(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* grpTextSetSecret(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicTextInstance* pTextInstance;
-	if (!PyTuple_GetTextInstance(poArgs, 0, &pTextInstance))
-		return Py_BuildException();
-
-	bool bValue;
-	if (!PyTuple_GetBoolean(poArgs, 1, &bValue))
-		return Py_BuildException();
-
-	pTextInstance->SetSecret(bValue);
-	return Py_BuildNone();
-}
-
 PyObject* grpTextOutline(PyObject* poSelf, PyObject* poArgs)
 {
 	CGraphicTextInstance* pTextInstance;
@@ -87,15 +63,6 @@ PyObject* grpTextOutline(PyObject* poSelf, PyObject* poArgs)
 
 	pTextInstance->SetOutline(bValue);
 	return Py_BuildNone();
-}
-
-PyObject* grpTextGetText(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicTextInstance* pTextInstance;
-	if (!PyTuple_GetTextInstance(poArgs, 0, &pTextInstance))
-		return Py_BuildException();
-
-	return Py_BuildValue("s", pTextInstance->GetValueStringReference().c_str());
 }
 
 PyObject* grpTextSetFontName(PyObject* poSelf, PyObject* poArgs)
@@ -151,46 +118,6 @@ PyObject* grpTextSetFontColor(PyObject* poSelf, PyObject* poArgs)
 }
 
 
-PyObject* grpTextRender(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicTextInstance* pTextInstance;
-	if (!PyTuple_GetTextInstance(poArgs, 0, &pTextInstance))
-		return Py_BuildException();
-
-	pTextInstance->Render();
-	return Py_BuildNone();
-}
-
-PyObject* grpTextUpdate(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicTextInstance* pTextInstance;
-	if (!PyTuple_GetTextInstance(poArgs, 0, &pTextInstance))
-		return Py_BuildException();
-	
-	pTextInstance->Update();
-	return Py_BuildNone();
-}
-
-PyObject* grpTextShowCursor(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicTextInstance* pTextInstance;
-	if (!PyTuple_GetTextInstance(poArgs, 0, &pTextInstance))
-		return Py_BuildException();
-
-	pTextInstance->ShowCursor();
-	return Py_BuildNone();
-}
-
-PyObject* grpTextHideCursor(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicTextInstance* pTextInstance;
-	if (!PyTuple_GetTextInstance(poArgs, 0, &pTextInstance))
-		return Py_BuildException();
-	
-	pTextInstance->HideCursor();
-	return Py_BuildNone();
-}
-
 PyObject* grpSetHorizontalAlign(PyObject* poSelf, PyObject* poArgs)
 {
 	CGraphicTextInstance* pTextInstance;
@@ -202,34 +129,6 @@ PyObject* grpSetHorizontalAlign(PyObject* poSelf, PyObject* poArgs)
 		return Py_BuildException();
 
 	pTextInstance->SetHorizonalAlign(iAlign);
-	return Py_BuildNone();
-}
-
-PyObject* grpSetVerticalAlign(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicTextInstance* pTextInstance;
-	if (!PyTuple_GetTextInstance(poArgs, 0, &pTextInstance))
-		return Py_BuildException();
-
-	int iAlign;
-	if (!PyTuple_GetInteger(poArgs, 1, &iAlign))
-		return Py_BuildException();
-
-	pTextInstance->SetVerticalAlign(iAlign);
-	return Py_BuildNone();
-}
-
-PyObject* grpSetMax(PyObject* poSelf, PyObject* poArgs)
-{
-	CGraphicTextInstance* pTextInstance;
-	if (!PyTuple_GetTextInstance(poArgs, 0, &pTextInstance))
-		return Py_BuildException();
-
-	int iValue;
-	if (!PyTuple_GetInteger(poArgs, 1, &iValue))
-		return Py_BuildException();
-
-	pTextInstance->SetMax(iValue);
 	return Py_BuildNone();
 }
 
@@ -348,22 +247,13 @@ void initgrpText()
 {
 	static PyMethodDef s_methods[] =
 	{
-		{ "Update",								grpTextUpdate,								METH_VARARGS },
-		{ "Render",								grpTextRender,								METH_VARARGS },
 		{ "Generate",							grpTextGenerate,							METH_VARARGS },
-		{ "Destroy",							grpTextDestroy,								METH_VARARGS },
 		{ "SetFontName",						grpTextSetFontName,							METH_VARARGS },
 		{ "SetFontColor",						grpTextSetFontColor,						METH_VARARGS },
-		{ "SetSecret",							grpTextSetSecret,							METH_VARARGS },
 		{ "SetOutline",							grpTextOutline,								METH_VARARGS },
 		{ "SetText",							grpTextSetText,								METH_VARARGS },
-		{ "GetText",							grpTextGetText,								METH_VARARGS },
 		{ "SetPosition",						grpTextSetPosition,							METH_VARARGS },
-		{ "ShowCursor",							grpTextShowCursor,							METH_VARARGS },
-		{ "HideCursor",							grpTextHideCursor,							METH_VARARGS },
 		{ "SetHorizontalAlign",					grpSetHorizontalAlign,						METH_VARARGS },
-		{ "SetVerticalAlign",					grpSetVerticalAlign,						METH_VARARGS },
-		{ "SetMax",								grpSetMax,									METH_VARARGS },
 		{ "GetSplitingTextLineCount",			grpGetSplitingTextLineCount,				METH_VARARGS },
 		{ "GetSplitingTextLine",				grpGetSplitingTextLine,						METH_VARARGS },
 		{ NULL, NULL, NULL },

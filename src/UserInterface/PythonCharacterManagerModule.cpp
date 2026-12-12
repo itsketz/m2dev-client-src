@@ -237,45 +237,6 @@ PyObject * chrmgrRegisterNormalAttack(PyObject* poSelf, PyObject* poArgs)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // 없어질 함수들
-PyObject * chrmgrReserveComboAttack(PyObject* poSelf, PyObject* poArgs)
-{
-	int iMode;
-	if (!PyTuple_GetInteger(poArgs, 0, &iMode))
-		return Py_BadArgument();
-
-	int iCount;
-	if (!PyTuple_GetInteger(poArgs, 1, &iCount))
-		return Py_BadArgument();
-
-	CRaceData * pRaceData = CRaceManager::Instance().GetSelectedRaceDataPointer();
-	if (!pRaceData)
-		return Py_BuildException("RaceData has not selected!");
-
-	pRaceData->ReserveComboAttack(iMode, 0, iCount);
-	return Py_BuildNone();
-}
-
-PyObject * chrmgrRegisterComboAttack(PyObject* poSelf, PyObject* poArgs)
-{
-	int iMode;
-	if (!PyTuple_GetInteger(poArgs, 0, &iMode))
-		return Py_BadArgument();
-
-	int iComboIndex;
-	if (!PyTuple_GetInteger(poArgs, 1, &iComboIndex))
-		return Py_BadArgument();
-
-	int iMotionIndex;
-	if (!PyTuple_GetInteger(poArgs, 2, &iMotionIndex))
-		return Py_BadArgument();
-
-	CRaceData * pRaceData = CRaceManager::Instance().GetSelectedRaceDataPointer();
-	if (!pRaceData)
-		return Py_BuildException("RaceData has not selected!");
-
-	pRaceData->RegisterComboAttack(iMode, 0, iComboIndex, iMotionIndex);
-	return Py_BuildNone();
-}
 // 없어질 함수들
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -365,31 +326,6 @@ PyObject * chrmgrLoadLocalRaceData(PyObject* poSelf, PyObject* poArgs)
 }
 
 /*
-PyObject * chrmgrRegisterMotion(PyObject* poSelf, PyObject* poArgs)
-{
-	int iMode;
-	if (!PyTuple_GetInteger(poArgs, 0, &iMode))
-		return Py_BadArgument();
-
-	int iMotion;
-	if (!PyTuple_GetInteger(poArgs, 1, &iMotion))
-		return Py_BadArgument();
-
-	char* szFileName;
-	if (!PyTuple_GetString(poArgs, 2, &szFileName))
-		return Py_BadArgument();
-
-	int iWeight = 0;
-	PyTuple_GetInteger(poArgs, 3, &iWeight);
-	iWeight = MIN(100, iWeight);
-
-	CRaceData * pRaceData = CRaceManager::Instance().GetSelectedRaceDataPointer();
-	if (!pRaceData)
-		return Py_BuildException("RaceData has not selected!");
-
-	pRaceData->NEW_RegisterMotion(iMode, iMotion, CRaceManager::Instance().GetFullPathFileName(szFileName), iWeight);
-	return Py_BuildNone();
-}
 */
 
 PyObject * chrmgrRegisterCacheMotionData(PyObject* poSelf, PyObject* poArgs)
@@ -660,11 +596,8 @@ void initchrmgr()
 		{ "SelectRace",					chrmgrSelectRace,						METH_VARARGS },
 		{ "RegisterAttachingBoneName",	chrmgrRegisterAttachingBoneName,		METH_VARARGS },
 		{ "RegisterMotionMode",			chrmgrRegisterMotionMode,				METH_VARARGS },
-		//{ "RegisterMotion",				chrmgrRegisterMotion,					METH_VARARGS },
 		{ "SetMotionRandomWeight",		chrmgrSetMotionRandomWeight,			METH_VARARGS },
 		{ "RegisterNormalAttack",		chrmgrRegisterNormalAttack,				METH_VARARGS },
-		{ "ReserveComboAttack",			chrmgrReserveComboAttack,				METH_VARARGS },
-		{ "RegisterComboAttack",		chrmgrRegisterComboAttack,				METH_VARARGS },
 		{ "ReserveComboAttackNew",		chrmgrReserveComboAttackNew,			METH_VARARGS },
 		{ "RegisterComboAttackNew",		chrmgrRegisterComboAttackNew,			METH_VARARGS },
 		{ "RegisterMotionData",			chrmgrRegisterMotionData,				METH_VARARGS },

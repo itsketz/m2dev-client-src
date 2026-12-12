@@ -503,18 +503,6 @@ PyObject * guildGetDragonPowerPoint(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("ii", c_rSkillData.wGuildPoint, c_rSkillData.wMaxGuildPoint);
 }
 
-PyObject * guildGetGuildSkillLevel(PyObject * poSelf, PyObject * poArgs)
-{
-	assert(FALSE && !"guildGetGuildSkillLevel - 사용하지 않는 함수입니다.");
-
-	int iSkillIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iSkillIndex))
-		return Py_BuildException();
-
-	const CPythonGuild::TGuildSkillData & c_rSkillData = CPythonGuild::Instance().GetGuildSkillDataRef();
-	return Py_BuildValue("i", c_rSkillData.bySkillLevel[iSkillIndex]);
-}
-
 PyObject * guildGetSkillLevel(PyObject * poSelf, PyObject * poArgs)
 {
 	int iSlotIndex;
@@ -545,21 +533,6 @@ PyObject * guildSetSkillIndex(PyObject * poSelf, PyObject * poArgs)
 	g_GuildSkillSlotToIndexMap.insert(std::make_pair(iSlotIndex, iSkillIndex));
 
 	return Py_BuildNone();
-}
-
-PyObject * guildGetSkillIndex(PyObject * poSelf, PyObject * poArgs)
-{
-	int iSlotIndex;
-	if (!PyTuple_GetInteger(poArgs, 0, &iSlotIndex))
-		return Py_BuildException();
-
-	std::map<DWORD, DWORD>::iterator itor = g_GuildSkillSlotToIndexMap.find(iSlotIndex);
-
-	if (g_GuildSkillSlotToIndexMap.end() == itor)
-		return Py_BuildValue("i", 0);
-
-	DWORD dwSkillIndex = itor->second;
-	return Py_BuildValue("i", dwSkillIndex);
 }
 
 PyObject * guildGetGradeData(PyObject * poSelf, PyObject * poArgs)
@@ -736,11 +709,9 @@ void initguild()
 		// SkillPage
 		{ "GetGuildSkillPoint",				guildGetGuildSkillPoint,			METH_VARARGS },
 		{ "GetDragonPowerPoint",			guildGetDragonPowerPoint,			METH_VARARGS },
-		{ "GetGuildSkillLevel",				guildGetGuildSkillLevel,			METH_VARARGS },
 		{ "GetSkillLevel",					guildGetSkillLevel,					METH_VARARGS },
 
 		{ "SetSkillIndex",					guildSetSkillIndex,					METH_VARARGS },
-		{ "GetSkillIndex",					guildGetSkillIndex,					METH_VARARGS },
 
 		// GradePage
 		{ "GetGradeData",					guildGetGradeData,					METH_VARARGS },

@@ -579,31 +579,6 @@ PyObject* netSendItemUseToItemPacket(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* netSendItemDropPacket(PyObject* poSelf, PyObject* poArgs)
-{
-	TItemPos Cell;
-	switch (PyTuple_Size(poArgs))
-	{
-	case 1:
-		if (!PyTuple_GetInteger(poArgs, 0, &Cell.cell))
-			return Py_BuildException();
-		break;
-	case 2:
-		if (!PyTuple_GetByte(poArgs, 0, &Cell.window_type))
-			return Py_BuildException();
-		if (!PyTuple_GetInteger(poArgs, 1, &Cell.cell))
-			return Py_BuildException();
-		break;
-	default:
-		return Py_BuildException();
-	}
-
-
-	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
-	rkNetStream.SendItemDropPacket(Cell, 0);
-	return Py_BuildNone();
-}
-
 PyObject* netSendItemDropPacketNew(PyObject* poSelf, PyObject* poArgs)
 {
 	TItemPos Cell;
@@ -736,16 +711,6 @@ PyObject* netSendShopBuyPacket(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject* netSendShopSellPacket(PyObject* poSelf, PyObject* poArgs)
-{
-	int iSlotNumber;
-	if (!PyTuple_GetInteger(poArgs, 0, &iSlotNumber))
-		return Py_BuildException();
-	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
-	rkNetStream.SendShopSellPacket(iSlotNumber);
-	return Py_BuildNone();
-}
-
 PyObject* netSendShopSellPacketNew(PyObject* poSelf, PyObject* poArgs)
 {
 	int iSlotNumber;
@@ -840,12 +805,6 @@ PyObject* netDisconnect(PyObject* poSelf, PyObject* poArgs)
 	rkNetStream.Disconnect();
 
 	return Py_BuildNone();
-}
-
-PyObject* netIsConnect(PyObject* poSelf, PyObject* poArgs)
-{
-	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
-	return Py_BuildValue("i", rkNetStream.IsOnline());
 }
 
 PyObject* netToggleGameDebugInfo(PyObject* poSelf, PyObject* poArgs)
@@ -1511,14 +1470,12 @@ void initnet()
 
 		{ "SendItemUsePacket",					netSendItemUsePacket,					METH_VARARGS },
 		{ "SendItemUseToItemPacket",			netSendItemUseToItemPacket,				METH_VARARGS },
-		{ "SendItemDropPacket",					netSendItemDropPacket,					METH_VARARGS },
 		{ "SendItemDropPacketNew",				netSendItemDropPacketNew,				METH_VARARGS },
 		{ "SendGoldDropPacketNew",				netSendGoldDropPacketNew,				METH_VARARGS },
 		{ "SendItemMovePacket",					netSendItemMovePacket,					METH_VARARGS },
 		{ "SendGiveItemPacket",					netSendGiveItemPacket,					METH_VARARGS },
 
 		{ "Disconnect",							netDisconnect,							METH_VARARGS },
-		{ "IsConnect",							netIsConnect,							METH_VARARGS },
 
 		{ "SendChatPacket",						netSendChatPacket,						METH_VARARGS },
 		{ "SendEmoticon",						netSendEmoticon,						METH_VARARGS },
@@ -1527,7 +1484,6 @@ void initnet()
 
 		{ "SendShopEndPacket",					netSendShopEndPacket,					METH_VARARGS },
 		{ "SendShopBuyPacket",					netSendShopBuyPacket,					METH_VARARGS },
-		{ "SendShopSellPacket",					netSendShopSellPacket,					METH_VARARGS },
 		{ "SendShopSellPacketNew",				netSendShopSellPacketNew,				METH_VARARGS },
 
 		{ "SendExchangeStartPacket",			netSendExchangeStartPacket,				METH_VARARGS },

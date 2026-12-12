@@ -164,19 +164,6 @@ PyObject * chrIsNPC(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildValue("i", pInstance->IsNPC());
 }
 
-PyObject * chrIsGameMaster(PyObject* poSelf, PyObject* poArgs)
-{
-	int iVirtualID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVirtualID))
-		return Py_BuildException();
-
-	CInstanceBase * pInstance = CPythonCharacterManager::Instance().GetInstancePtr(iVirtualID);
-	if (!pInstance)
-		return Py_BuildValue("i", 0);
-
-	return Py_BuildValue("i", pInstance->IsGameMaster());
-}
-
 PyObject * chrIsPartyMember(PyObject* poSelf, PyObject* poArgs)
 {
 	int iVirtualID;
@@ -188,60 +175,6 @@ PyObject * chrIsPartyMember(PyObject* poSelf, PyObject* poArgs)
 		return Py_BuildValue("i", 0);
 
 	return Py_BuildValue("i", pInstance->IsPartyMember());
-}
-
-PyObject * chrSelect(PyObject* poSelf, PyObject* poArgs)
-{
-	int iVirtualID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVirtualID))
-		return Py_BuildException();
-
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetInstancePtr(iVirtualID);
-	
-	if (!pkInst)
-		return Py_BuildNone();
-
-	switch (CPythonNonPlayer::Instance().GetEventType(pkInst->GetVirtualNumber()))
-	{
-		case CPythonNonPlayer::ON_CLICK_EVENT_SHOP:
-			pkInst->SetAddRenderMode();
-			pkInst->SetAddColor(D3DXCOLOR(0.0f, 0.3f, 0.0f, 1.0f));
-			break;
-
-		default:
-			// NOTE: 빨간색으로 나오게 하면 스샷 찍을 때 보기가 안좋아서 코멘트 하였습니다 [cronan 040226]
-			//pkInst->SetAddColor(D3DXCOLOR(0.3f, 0.0f, 0.0f, 1.0f));
-			break;
-	}
-
-	return Py_BuildNone();
-}
-
-PyObject * chrSetAddRenderMode(PyObject* poSelf, PyObject* poArgs)
-{
-	int iVirtualID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVirtualID))
-		return Py_BuildException();
-
-	float fr;
-	if (!PyTuple_GetFloat(poArgs, 1, &fr))
-		return Py_BuildException();
-	float fg;
-	if (!PyTuple_GetFloat(poArgs, 2, &fg))
-		return Py_BuildException();
-	float fb;
-	if (!PyTuple_GetFloat(poArgs, 3, &fb))
-		return Py_BuildException();
-
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetInstancePtr(iVirtualID);
-
-	if (!pkInst)
-		return Py_BuildNone();
-
-	pkInst->SetAddRenderMode();
-	pkInst->SetAddColor(D3DXCOLOR(fr, fg, fb, 1.0f));
-
-	return Py_BuildNone();
 }
 
 PyObject * chrSetBlendRenderMode(PyObject* poSelf, PyObject* poArgs)
@@ -261,20 +194,6 @@ PyObject * chrSetBlendRenderMode(PyObject* poSelf, PyObject* poArgs)
 
 	pkInst->SetAlpha(fAlpha);
 	
-	return Py_BuildNone();
-}
-
-PyObject * chrUnselect(PyObject* poSelf, PyObject* poArgs)
-{
-	int iVirtualID;
-	if (!PyTuple_GetInteger(poArgs, 0, &iVirtualID))
-		return Py_BuildException();
-
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetInstancePtr(iVirtualID);
-	if (!pkInst)
-		return Py_BuildNone();
-
-	pkInst->RestoreRenderMode();
 	return Py_BuildNone();
 }
 
@@ -369,21 +288,6 @@ PyObject * chrChangeShape(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
-PyObject * chrSetWeapon(PyObject* poSelf, PyObject* poArgs)
-{
-	int iForm;
-	if (!PyTuple_GetInteger(poArgs, 0, &iForm))
-		return Py_BuildException();
-
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-	if (!pkInst)
-		return Py_BuildNone();
-
-	pkInst->SetWeapon(iForm);
-
-	return Py_BuildNone();
-}
-
 PyObject * chrSetVirtualID(PyObject* poSelf, PyObject* poArgs)
 {
 	int iVID;
@@ -432,24 +336,6 @@ PyObject * chrRefresh(PyObject* poSelf, PyObject* poArgs)
 
 	// Select 화면에서는 WAIT 모션이 준비 되지 않은 상태이기 때문에 문제가 생긴다.
 	//pkInst->Refresh(CRaceMotionData::NAME_WAIT, true);
-	return Py_BuildNone();
-}
-
-PyObject * chrRevive(PyObject* poSelf, PyObject* poArgs)
-{
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-	if (!pkInst)
-		return Py_BuildNone();
- 	pkInst->Revive();
-	return Py_BuildNone();
-}
-
-PyObject * chrDie(PyObject* poSelf, PyObject* poArgs)
-{
-	CInstanceBase * pkInst = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-	if (!pkInst)
-		return Py_BuildNone();
- 	pkInst->Die();
 	return Py_BuildNone();
 }
 
@@ -601,16 +487,6 @@ PyObject * chrGetRace(PyObject* poSelf, PyObject* poArgs)
 		return Py_BuildValue("i", 0);
 
 	return Py_BuildValue("i", pCharacterInstance->GetRace());
-}
-
-PyObject * chrGetName(PyObject* poSelf, PyObject* poArgs)
-{
-	CInstanceBase * pCharacterInstance = CPythonCharacterManager::Instance().GetSelectedInstancePtr();
-
-	if (!pCharacterInstance)
-		return Py_BuildValue("i", 0);
-
-	return Py_BuildValue("s", pCharacterInstance->GetNameString());
 }
 
 PyObject * chrGetNameByVID(PyObject* poSelf, PyObject* poArgs)
@@ -901,20 +777,15 @@ void initchr()
 		{ "HasInstance",				chrHasInstance,						METH_VARARGS },
 		{ "IsEnemy",					chrIsEnemy,							METH_VARARGS },
 		{ "IsNPC",						chrIsNPC,							METH_VARARGS },
-		{ "IsGameMaster",				chrIsGameMaster,					METH_VARARGS },
 		{ "IsPartyMember",				chrIsPartyMember,					METH_VARARGS },
 
-		{ "Select",						chrSelect,							METH_VARARGS },
-		{ "SetAddRenderMode",			chrSetAddRenderMode,				METH_VARARGS },
 		{ "SetBlendRenderMode",			chrSetBlendRenderMode,				METH_VARARGS },
-		{ "Unselect",					chrUnselect,						METH_VARARGS },
 
 		{ "Hide",						chrHide,							METH_VARARGS },
 		{ "Show",						chrShow,							METH_VARARGS },
 		{ "Pick",						chrPick,							METH_VARARGS },
 
 		{ "SetArmor",					chrSetArmor,						METH_VARARGS },
-		{ "SetWeapon",					chrSetWeapon,						METH_VARARGS },
 		{ "ChangeShape",				chrChangeShape,						METH_VARARGS },
 		{ "SetRace",					chrSetRace,							METH_VARARGS },
 		{ "SetHair",					chrSetHair,							METH_VARARGS },
@@ -925,8 +796,6 @@ void initchr()
 		{ "SetPixelPosition",			chrSetPixelPosition,				METH_VARARGS },
 		{ "SetDirection",				chrSetDirection,					METH_VARARGS },
 		{ "Refresh",					chrRefresh,							METH_VARARGS },
-		{ "Revive",						chrRevive,							METH_VARARGS },
-		{ "Die",						chrDie,								METH_VARARGS },
 
 
 		{ "SetMotionMode",				chrSetMotionMode,					METH_VARARGS },
@@ -936,7 +805,6 @@ void initchr()
 		{ "SetRotation",				chrSetRotation,						METH_VARARGS },
 		{ "SetRotationAll",				chrSetRotationAll,					METH_VARARGS },
 		{ "GetRace",					chrGetRace,							METH_VARARGS },
-		{ "GetName",					chrGetName,							METH_VARARGS },
 		{ "GetNameByVID",				chrGetNameByVID,					METH_VARARGS },
 		{ "GetGuildID",					chrGetGuildID,						METH_VARARGS },
 		{ "GetProjectPosition",			chrGetProjectPosition,				METH_VARARGS },

@@ -1081,7 +1081,6 @@ void initapp()
 	PyModule_AddIntConstant(poModule, "INFO_EFFECT",	CPythonApplication::INFO_EFFECT);
 	PyModule_AddIntConstant(poModule, "INFO_TEXTTAIL",	CPythonApplication::INFO_TEXTTAIL);
 
-	PyModule_AddIntConstant(poModule, "DEGREE_DIRECTION_SAME",		DEGREE_DIRECTION_SAME);
 	PyModule_AddIntConstant(poModule, "DEGREE_DIRECTION_RIGHT",		DEGREE_DIRECTION_RIGHT);
 	PyModule_AddIntConstant(poModule, "DEGREE_DIRECTION_LEFT",		DEGREE_DIRECTION_LEFT);
 
@@ -1255,9 +1254,4 @@ void initapp()
 	PyModule_AddIntConstant(poModule, "ENABLE_NEW_EQUIPMENT_SYSTEM",	0);
 #endif
 
-#ifdef ENABLE_ATLAS_SCALE
-	PyModule_AddIntConstant(poModule, "ENABLE_ATLAS_SCALE",	1);
-#else
-	PyModule_AddIntConstant(poModule, "ENABLE_ATLAS_SCALE",	0);
-#endif
 }

@@ -56,7 +56,6 @@ void initeffect()
 		FLY_SKILL_MUYEONG,
 	};
 
-	PyModule_AddIntConstant(poModule, "FLY_NONE",				FLY_NONE);
 	PyModule_AddIntConstant(poModule, "FLY_EXP",				FLY_EXP);
 	PyModule_AddIntConstant(poModule, "FLY_HP_MEDIUM",			FLY_HP_MEDIUM);
 	PyModule_AddIntConstant(poModule, "FLY_HP_BIG",				FLY_HP_BIG);

@@ -789,16 +789,6 @@ TQuickSlot & CPythonPlayer::__RefGlobalQuickSlot(int SlotIndex)
 	return m_playerStatus.aQuickSlot[SlotIndex];
 }
 
-void CPythonPlayer::RemoveQuickSlotByValue(int iType, int iPosition)
-{
-	for (BYTE i = 0; i < QUICKSLOT_MAX_NUM; ++i)
-	{
-		if (iType == m_playerStatus.aQuickSlot[i].Type)
-			if (iPosition == m_playerStatus.aQuickSlot[i].Position)
-				CPythonNetworkStream::Instance().SendQuickSlotDelPacket(i);
-	}
-}
-
 char CPythonPlayer::IsItem(TItemPos Cell)
 {
 	if (!Cell.IsValidCell())

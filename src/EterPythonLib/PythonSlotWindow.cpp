@@ -201,11 +201,6 @@ class UI::CSlotWindow::CCoolTimeFinishEffect : public CAniImageBox
 
 // Set & Append
 
-void CSlotWindow::SetSlotType(DWORD dwType)
-{
-	m_dwSlotType = dwType;
-}
-
 DWORD CSlotWindow::GetSlotType() const
 {
 	return m_dwSlotType;
@@ -319,18 +314,6 @@ void CSlotWindow::HideSlotBaseImage(DWORD dwIndex)
 		return;
 
 	pSlot->bRenderBaseSlotImage = false;
-}
-
-BOOL CSlotWindow::IsDisableCoverButton(DWORD dwIndex)
-{
-	TSlot * pSlot;
-	if (!GetSlotPointer(dwIndex, &pSlot))
-		return FALSE;
-
-	if (!pSlot->pCoverButton)
-		return FALSE;
-
-	return pSlot->pCoverButton->IsDisable();
 }
 
 void CSlotWindow::SetSlotBaseImage(const char * c_szFileName, float fr, float fg, float fb, float fa)
@@ -798,34 +781,6 @@ BOOL CSlotWindow::isSelectedSlot(DWORD dwIndex)
 	}
 
 	return FALSE;
-}
-
-void CSlotWindow::ClearSelected()
-{
-	m_dwSelectedSlotIndexList.clear();
-}
-
-DWORD CSlotWindow::GetSelectedSlotCount()
-{
-	return m_dwSelectedSlotIndexList.size();
-}
-
-DWORD CSlotWindow::GetSelectedSlotNumber(DWORD dwIndex)
-{
-	if (dwIndex >= m_dwSelectedSlotIndexList.size())
-		return DWORD(-1);
-
-	DWORD dwCount = 0;
-	std::list<DWORD>::iterator itor = m_dwSelectedSlotIndexList.begin();
-	for (; itor != m_dwSelectedSlotIndexList.end(); ++itor)
-	{
-		if (dwIndex == dwCount)
-			break;
-
-		++dwCount;
-	}
-
-	return *itor;
 }
 
 void CSlotWindow::ShowSlotButton(DWORD dwSlotNumber)

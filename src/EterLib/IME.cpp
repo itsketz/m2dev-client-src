@@ -577,28 +577,6 @@ int CIME::GetCandidateSelection()
 	return ms_dwCandidateSelection;
 }
 
-void CIME::SetInputMode(DWORD dwMode)
-{
-	HIMC hImc = ImmGetContext(ms_hWnd);
-
-	ImmSetConversionStatus(hImc, dwMode, IME_SMODE_AUTOMATIC);
-
-	ImmReleaseContext(ms_hWnd, hImc);
-}
-
-DWORD CIME::GetInputMode()
-{
-	DWORD dwCMode, dwSMode;
-
-	HIMC hImc = ImmGetContext(ms_hWnd);
-
-	ImmGetConversionStatus(hImc, &dwCMode, &dwSMode);
-
-	ImmReleaseContext(ms_hWnd, hImc);
-
-	return dwCMode;
-}
-
 void CIME::SetNumberMode()
 {
 	m_bOnlyNumberMode = TRUE;

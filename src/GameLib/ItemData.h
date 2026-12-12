@@ -490,12 +490,10 @@ class CItemData
 		BOOL IsWearableFlag(DWORD dwFlag) const;
 		BOOL HasNextGrade() const;
 		DWORD GetWearFlags() const;
-		DWORD GetIBuyItemPrice() const;
 		DWORD GetISellItemPrice() const;
 		BOOL GetLimit(BYTE byIndex, TItemLimit * pItemLimit) const;
 		BOOL GetApply(BYTE byIndex, TItemApply * pItemApply) const;
 		long GetValue(BYTE byIndex) const;
-		long GetSocket(BYTE byIndex) const;
 		long SetSocket(BYTE byIndex,DWORD value);
 		int GetSocketCount() const;
 		DWORD GetIconNumber() const;

@@ -218,11 +218,6 @@ BOOL CPythonGuild::GetMemberDataPtrByName(const char * c_szName, TGuildMemberDat
 	return TRUE;
 }
 
-DWORD CPythonGuild::GetGuildMemberLevelSummary()
-{
-	return m_dwMemberLevelSummary;
-}
-
 DWORD CPythonGuild::GetGuildMemberLevelAverage()
 {
 	return m_dwMemberLevelAverage;

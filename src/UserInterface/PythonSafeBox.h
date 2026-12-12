@@ -24,7 +24,6 @@ class CPythonSafeBox : public CSingleton<CPythonSafeBox>
 		
 		BOOL GetSlotItemID(DWORD dwSlotIndex, DWORD* pdwItemID);
 
-		int GetCurrentSafeBoxSize();
 		BOOL GetItemDataPtr(DWORD dwSlotIndex, TItemData ** ppInstance);
 
 		// MALL

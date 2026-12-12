@@ -808,16 +808,6 @@ void CPythonMiniMap::DeleteTarget(int iID)
 	RemoveWayPoint(iID);
 }
 
-void CPythonMiniMap::SetAtlasScale(float fx, float fy)
-{
-	m_AtlasImageInstance.SetScale(fx, fy);
-
-	m_fAtlasImageSizeX = float(m_AtlasImageInstance.GetWidth()) * fx;
-	m_fAtlasImageSizeY = float(m_AtlasImageInstance.GetHeight()) * fy;
-	
-	ComputeAtlasCenteringOffsets();
-}
-
 void CPythonMiniMap::ClearAtlasMarks()
 {
 	ClearAtlasMarkInfo();
@@ -1401,11 +1391,6 @@ void CPythonMiniMap::HideAtlas()
 	m_bShowAtlas=false;
 }
 		
-bool CPythonMiniMap::CanShowAtlas()
-{
-	return m_bShowAtlas;
-}
-
 bool CPythonMiniMap::CanShow()
 {
 	return m_bShow;

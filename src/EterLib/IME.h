@@ -58,8 +58,6 @@ class CIME
 		int GetReading(std::string & rstrText);
 		int GetReadingError();
 
-		void SetInputMode(DWORD dwMode);
-		DWORD GetInputMode();
 
 		bool IsIMEEnabled();
 		void EnableIME(bool bEnable=true);

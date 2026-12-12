@@ -207,17 +207,6 @@ void CPythonCharacterManager::ShowPointEffect(DWORD ePoint, DWORD dwVID)
 	}
 }
 
-bool CPythonCharacterManager::RegisterPointEffect(DWORD ePoint, const char* c_szFileName)
-{
-	if (ePoint>=POINT_MAX_NUM)
-		return false;
-
-	CEffectManager& rkEftMgr=CEffectManager::Instance();
-	rkEftMgr.RegisterEffect2(c_szFileName, &m_adwPointEffect[ePoint]);
-
-	return true;
-}
-
 void CPythonCharacterManager::UpdateTransform()
 {
 
@@ -776,19 +765,6 @@ void CPythonCharacterManager::__OLD_Pick()
 		m_pkInstPick->OnUnselected();	
 		m_pkInstPick=NULL;
 	}
-}
-
-int CPythonCharacterManager::PickAll()
-{
-	for (TCharacterInstanceMap::iterator itor = m_kAliveInstMap.begin(); itor != m_kAliveInstMap.end(); ++itor)
-	{
-		CInstanceBase * pInstance = itor->second;
-
-		if (pInstance->IntersectDefendingSphere())
-			return pInstance->GetVirtualID();
-	}
-
-	return -1;
 }
 
 CInstanceBase * CPythonCharacterManager::GetCloseInstance(CInstanceBase * pInstance)

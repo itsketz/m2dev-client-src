@@ -1239,23 +1239,6 @@ bool CPythonNetworkStream::RecvDeadPacket()
 	return true;
 }
 
-bool CPythonNetworkStream::SendCharacterPositionPacket(BYTE iPosition)
-{
-	TPacketCGPosition PositionPacket;
-
-	PositionPacket.header = CG::CHARACTER_POSITION;
-	PositionPacket.length = sizeof(PositionPacket);
-	PositionPacket.position = iPosition;
-
-	if (!Send(sizeof(TPacketCGPosition), &PositionPacket))
-	{
-		Tracen("Send Character Position Packet Error");
-		return false;
-	}
-
-	return true;
-}
-
 bool CPythonNetworkStream::SendOnClickPacket(DWORD vid)
 {
 	TPacketCGOnClick OnClickPacket;

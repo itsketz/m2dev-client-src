@@ -213,8 +213,3 @@ void CPythonIME::SetSecretMode(bool bSecret)
 {
 	ms_bSecretMode = bSecret;
 }
-
-bool CPythonIME::IsSecretMode()
-{
-	return ms_bSecretMode;
-}

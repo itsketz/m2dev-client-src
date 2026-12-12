@@ -120,7 +120,6 @@ class CPythonNetworkStream : public CNetworkStream, public CSingleton<CPythonNet
 
 		// SUPPORT_BGM
 		const char*		GetFieldMusicFileName();
-		float			GetFieldMusicVolume();
 		// END_OF_SUPPORT_BGM
 
 		bool IsSelectedEmpire();
@@ -152,7 +151,6 @@ class CPythonNetworkStream : public CNetworkStream, public CSingleton<CPythonNet
 		bool SendCharacterEndWalkingPacket(float fRotation, long lx, long ly);
 		bool SendCharacterCheckWalkingPacket(float fRotation, long lx, long ly);
 
-		bool SendCharacterPositionPacket(BYTE iPosition);
 
 		bool SendItemUsePacket(TItemPos pos);
 		bool SendItemUseToItemPacket(TItemPos source_pos, TItemPos target_pos);
@@ -767,7 +765,6 @@ class CPythonNetworkStream : public CNetworkStream, public CSingleton<CPythonNet
 		bool __DirectEnterMode_IsSet();
 
 	public:
-		DWORD EXPORT_GetBettingGuildWarValue(const char* c_szValueName);
 
 	private:
 		struct SBettingGuildWar

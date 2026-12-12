@@ -197,14 +197,6 @@ bool CPythonPlayer::NEW_SetMouseFunc(int eMBT, int eMBF)
 	return true;
 }
 
-int CPythonPlayer::NEW_GetMouseFunc(int eMBT)
-{
-	if (eMBT>=MBT_NUM)
-		return false;
-
-	return m_aeMBFButton[eMBT];
-}
-
 void CPythonPlayer::SetQuickCameraMode(bool isEnable)
 {
 	if (isEnable)

@@ -46,7 +46,6 @@ class CPythonCharacterManager : public CSingleton<CPythonCharacterManager>, publ
 		void								SetEmoticon(DWORD dwVID, DWORD eEmoticon);
 		bool								IsPossibleEmoticon(DWORD dwVID);
 		void								ShowPointEffect(DWORD dwVID, DWORD ePoint);
-		bool								RegisterPointEffect(DWORD ePoint, const char* c_szFileName);
 
 		// System
 		void								Destroy();
@@ -85,7 +84,6 @@ class CPythonCharacterManager : public CSingleton<CPythonCharacterManager>, publ
 		CInstanceBase *						GetInstancePtrByName(const char *name);
 
 		// Pick		
-		int									PickAll();
 		CInstanceBase *						GetCloseInstance(CInstanceBase * pInstance);
 
 		// Refresh TextTail

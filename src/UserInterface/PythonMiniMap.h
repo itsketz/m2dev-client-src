@@ -38,7 +38,6 @@ class CPythonMiniMap : public CScreen, public CSingleton<CPythonMiniMap>
 
 		bool IsAtlas();
 		bool CanShow();
-		bool CanShowAtlas();
 
 		void SetMiniMapSize(float fWidth, float fHeight);
 		void SetScale(float fScale);
@@ -81,7 +80,6 @@ class CPythonMiniMap : public CScreen, public CSingleton<CPythonMiniMap>
 		void UnregisterAtlasWindow();
 		void OpenAtlasWindow();
 		void SetAtlasCenterPosition(int x, int y);
-		void SetAtlasScale(float fx, float fy);
 
 		// Atlas Marks
 		void ClearAtlasMarks();

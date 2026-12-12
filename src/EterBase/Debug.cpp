@@ -604,26 +604,6 @@ void TraceErrorWithoutEnter(const char* c_szFormat, ...)
 }
 
 // MR-11: Temporary trace functions for debugging (not for regular logging)
-void TempTrace(const char* c_szMsg, bool errType)
-{
-    if (!c_szMsg)
-        return;
-
-#ifdef _DEBUG
-    DBG_OUT_W_UTF8(c_szMsg);
-    WriteConsoleColored(c_szMsg, kConsoleTempTraceBg);
-#endif
-
-    if (errType)
-    {
-        WriteSyserrPlain(c_szMsg);
-        return;
-    }
-
-    if (isLogFile)
-        LogFile(c_szMsg);
-}
-
 void TempTracef(const char* c_szFormat, bool errType, ...)
 {
     char szBuf[DEBUG_STRING_MAX_LEN + 1];
@@ -632,29 +612,6 @@ void TempTracef(const char* c_szFormat, bool errType, ...)
     va_start(args, errType);
     _vsnprintf_s(szBuf, sizeof(szBuf), _TRUNCATE, c_szFormat, args);
     va_end(args);
-
-#ifdef _DEBUG
-    DBG_OUT_W_UTF8(szBuf);
-    WriteConsoleColored(szBuf, kConsoleTempTraceBg);
-#endif
-
-    if (errType)
-    {
-        WriteSyserrPlain(szBuf);
-        return;
-    }
-
-    if (isLogFile)
-        LogFile(szBuf);
-}
-
-void TempTracen(const char* c_szMsg, bool errType)
-{
-    if (!c_szMsg)
-        return;
-
-    char szBuf[DEBUG_STRING_MAX_LEN + 2];
-    _snprintf_s(szBuf, sizeof(szBuf), _TRUNCATE, "%s\n", c_szMsg);
 
 #ifdef _DEBUG
     DBG_OUT_W_UTF8(szBuf);

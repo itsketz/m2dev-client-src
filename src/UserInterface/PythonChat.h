@@ -188,7 +188,6 @@ class CPythonChat : public CSingleton<CPythonChat>, public IAbstractChat
 		void SetHeight(DWORD dwID, int iHeight);
 		void SetWidth(DWORD dwID, int iWidth);
 		void SetAlign(DWORD dwID, int iAlign);
-		void SetStep(DWORD dwID, int iStep);
 		void ToggleChatMode(DWORD dwID, int iMode);
 		void EnableChatMode(DWORD dwID, int iMode);
 		void DisableChatMode(DWORD dwID, int iMode);
@@ -205,8 +204,6 @@ class CPythonChat : public CSingleton<CPythonChat>, public IAbstractChat
 		void ArrangeShowingChat(DWORD dwID);
 
 		// Ignore
-		void IgnoreCharacter(const char * c_szName);
-		BOOL IsIgnoreCharacter(const char * c_szName);
 
 		// Whisper
 		CWhisper * CreateWhisper(const char * c_szName);

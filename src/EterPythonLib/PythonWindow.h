@@ -71,7 +71,6 @@ namespace UI
 			long			UpdateRect();
 
 			RECT &			GetLimitBias()	{ return m_limitBiasRect; }
-			void			SetLimitBias(long l, long r, long t, long b) { m_limitBiasRect.left = l, m_limitBiasRect.right = r, m_limitBiasRect.top = t, m_limitBiasRect.bottom = b; }
 
 			void			Show();
 			void			Hide();

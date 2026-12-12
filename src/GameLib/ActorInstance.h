@@ -466,7 +466,6 @@ class CActorInstance : public IActorInstance, public IFlyTargetableObject
 		float		GetAlphaValue();
 		void		BlendAlphaValue(float fDstAlpha, float fDuration);
 		void		SetSpecularInfo(BOOL bEnable, int iPart, float fAlpha);
-		void		SetSpecularInfoForce(BOOL bEnable, int iPart, float fAlpha);
 
 		void		BeginAddRender();
 		void		EndAddRender();

@@ -185,12 +185,6 @@ void SoundEngine::RestoreVolume()
 	m_MasterVolumeFadeRatePerFrame = ratePerSecond / durationToFullVolume;
 }
 
-void SoundEngine::SetMasterVolume(float volume)
-{
-	m_MasterVolume = volume;
-	ma_engine_set_volume(&m_Engine, volume);
-}
-
 void SoundEngine::SetListenerPosition(float x, float y, float z)
 {
 	m_CharacterPosition.x = x;

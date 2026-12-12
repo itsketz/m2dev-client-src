@@ -605,37 +605,6 @@ long CPythonGraphic::GenerateColor(float r, float g, float b, float a)
 	return GetColor(r, g, b, a);
 }
 
-void CPythonGraphic::RenderDownButton(float sx, float sy, float ex, float ey)
-{
-	RenderBox2d(sx, sy, ex, ey);
-
-	SetDiffuseColor(m_darkColor);
-	RenderLine2d(sx, sy, ex, sy);
-	RenderLine2d(sx, sy, sx, ey);
-
-	SetDiffuseColor(m_lightColor);
-	RenderLine2d(sx, ey, ex, ey);
-	RenderLine2d(ex, sy, ex, ey);
-}
-
-void CPythonGraphic::RenderUpButton(float sx, float sy, float ex, float ey)
-{
-	RenderBox2d(sx, sy, ex, ey);
-
-	SetDiffuseColor(m_lightColor);
-	RenderLine2d(sx, sy, ex, sy);
-	RenderLine2d(sx, sy, sx, ey);
-
-	SetDiffuseColor(m_darkColor);
-	RenderLine2d(sx, ey, ex, ey);
-	RenderLine2d(ex, sy, ex, ey);
-}
-
-DWORD CPythonGraphic::GetAvailableMemory()
-{
-	return ms_lpd3dDevice->GetAvailableTextureMem();
-}
-
 CPythonGraphic::CPythonGraphic()
 {
 	m_lightColor = GetColor(1.0f, 1.0f, 1.0f);

@@ -28,7 +28,6 @@ public:
 	void Create(HWND hWnd);
 
 	static void SetSecretMode(bool bSecret);
-	static bool IsSecretMode();
 
 protected:
 	virtual void OnTab();

@@ -11,11 +11,6 @@ void CPythonExchange::SetTargetName(const char *name)
 	strncpy(m_victim.name, name, CHARACTER_NAME_MAX_LEN);
 }
 
-char * CPythonExchange::GetNameFromSelf()
-{
-	return m_self.name;
-}
-
 char * CPythonExchange::GetNameFromTarget()
 {
 	return m_victim.name;
@@ -195,16 +190,6 @@ bool CPythonExchange::GetAcceptFromTarget()
 bool CPythonExchange::GetAcceptFromSelf()
 {
 	return m_self.accept ? true : false;
-}
-
-bool CPythonExchange::GetElkMode()
-{
-	return m_elk_mode;
-}
-
-void CPythonExchange::SetElkMode(bool value)
-{
-	m_elk_mode = value;
 }
 
 void CPythonExchange::Start()

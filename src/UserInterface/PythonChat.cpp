@@ -320,15 +320,6 @@ void CPythonChat::SetHeight(DWORD dwID, int iHeight)
 	pChatSet->m_iHeight = iHeight;
 }
 
-void CPythonChat::SetStep(DWORD dwID, int iStep)
-{
-	TChatSet * pChatSet = GetChatSetPtr(dwID);
-	if (!pChatSet)
-		return;
-
-	pChatSet->m_iStep = iStep;
-}
-
 void CPythonChat::ToggleChatMode(DWORD dwID, int iMode)
 {
 	TChatSet * pChatSet = GetChatSetPtr(dwID);
@@ -584,31 +575,6 @@ DWORD CPythonChat::GetChatColor(int iType)
 	}
 
 	return D3DXCOLOR(0.0f, 0.0f, 1.0f, 1.0f);
-}
-
-void CPythonChat::IgnoreCharacter(const char * c_szName)
-{
-	TIgnoreCharacterSet::iterator itor = m_IgnoreCharacterSet.find(c_szName);
-	// NOTE : 이미 차단 중이라면..
-	if (m_IgnoreCharacterSet.end() != itor)
-	{
-		m_IgnoreCharacterSet.erase(itor);
-	}
-	// NOTE : 차단이 되지 않은 캐릭터라면..
-	else
-	{
-		m_IgnoreCharacterSet.insert(c_szName);
-	}
-}
-
-BOOL CPythonChat::IsIgnoreCharacter(const char * c_szName)
-{
-	TIgnoreCharacterSet::iterator itor = m_IgnoreCharacterSet.find(c_szName);
-
-	if (m_IgnoreCharacterSet.end() == itor)
-		return FALSE;
-
-	return TRUE;
 }
 
 CWhisper * CPythonChat::CreateWhisper(const char * c_szName)

@@ -93,7 +93,6 @@ class CPythonGuild : public CSingleton<CPythonGuild>
 		BOOL GetMemberDataPtr(DWORD dwIndex, TGuildMemberData ** ppData);
 		BOOL GetMemberDataPtrByPID(DWORD dwPID, TGuildMemberData ** ppData);
 		BOOL GetMemberDataPtrByName(const char * c_szName, TGuildMemberData ** ppData);
-		DWORD GetGuildMemberLevelSummary();
 		DWORD GetGuildMemberLevelAverage();
 		DWORD GetGuildExperienceSummary();
 		TGuildSkillData & GetGuildSkillDataRef();

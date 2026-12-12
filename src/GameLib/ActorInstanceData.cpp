@@ -321,8 +321,3 @@ void CActorInstance::SetSpecularInfo(BOOL bEnable, int iPart, float fAlpha)
 
 	CGraphicThingInstance::SetSpecularInfo(iPart, filename.c_str(), bEnable, fAlpha);
 }
-
-void CActorInstance::SetSpecularInfoForce(BOOL bEnable, int iPart, float fAlpha)
-{
-	CGraphicThingInstance::SetSpecularInfo(iPart, NULL, bEnable, fAlpha);
-}

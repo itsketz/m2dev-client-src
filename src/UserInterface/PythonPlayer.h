@@ -201,7 +201,6 @@ class CPythonPlayer : public CSingleton<CPythonPlayer>, public IAbstractPlayer
 
 		bool	NEW_SetMouseState(int eMBType, int eMBState);
 		bool	NEW_SetMouseFunc(int eMBType, int eMBFunc);
-		int		NEW_GetMouseFunc(int eMBT);
 		void	NEW_SetMouseMiddleButtonState(int eMBState);
 
 		void	NEW_SetAutoCameraRotationSpeed(float fRotSpd);
@@ -303,7 +302,6 @@ class CPythonPlayer : public CSingleton<CPythonPlayer>, public IAbstractPlayer
 
 		void	GetGlobalQuickSlotData(DWORD dwGlobalSlotIndex, DWORD* pdwWndType, DWORD* pdwWndItemPos);
 		void	GetLocalQuickSlotData(DWORD dwSlotPos, DWORD* pdwWndType, DWORD* pdwWndItemPos);
-		void	RemoveQuickSlotByValue(int iType, int iPosition);
 
 		char	IsItem(TItemPos SlotIndex);
 

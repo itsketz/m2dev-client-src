@@ -62,7 +62,6 @@ public:
 
 	void RestoreVolume();
 
-	void SetMasterVolume(float volume);
 
 	void SetListenerPosition(float x, float y, float z);
 

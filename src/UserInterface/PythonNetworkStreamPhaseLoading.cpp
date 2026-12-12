@@ -157,10 +157,6 @@ const char* CPythonNetworkStream::GetFieldMusicFileName()
 	return gs_fieldMusic_fileName.c_str();	
 }
 
-float CPythonNetworkStream::GetFieldMusicVolume()
-{
-	return gs_fieldMusic_volume;
-}
 // END_OF_SUPPORT_BGM
 
 

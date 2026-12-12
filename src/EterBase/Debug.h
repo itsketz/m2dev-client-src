@@ -20,9 +20,7 @@ extern void Tracef(const char* c_szFormat, ...);
 extern void TraceError(const char* c_szFormat, ...);
 extern void TraceErrorWithoutEnter(const char* c_szFormat, ...);
 // MR-11: Separate packet dump log from the main log file
-extern void TempTrace(const char* c_szMsg, bool errType = false);
 extern void TempTracef(const char* c_szFormat, bool errType = false, ...);
-extern void TempTracen(const char* c_szMsg, bool errType = false);
 extern void TempTracenf(const char* c_szFormat, bool errType = false, ...);
 
 extern void PacketDump(const char* c_szMsg);

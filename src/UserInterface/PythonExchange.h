@@ -41,7 +41,6 @@ class CPythonExchange : public CSingleton<CPythonExchange>
 		void			SetSelfName(const char *name);
 		void			SetTargetName(const char *name);
 
-		char			*GetNameFromSelf();
 		char			*GetNameFromTarget();
 
 		void			SetElkToTarget(DWORD elk);
@@ -80,8 +79,6 @@ class CPythonExchange : public CSingleton<CPythonExchange>
 		bool			GetAcceptFromTarget();
 		bool			GetAcceptFromSelf();
 
-		bool			GetElkMode();
-		void			SetElkMode(bool value);
 
 	protected:
 		bool				m_isTrading;

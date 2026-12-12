@@ -266,11 +266,6 @@ DWORD CItemData::GetWearFlags() const
 	return m_ItemTable.dwWearFlags;
 }
 
-DWORD CItemData::GetIBuyItemPrice() const
-{
-	return m_ItemTable.dwIBuyItemPrice;
-}
-
 DWORD CItemData::GetISellItemPrice() const
 {
 	return m_ItemTable.dwISellItemPrice;
@@ -322,17 +317,6 @@ long CItemData::SetSocket(BYTE byIndex,DWORD value)
 	}
 
 	return m_ItemTable.alSockets[byIndex] = value;
-}
-
-long CItemData::GetSocket(BYTE byIndex) const
-{
-	if (byIndex >= ITEM_SOCKET_MAX_NUM)
-	{
-		assert(byIndex < ITEM_SOCKET_MAX_NUM);
-		return -1;
-	}
-
-	return m_ItemTable.alSockets[byIndex];
 }
 
 //서버와 동일 서버 함수 변경시 같이 변경!!(이후에 합친다)

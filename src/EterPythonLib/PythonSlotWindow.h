@@ -87,7 +87,6 @@ namespace UI
 			void Destroy();
 
 			// Manage Slot
-			void SetSlotType(DWORD dwType);
 			DWORD GetSlotType() const;
 			void SetSlotStyle(DWORD dwStyle);
 
@@ -103,7 +102,6 @@ namespace UI
 
 			void ShowSlotBaseImage(DWORD dwIndex);
 			void HideSlotBaseImage(DWORD dwIndex);
-			BOOL IsDisableCoverButton(DWORD dwIndex);
 			BOOL HasSlot(DWORD dwIndex);
 
 			void ClearAllSlot();
@@ -132,11 +130,8 @@ namespace UI
 			// BOOL IsEnableSlot(DWORD dwIndex);
 
 			// Select
-			void ClearSelected();
 			void SelectSlot(DWORD dwSelectingIndex);
 			BOOL isSelectedSlot(DWORD dwIndex);
-			DWORD GetSelectedSlotCount();
-			DWORD GetSelectedSlotNumber(DWORD dwIndex);
 
 			// Slot Button
 			void ShowSlotButton(DWORD dwSlotNumber);

@@ -47,11 +47,6 @@ DWORD CPythonSafeBox::GetMoney()
 	return m_dwMoney;
 }
 
-int CPythonSafeBox::GetCurrentSafeBoxSize()
-{
-	return m_ItemInstanceVector.size();
-}
-
 BOOL CPythonSafeBox::GetSlotItemID(DWORD dwSlotIndex, DWORD* pdwItemID)
 {
 	if (dwSlotIndex >= m_ItemInstanceVector.size())

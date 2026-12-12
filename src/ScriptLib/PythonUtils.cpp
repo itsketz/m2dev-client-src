@@ -4,7 +4,6 @@
 #define PyLong_AsLong PyLong_AsLongLong
 #define PyLong_AsUnsignedLong PyLong_AsUnsignedLongLong
 
-IPythonExceptionSender * g_pkExceptionSender = NULL;
 
 bool __PyCallClassMemberFunc_ByCString(PyObject* poClass, const char* c_szFunc, PyObject* poArgs, PyObject** poRet);
 bool __PyCallClassMemberFunc_ByPyString(PyObject* poClass, PyObject* poFuncName, PyObject* poArgs, PyObject** poRet);
@@ -347,13 +346,7 @@ bool __PyCallClassMemberFunc_ByCString(PyObject* poClass, const char* c_szFunc, 
 
 	if (!poRet)
 	{
-		if (g_pkExceptionSender)
-			g_pkExceptionSender->Clear();
-
 		PyErr_Print();
-
-		if (g_pkExceptionSender)
-			g_pkExceptionSender->Send();
 
 		Py_DECREF(poFunc);
 		Py_XDECREF(poArgs);
@@ -395,13 +388,7 @@ bool __PyCallClassMemberFunc_ByPyString(PyObject* poClass, PyObject* poFuncName,
 
 	if (!poRet)
 	{
-		if (g_pkExceptionSender)
-			g_pkExceptionSender->Clear();
-
 		PyErr_Print();
-
-		if (g_pkExceptionSender)
-			g_pkExceptionSender->Send();
 
 		Py_DECREF(poFunc);
 		Py_XDECREF(poArgs);

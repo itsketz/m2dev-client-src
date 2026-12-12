@@ -16,10 +16,23 @@ on:
           - RelWithDebInfo
           - Release
           - Debug
+      target:
+        description: "Was gebaut wird"
+        required: false
+        default: client
+        type: choice
+        options:
+          - client
+          - python-static
+      python_version:
+        description: "CPython-Tag fuer target=python-static (z. B. v3.14.11)"
+        required: false
+        default: v3.14.11
 
 jobs:
   win:
     name: "Windows Build"
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'client' || inputs.target == '' }}
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -45,3 +58,93 @@ jobs:
         with:
           name: output_win
           path: _output
+
+  # Builds extern/library/Python/python3XX_static.lib + extern/include/python
+  # from an official CPython tag, the same way the bundled library was built:
+  #   - PCbuild/pythoncore.vcxproj as StaticLibrary
+  #   - Py_NO_ENABLE_SHARED instead of Py_ENABLE_SHARED (no DllMain/PyWin_DLLhModule)
+  #   - static CRT (/MT), Release, LTCG (PCbuild default)
+  #   - zlib-ng merged into the library (zlib module is built in)
+  # Start manually with target=python-static; result = artifact "python-static".
+  python:
+    name: "CPython static library"
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'python-static' }}
+    runs-on: windows-latest
+    steps:
+      - name: Checkout CPython
+        uses: actions/checkout@v4
+        with:
+          repository: python/cpython
+          ref: ${{ inputs.python_version }}
+          path: cpython
+
+      - name: Fetch externals (zlib-ng)
+        shell: cmd
+        run: call cpython\PCbuild\get_externals.bat --no-tkinter --no-openssl --no-libffi
+
+      - name: Patch PCbuild for a static /MT library
+        shell: pwsh
+        run: |
+          $core = 'cpython/PCbuild/pythoncore.vcxproj'
+          $t = Get-Content $core -Raw
+          if (-not $t.Contains('<ConfigurationType>DynamicLibrary</ConfigurationType>')) { throw 'pythoncore: ConfigurationType not found' }
+          if (-not $t.Contains('_USRDLL;Py_BUILD_CORE;Py_BUILD_CORE_BUILTIN;Py_ENABLE_SHARED;')) { throw 'pythoncore: defines not found' }
+          $t = $t.Replace('<ConfigurationType>DynamicLibrary</ConfigurationType>', '<ConfigurationType>StaticLibrary</ConfigurationType>')
+          $t = $t.Replace('_USRDLL;Py_BUILD_CORE;Py_BUILD_CORE_BUILTIN;Py_ENABLE_SHARED;', 'Py_BUILD_CORE;Py_BUILD_CORE_BUILTIN;Py_NO_ENABLE_SHARED;')
+          Set-Content $core $t -NoNewline
+
+          $props = 'cpython/PCbuild/pyproject.props'
+          $p = Get-Content $props -Raw
+          if (-not $p.Contains('<RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>')) { throw 'pyproject: RuntimeLibrary not found' }
+          $p = $p.Replace('<RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>', '<RuntimeLibrary>MultiThreaded</RuntimeLibrary>')
+          Set-Content $props $p -NoNewline
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build _freeze_module (generates frozen bootstrap modules)
+        shell: cmd
+        run: msbuild cpython\PCbuild\_freeze_module.vcxproj /m /p:Configuration=Release /p:Platform=x64 /nologo /v:m
+
+      - name: Build pythoncore (static)
+        shell: cmd
+        run: msbuild cpython\PCbuild\pythoncore.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:IncludeExternals=true /nologo /v:m
+
+      - name: Assemble library and headers
+        shell: pwsh
+        run: |
+          $ver = '${{ inputs.python_version }}'.TrimStart('v')
+          $parts = $ver.Split('.')
+          $libName = "python$($parts[0])$($parts[1])"
+          $bin = 'cpython/PCbuild/amd64'
+          Get-ChildItem $bin -Filter *.lib | Format-Table Name, Length
+
+          # lib.exe from the active VS toolset
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $msvcVer = (Get-Content "$vs\VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt").Trim()
+          $lib = "$vs\VC\Tools\MSVC\$msvcVer\bin\Hostx64\x64\lib.exe"
+
+          New-Item -ItemType Directory -Force out/library, out/include/python | Out-Null
+          $core = "$bin/$libName.lib"
+          $members = & $lib /NOLOGO /LIST $core
+          if (($members | Select-String -SimpleMatch 'zlib-ng').Count -gt 0) {
+            Copy-Item $core "out/library/${libName}_static.lib"
+          } else {
+            & $lib /NOLOGO /LTCG "/OUT:out/library/${libName}_static.lib" $core "$bin/zlib-ng.lib"
+            if ($LASTEXITCODE -ne 0) { throw 'lib.exe merge failed' }
+          }
+
+          Copy-Item cpython/Include/* out/include/python -Recurse
+          Copy-Item cpython/PC/pyconfig.h out/include/python/pyconfig.h
+
+          $check = & $lib /NOLOGO /LIST "out/library/${libName}_static.lib"
+          "pythoncore objects: " + ($check | Select-String -SimpleMatch '\pythoncore\').Count
+          "zlib-ng objects:    " + ($check | Select-String -SimpleMatch '\zlib-ng\').Count
+          (Get-Item "out/library/${libName}_static.lib").Length
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-static
+          path: out

@@ -51,6 +51,9 @@ jobs:
           mkdir build
           cd build
           cmake ..
+          echo "--- Sprachstandards in den erzeugten Projekten (C / C++) ---"
+          cmake --version
+          Get-ChildItem -Recurse -Filter *.vcxproj | Select-String -Pattern '<LanguageStandard(_C)?>[^<]*<' | ForEach-Object { $_.Matches.Value } | Group-Object | ForEach-Object { '{0,5}x {1}' -f $_.Count, $_.Name }
           cmake --build . --config ${{ inputs.config || 'RelWithDebInfo' }}
 
       - name: Collect outputs

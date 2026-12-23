@@ -168,10 +168,24 @@ bool CGuildMarkDownloader::__LoginState_Process()
 	if (!needPacketSize)
 		return false;
 
-	if (!Peek(needPacketSize))
-		return true;
+	// [2b-10] MARK_IDXLIST/MARK_BLOCK: `length` umfasst nur den Kopf, die Gesamtgroesse steht in
+	// `bufSize` (srv-src:src/game/input_login.cpp). Keine Lesegrenze, Verhalten wie bisher.
+	if (header == GC::MARK_IDXLIST || header == GC::MARK_BLOCK)
+	{
+		if (!Peek(needPacketSize))
+			return true;
 
-	__DispatchPacket(header);
+		__DispatchPacket(header);
+		return true;
+	}
+
+	// [2b-10] Ganzes Paket (`length`) abwarten, length >= needPacketSize pruefen, Handler mit
+	// Lesegrenze ausfuehren und ungelesenen Rest verwerfen. Rueckgabe des Handlers wird wie
+	// bisher nicht ausgewertet.
+	bool bHandlerResult = true;
+	if (!__RunFramedPacket("CGuildMarkDownloader", needPacketSize, [this, header]() { return __DispatchPacket(header); }, bHandlerResult))
+		return false;
+
 	return true;
 }
 

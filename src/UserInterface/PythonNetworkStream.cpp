@@ -370,10 +370,28 @@ bool CPythonNetworkStream::DispatchPacket(const PacketHandlerMap& handlers)
 	// Log this packet
 	LogRecvPacket(header, packetFrame.length);
 
-	// Call handler
-	bool ret = (this->*(it->second.handler))();
+	// [2b-10] Handler nur mit Lesegrenze `length` aufrufen: length < minSize -> Paket verwerfen;
+	// nach dem Handler ungelesenen Rest verwerfen; Lesen ueber das Paketende schlaegt fehl.
+	const PacketHandlerEntry kEntry = it->second;
+	const PacketGuard::SRunResult kResult = PacketGuard::RunHandler(*this, packetFrame.length, kEntry.minSize,
+		[this, &kEntry]() { return (this->*(kEntry.handler))(); });
 
-	if (!ret || it->second.exitPhase)
+	if (kResult.eRun == PacketGuard::ERun::TOO_SHORT)
+	{
+		__ReportBadPacket("DispatchPacket: header 0x%04X length %u < Mindestgroesse %u, Paket verworfen (Phase %s)",
+			header, packetFrame.length, kEntry.minSize, m_strPhase.c_str());
+		return true;
+	}
+
+	if (kResult.bOverread)
+		__ReportBadPacket("DispatchPacket: header 0x%04X length %u: Handler wollte %u Byte ueber das Paketende hinaus lesen (abgewiesen)",
+			header, packetFrame.length, (UINT) kResult.uOverreadRequest);
+
+	if (kResult.uUnread > 0)
+		__ReportBadPacket("DispatchPacket: header 0x%04X length %u: %u Byte nicht gelesen, verworfen (Handler-Rueckgabe %d)",
+			header, packetFrame.length, (UINT) kResult.uUnread, kResult.bHandlerResult ? 1 : 0);
+
+	if (!kResult.bHandlerResult || kEntry.exitPhase)
 		return false;
 
 	return true;

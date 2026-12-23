@@ -92,7 +92,7 @@ bool CAccountConnector::__AuthState_Process()
 	if (!__AnalyzePacket(GC::AUTH_SUCCESS, sizeof(TPacketGCAuthSuccess), &CAccountConnector::__AuthState_RecvAuthSuccess))
 		return true;
 
-	if (!__AnalyzePacket(GC::LOGIN_FAILURE, sizeof(TPacketGCAuthSuccess), &CAccountConnector::__AuthState_RecvAuthFailure))
+	if (!__AnalyzePacket(GC::LOGIN_FAILURE, sizeof(TPacketGCLoginFailure), &CAccountConnector::__AuthState_RecvAuthFailure))
 		return true;
 
 	if (!__AnalyzePacket(GC::KEY_CHALLENGE, sizeof(TPacketGCKeyChallenge), &CAccountConnector::__AuthState_RecvKeyChallengeBase))
@@ -201,10 +201,22 @@ bool CAccountConnector::__AnalyzePacket(UINT uHeader, UINT uPacketSize, bool (CA
 	if (wHeader != uHeader)
 		return true;
 
-	if (!Peek(uPacketSize))
-		return true;
+	// header 0: Fuellbyte ohne Paketrahmen (__AuthState_RecvEmpty)
+	if (uHeader == 0)
+	{
+		if (!Peek(uPacketSize))
+			return true;
 
-	return (this->*pfnDispatchPacket)();
+		return (this->*pfnDispatchPacket)();
+	}
+
+	// [2b-10] Ganzes Paket (`length`) abwarten, length >= uPacketSize pruefen, Handler mit
+	// Lesegrenze ausfuehren und ungelesenen Rest verwerfen.
+	bool bHandlerResult = true;
+	if (!__RunFramedPacket("CAccountConnector", uPacketSize, [this, pfnDispatchPacket]() { return (this->*pfnDispatchPacket)(); }, bHandlerResult))
+		return false;
+
+	return bHandlerResult;
 }
 
 void CAccountConnector::__OfflineState_Set()

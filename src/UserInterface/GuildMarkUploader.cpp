@@ -356,8 +356,11 @@ bool CGuildMarkUploader::__AnalyzePacket(UINT uHeader, UINT uPacketSize, bool (C
 	if (wHeader != uHeader)
 		return true;
 
-	if (!Peek(uPacketSize))
-		return true;
+	// [2b-10] Ganzes Paket (`length`) abwarten, length >= uPacketSize pruefen, Handler mit
+	// Lesegrenze ausfuehren und ungelesenen Rest verwerfen.
+	bool bHandlerResult = true;
+	if (!__RunFramedPacket("CGuildMarkUploader", uPacketSize, [this, pfnDispatchPacket]() { return (this->*pfnDispatchPacket)(); }, bHandlerResult))
+		return false;
 
-	return (this->*pfnDispatchPacket)();
+	return bHandlerResult;
 }

@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "NetStream.h"
+#include "EterBase/Timer.h"
 #include <iomanip>
 #include <sstream>
 
@@ -19,6 +20,12 @@ bool CNetworkStream::IsSecurityMode()
 
 void CNetworkStream::DecryptPendingRecvData()
 {
+	// [2b-10] Ungelesener Rest des laufenden (noch unverschluesselten) Pakets gehoert nicht zum
+	// verschluesselten Strom: vorher verwerfen, sonst laeuft der Schluesselstrom aus dem Takt.
+	const size_t uPacketRest = m_kPacketLimit.Remaining();
+	if (uPacketRest > 0 && m_recvBuf.Discard(uPacketRest))
+		m_kPacketLimit.DiscardRest();
+
 	size_t remaining = m_recvBuf.ReadableBytes();
 	if (remaining > 0 && m_secureCipher.IsActivated())
 		m_secureCipher.DecryptInPlace(m_recvBuf.DataAt(m_recvBuf.ReadPos()), remaining);
@@ -182,6 +189,7 @@ void CNetworkStream::Clear()
 
 	m_recvBuf.Clear();
 	m_sendBuf.Clear();
+	m_kPacketLimit.Reset();	// [2b-10]
 }
 
 bool CNetworkStream::Connect(const CNetworkAddress& c_rkNetAddr, int limitSec)
@@ -253,6 +261,7 @@ bool CNetworkStream::Connect(const char* c_szAddr, int port, int /*limitSec*/)
 void CNetworkStream::ClearRecvBuffer()
 {
 	m_recvBuf.Clear();
+	m_kPacketLimit.Reset();	// [2b-10]
 }
 
 int CNetworkStream::GetRecvBufferSize()
@@ -262,12 +271,38 @@ int CNetworkStream::GetRecvBufferSize()
 
 bool CNetworkStream::Peek(int size)
 {
+	if (!m_kPacketLimit.Allow(size))	// [2b-10] nicht ueber das Ende des aktuellen Pakets
+		return false;
+
 	return m_recvBuf.HasBytes(static_cast<size_t>(size));
 }
 
 bool CNetworkStream::Peek(int size, char* pDestBuf)
 {
+	if (!m_kPacketLimit.Allow(size))	// [2b-10]
+		return false;
+
 	return m_recvBuf.Peek(pDestBuf, static_cast<size_t>(size));
+}
+
+// [2b-10] Lesegrenze je Paket
+void CNetworkStream::BeginPacketLimit(size_t packetSize)
+{
+	m_kPacketLimit.Begin(packetSize);
+}
+
+void CNetworkStream::EndPacketLimit(bool& rLimitLost, size_t& rUnread, bool& rOverread, size_t& rOverreadRequest)
+{
+	rLimitLost = !m_kPacketLimit.IsActive();
+	rOverread = m_kPacketLimit.IsOverread();
+	rOverreadRequest = m_kPacketLimit.OverreadRequest();
+
+	const size_t uRest = m_kPacketLimit.Remaining();
+	rUnread = uRest + m_kPacketLimit.Discarded();
+	m_kPacketLimit.Reset();
+
+	if (uRest > 0)
+		m_recvBuf.Discard(uRest);
 }
 
 #ifdef _PACKETDUMP
@@ -485,6 +520,7 @@ bool CNetworkStream::Recv(int size)
 		return false;
 
 	m_recvBuf.Discard(static_cast<size_t>(size));
+	m_kPacketLimit.Consume(size);	// [2b-10]
 	return true;
 }
 
@@ -524,6 +560,7 @@ bool CNetworkStream::Recv(int size, char * pDestBuf)
 #endif
 
 	m_recvBuf.Discard(static_cast<size_t>(size));
+	m_kPacketLimit.Consume(size);	// [2b-10]
 	return true;
 }
 
@@ -695,6 +732,59 @@ bool CNetworkStream::RecvKeyComplete()
 	DecryptPendingRecvData();
 
 	return true;
+}
+
+// [2b-10] Meldung fuer Verbindungen ohne DispatchPacket. Begrenzt auf 20 Meldungen je Minute,
+// damit ein fehlerhafter Server syserr.txt nicht flutet.
+void CNetworkStream::__ReportFramedPacket(const char* c_szStream, uint16_t wHeader, uint16_t wLength, size_t minSize, const PacketGuard::SRunResult* pkResult)
+{
+	if (pkResult && pkResult->eRun == PacketGuard::ERun::HANDLED && !pkResult->bOverread && pkResult->uUnread == 0)
+		return;
+
+	constexpr DWORD REPORT_WINDOW_MS = 60000;
+	constexpr DWORD REPORT_MAX_PER_WINDOW = 20;
+
+	static DWORD s_dwWindowStart = 0;
+	static DWORD s_dwReported = 0;
+	static DWORD s_dwSuppressed = 0;
+
+	const DWORD dwNow = ELTimer_GetMSec();
+	if (s_dwReported == 0 || dwNow - s_dwWindowStart >= REPORT_WINDOW_MS)
+	{
+		if (s_dwSuppressed > 0)
+			TraceError("Paketpruefung: %u weitere Meldungen unterdrueckt", s_dwSuppressed);
+
+		s_dwWindowStart = dwNow;
+		s_dwReported = 0;
+		s_dwSuppressed = 0;
+	}
+
+	if (s_dwReported >= REPORT_MAX_PER_WINDOW)
+	{
+		++s_dwSuppressed;
+		return;
+	}
+	++s_dwReported;
+
+	if (!pkResult)
+	{
+		TraceError("%s: header 0x%04X length %u < 4, Rahmen ungueltig, Verbindung getrennt", c_szStream, wHeader, wLength);
+		return;
+	}
+
+	if (pkResult->eRun == PacketGuard::ERun::TOO_SHORT)
+	{
+		TraceError("%s: header 0x%04X length %u < Mindestgroesse %u, Paket verworfen", c_szStream, wHeader, wLength, (UINT) minSize);
+		return;
+	}
+
+	if (pkResult->bOverread)
+		TraceError("%s: header 0x%04X length %u: Handler wollte %u Byte ueber das Paketende hinaus lesen (abgewiesen)",
+			c_szStream, wHeader, wLength, (UINT) pkResult->uOverreadRequest);
+
+	if (pkResult->uUnread > 0)
+		TraceError("%s: header 0x%04X length %u: %u Byte nicht gelesen, verworfen (Handler-Rueckgabe %d)",
+			c_szStream, wHeader, wLength, (UINT) pkResult->uUnread, pkResult->bHandlerResult ? 1 : 0);
 }
 
 bool CNetworkStream::RecvPingPacket()

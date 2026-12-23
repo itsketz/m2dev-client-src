@@ -4,6 +4,7 @@
 #include "NetAddress.h"
 #include "RingBuffer.h"
 #include "ControlPackets.h"
+#include "PacketReadLimit.h"
 
 
 class CNetworkStream
@@ -43,6 +44,11 @@ class CNetworkStream
 
 		bool IsOnline();
 
+		// [2b-10] Lesegrenze je Paket (s. PacketReadLimit.h): solange aktiv, schlagen Peek/Recv
+		// ueber das Ende des aktuellen Pakets fehl. EndPacketLimit verwirft den ungelesenen Rest.
+		void BeginPacketLimit(size_t packetSize);
+		void EndPacketLimit(bool& rLimitLost, size_t& rUnread, bool& rOverread, size_t& rOverreadRequest);
+
 	protected:
 		virtual void OnConnectSuccess();
 		virtual void OnConnectFailure();
@@ -70,6 +76,39 @@ class CNetworkStream
 		bool RecvPingPacket();
 		bool SendPongPacket();
 
+		// [2b-10] Paket am Lesezeiger mit Lesegrenze ausfuehren (Verbindungen ohne DispatchPacket).
+		// Rueckgabe false = Rahmen kaputt (length < 4), Verbindung getrennt. Sonst true;
+		// rHandlerResult = Rueckgabe des Handlers (true, wenn das Paket noch unvollstaendig ist
+		// oder wegen length < minSize verworfen wurde).
+		template <class THandler>
+		bool __RunFramedPacket(const char* c_szStream, size_t minSize, THandler&& fnHandler, bool& rHandlerResult)
+		{
+			rHandlerResult = true;
+
+			PacketGuard::SRunResult kResult;
+			uint16_t wHeader = 0;
+			uint16_t wLength = 0;
+			switch (PacketGuard::RunFramed(*this, minSize, fnHandler, kResult, wHeader, wLength))
+			{
+				case PacketGuard::EFramed::NEED_DATA:
+					return true;
+
+				case PacketGuard::EFramed::BAD_FRAME:
+					__ReportFramedPacket(c_szStream, wHeader, wLength, minSize, nullptr);
+					CNetworkStream::Disconnect();
+					return false;
+
+				case PacketGuard::EFramed::DONE:
+					break;
+			}
+
+			__ReportFramedPacket(c_szStream, wHeader, wLength, minSize, &kResult);
+			rHandlerResult = kResult.bHandlerResult;
+			return true;
+		}
+
+		void __ReportFramedPacket(const char* c_szStream, uint16_t wHeader, uint16_t wLength, size_t minSize, const PacketGuard::SRunResult* pkResult);
+
 	// Packet send tracking (for debug sequence correlation)
 	protected:
 		struct SentPacketLogEntry
@@ -88,6 +127,7 @@ class CNetworkStream
 		time_t	m_connectLimitTime;
 
 		RingBuffer m_recvBuf;
+		CPacketReadLimit m_kPacketLimit;	// [2b-10]
 		RingBuffer m_sendBuf;
 
 		bool	m_isOnline;

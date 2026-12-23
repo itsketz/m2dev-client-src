@@ -650,6 +650,9 @@ class CPythonNetworkStream : public CNetworkStream, public CSingleton<CPythonNet
 		void __FilterInsult(char* szLine, UINT uLineLen);
 		void __LocalizeItemLinks(char* buf, size_t bufSize);
 
+		// [2a-13] Meldet fehlerhafte Paketlaengen (TraceError, hoechstens 20 Meldungen je Minute)
+		void __ReportBadPacket(const char* c_szFormat, ...);
+
 		void __SetGuildID(DWORD id);
 
 	protected:

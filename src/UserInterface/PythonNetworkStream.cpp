@@ -379,6 +379,44 @@ bool CPythonNetworkStream::DispatchPacket(const PacketHandlerMap& handlers)
 	return true;
 }
 
+// [2a-13] Meldung fuer fehlerhafte Paketlaengen. Begrenzt auf 20 Meldungen je Minute,
+// damit ein fehlerhafter Server syserr.txt nicht flutet.
+void CPythonNetworkStream::__ReportBadPacket(const char* c_szFormat, ...)
+{
+	constexpr DWORD REPORT_WINDOW_MS = 60000;
+	constexpr DWORD REPORT_MAX_PER_WINDOW = 20;
+
+	static DWORD s_dwWindowStart = 0;
+	static DWORD s_dwReported = 0;
+	static DWORD s_dwSuppressed = 0;
+
+	const DWORD dwNow = ELTimer_GetMSec();
+	if (s_dwReported == 0 || dwNow - s_dwWindowStart >= REPORT_WINDOW_MS)
+	{
+		if (s_dwSuppressed > 0)
+			TraceError("Paketlaenge: %u weitere Meldungen unterdrueckt", s_dwSuppressed);
+
+		s_dwWindowStart = dwNow;
+		s_dwReported = 0;
+		s_dwSuppressed = 0;
+	}
+
+	if (s_dwReported >= REPORT_MAX_PER_WINDOW)
+	{
+		++s_dwSuppressed;
+		return;
+	}
+	++s_dwReported;
+
+	char szBuf[512];
+	va_list args;
+	va_start(args, c_szFormat);
+	vsnprintf(szBuf, sizeof(szBuf), c_szFormat, args);
+	va_end(args);
+
+	TraceError("%s (recv_seq #%u)", szBuf, m_dwRecvPacketSeq);
+}
+
 bool CPythonNetworkStream::RecvErrorPacket(int header)
 {
 	TraceError("Phase %s does not handle header 0x%04X (recv_seq #%u)", m_strPhase.c_str(), header, m_dwRecvPacketSeq - 1);

@@ -439,6 +439,23 @@ bool CGuildMarkDownloader::__LoginState_RecvSymbolData()
 
 	//////////////////////////////////////////////////////////////
 
+	// [2a-13] length < Kopf: vorher Unterlauf von wDataSize (bis 65535) und Lesen in das
+	// naechste Paket. Jetzt Paket verwerfen bzw. bei kaputtem Rahmen trennen.
+	if (packet.length < sizeof(TPacketGCGuildSymbolData))
+	{
+		TraceError("CGuildMarkDownloader::__LoginState_RecvSymbolData: length %u < %u",
+			packet.length, (UINT) sizeof(TPacketGCGuildSymbolData));
+
+		if (packet.length < sizeof(TPacketGCBlankDynamic))
+		{
+			Disconnect();
+			return false;
+		}
+
+		Recv(packet.length);
+		return true;
+	}
+
 	TPacketGCGuildSymbolData kPacketSymbolData;
 	if (!Recv(sizeof(kPacketSymbolData), &kPacketSymbolData))
 		return false;

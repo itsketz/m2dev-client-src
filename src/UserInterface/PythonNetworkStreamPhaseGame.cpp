@@ -1,6 +1,7 @@
 #include "StdAfx.h"
 #include "PythonNetworkStream.h"
 #include "Packet.h"
+#include "PacketLengthGuard.h"
 #include "GuildMarkDownloader.h"
 #include "MarkManager.h"
 
@@ -928,15 +929,27 @@ bool CPythonNetworkStream::RecvChatPacket()
 	char buf[1024 + 1];
 	char line[1024 + 1];
 
-	if (!Recv(sizeof(kChat), &kChat))
+	// [2a-13] Laenge pruefen: length < Kopf wird verworfen, Text ueber 1024 Byte gekuerzt.
+	// Server sendet hoechstens CHAT_MAX_LEN (512) + 1 Byte.
+	size_t uChatSize = 0;
+	uint16_t wLength = 0;
+	switch (PacketGuard::RecvHead(*this, &kChat, sizeof(kChat), uChatSize, wLength))
+	{
+		case PacketGuard::EHead::NEED_DATA:
+			return false;
+		case PacketGuard::EHead::SKIPPED:
+			__ReportBadPacket("RecvChatPacket: length %u < %u, Paket verworfen", wLength, (UINT) sizeof(kChat));
+			return true;
+		case PacketGuard::EHead::OK:
+			break;
+	}
+
+	size_t uDropped = 0;
+	if (!PacketGuard::RecvString(*this, uChatSize, buf, sizeof(buf), uDropped))
 		return false;
 
-	UINT uChatSize=kChat.length - sizeof(kChat);
-
-	if (!Recv(uChatSize, buf))
-		return false;
-
-	buf[uChatSize]='\0';
+	if (uDropped > 0)
+		__ReportBadPacket("RecvChatPacket: Text %u Byte, auf %u Byte gekuerzt", (UINT) uChatSize, (UINT) (sizeof(buf) - 1));
 
 	// Localize item names in hyperlinks for multi-language support
 	__LocalizeItemLinks(buf, sizeof(buf));
@@ -967,8 +980,9 @@ bool CPythonNetworkStream::RecvChatPacket()
 			{
 				char * p = strchr(buf, ':');
 
+				// [2a-13] ": " ueberspringen, aber nie ueber das Textende hinaus
 				if (p)
-					p += 2;
+					p += (p[1] != '\0') ? 2 : 1;
 				else
 					p = buf;
 
@@ -1051,20 +1065,37 @@ bool CPythonNetworkStream::RecvWhisperPacket()
 	TPacketGCWhisper whisperPacket;
     char buf[512 + 1];
 
-	if (!Recv(sizeof(whisperPacket), &whisperPacket))
+	// [2a-13] Laenge pruefen (vorher nur assert, im Release wirkungslos): length < Kopf wird
+	// verworfen, Text ueber 512 Byte (Server: hoechstens CHAT_MAX_LEN = 512) gekuerzt.
+	size_t uTextSize = 0;
+	uint16_t wLength = 0;
+	switch (PacketGuard::RecvHead(*this, &whisperPacket, sizeof(whisperPacket), uTextSize, wLength))
+	{
+		case PacketGuard::EHead::NEED_DATA:
+			return false;
+		case PacketGuard::EHead::SKIPPED:
+			__ReportBadPacket("RecvWhisperPacket: length %u < %u, Paket verworfen", wLength, (UINT) sizeof(whisperPacket));
+			return true;
+		case PacketGuard::EHead::OK:
+			break;
+	}
+
+	size_t uDropped = 0;
+	if (!PacketGuard::RecvString(*this, uTextSize, buf, sizeof(buf), uDropped))
 		return false;
 
-	assert(whisperPacket.length - sizeof(whisperPacket) < 512);
+	if (uDropped > 0)
+		__ReportBadPacket("RecvWhisperPacket: Text %u Byte, auf %u Byte gekuerzt", (UINT) uTextSize, (UINT) (sizeof(buf) - 1));
 
-	if (!Recv(whisperPacket.length - sizeof(whisperPacket), &buf))
-		return false;
+	whisperPacket.szNameFrom[sizeof(whisperPacket.szNameFrom) - 1] = '\0';
 
-	buf[whisperPacket.length - sizeof(whisperPacket)] = '\0';
-
-	static char line[256];
+	// [2a-13] Platz fuer "<Name> : <Text>" (vorher 256 Byte: _snprintf schloss bei langen
+	// Fluesternachrichten nicht mit '\0' ab)
+	static char line[sizeof(whisperPacket.szNameFrom) + 3 + sizeof(buf)];
 	if (CPythonChat::WHISPER_TYPE_CHAT == whisperPacket.bType || CPythonChat::WHISPER_TYPE_GM == whisperPacket.bType)
 	{		
 		_snprintf(line, sizeof(line), "%s : %s", whisperPacket.szNameFrom, buf);
+		line[sizeof(line) - 1] = '\0';
 		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "OnRecvWhisper", Py_BuildValue("(iss)", (int) whisperPacket.bType, whisperPacket.szNameFrom, line));
 	}
 	else if (CPythonChat::WHISPER_TYPE_SYSTEM == whisperPacket.bType || CPythonChat::WHISPER_TYPE_ERROR == whisperPacket.bType)
@@ -1295,15 +1326,26 @@ bool CPythonNetworkStream::RecvMotionPacket()
 bool CPythonNetworkStream::RecvShopPacket()
 {
 	TPacketGCShop packet_shop;
-	if (!Recv(sizeof(packet_shop), &packet_shop))
-		return false;
+
+	// [2a-13] length < Kopf wird verworfen; die Unter-Handler pruefen buf.size() selbst
+	size_t uSize = 0;
+	uint16_t wLength = 0;
+	switch (PacketGuard::RecvHead(*this, &packet_shop, sizeof(packet_shop), uSize, wLength))
+	{
+		case PacketGuard::EHead::NEED_DATA:
+			return false;
+		case PacketGuard::EHead::SKIPPED:
+			__ReportBadPacket("RecvShopPacket: length %u < %u, Paket verworfen", wLength, (UINT) sizeof(packet_shop));
+			return true;
+		case PacketGuard::EHead::OK:
+			break;
+	}
 
 	std::vector<char> buf;
-	int iSize = packet_shop.length - sizeof(packet_shop);
-	if (iSize > 0)
+	if (uSize > 0)
 	{
-		buf.resize(iSize);
-		if (!Recv(iSize, &buf[0]))
+		buf.resize(uSize);
+		if (!Recv((int) uSize, &buf[0]))
 			return false;
 	}
 
@@ -1331,6 +1373,13 @@ bool CPythonNetworkStream::RecvShopPacket()
 
 bool CPythonNetworkStream::RecvShopSub_Start(const std::vector<char>& buf)
 {
+	// [2a-13] Mindestgroesse pruefen (vorher Lesen hinter dem Puffer bei kurzem Paket)
+	if (buf.size() < sizeof(DWORD) + sizeof(TPacketGCShopStart))
+	{
+		__ReportBadPacket("RecvShopSub_Start: %u Byte < %u, ignoriert", (UINT) buf.size(), (UINT) (sizeof(DWORD) + sizeof(TPacketGCShopStart)));
+		return true;
+	}
+
 	CPythonShop::Instance().Clear();
 
 	DWORD dwVID = *(DWORD *)&buf[0];
@@ -1347,6 +1396,14 @@ bool CPythonNetworkStream::RecvShopSub_Start(const std::vector<char>& buf)
 
 bool CPythonNetworkStream::RecvShopSub_StartEx(const std::vector<char>& buf)
 {
+	// [2a-13] Mindestgroesse und Reiteranzahl pruefen: vorher Lesen hinter dem Puffer und
+	// Schreiben hinter m_aShoptabs[SHOP_TAB_COUNT_MAX] bei shop_tab_count > 3
+	if (buf.size() < sizeof(TPacketGCShopStartEx))
+	{
+		__ReportBadPacket("RecvShopSub_StartEx: %u Byte < %u, ignoriert", (UINT) buf.size(), (UINT) sizeof(TPacketGCShopStartEx));
+		return true;
+	}
+
 	CPythonShop::Instance().Clear();
 
 	TPacketGCShopStartEx * pShopStartPacket = (TPacketGCShopStartEx *)&buf[0];
@@ -1355,6 +1412,17 @@ bool CPythonNetworkStream::RecvShopSub_StartEx(const std::vector<char>& buf)
 	DWORD dwVID = pShopStartPacket->owner_vid;
 	BYTE shop_tab_count = pShopStartPacket->shop_tab_count;
 
+	const size_t uTabsInPacket = (buf.size() - read_point) / sizeof(TPacketGCShopStartEx::TSubPacketShopTab);
+	if (shop_tab_count > SHOP_TAB_COUNT_MAX || shop_tab_count > uTabsInPacket)
+	{
+		__ReportBadPacket("RecvShopSub_StartEx: shop_tab_count %u (max %u, im Paket %u), begrenzt",
+			shop_tab_count, (UINT) SHOP_TAB_COUNT_MAX, (UINT) uTabsInPacket);
+		if (shop_tab_count > SHOP_TAB_COUNT_MAX)
+			shop_tab_count = SHOP_TAB_COUNT_MAX;
+		if (shop_tab_count > uTabsInPacket)
+			shop_tab_count = (BYTE) uTabsInPacket;
+	}
+
 	CPythonShop::instance().SetTabCount(shop_tab_count);
 
 	for (unsigned char i = 0; i < shop_tab_count; i++)
@@ -1362,8 +1430,13 @@ bool CPythonNetworkStream::RecvShopSub_StartEx(const std::vector<char>& buf)
 		TPacketGCShopStartEx::TSubPacketShopTab* pPackTab = (TPacketGCShopStartEx::TSubPacketShopTab*)&buf[read_point];
 		read_point += sizeof(TPacketGCShopStartEx::TSubPacketShopTab);
 
+		// Der Server kopiert genau SHOP_TAB_NAME_MAX Byte, ohne sicheren Abschluss
+		char szTabName[SHOP_TAB_NAME_MAX + 1];
+		memcpy(szTabName, pPackTab->name, SHOP_TAB_NAME_MAX);
+		szTabName[SHOP_TAB_NAME_MAX] = '\0';
+
 		CPythonShop::instance().SetTabCoinType(i, pPackTab->coin_type);
-		CPythonShop::instance().SetTabName(i, pPackTab->name);
+		CPythonShop::instance().SetTabName(i, szTabName);
 
 		struct packet_shop_item* item = &pPackTab->items[0];
 
@@ -1386,6 +1459,13 @@ bool CPythonNetworkStream::RecvShopSub_End(const std::vector<char>& buf)
 
 bool CPythonNetworkStream::RecvShopSub_UpdateItem(const std::vector<char>& buf)
 {
+	// [2a-13] Mindestgroesse pruefen
+	if (buf.size() < sizeof(TPacketGCShopUpdateItem))
+	{
+		__ReportBadPacket("RecvShopSub_UpdateItem: %u Byte < %u, ignoriert", (UINT) buf.size(), (UINT) sizeof(TPacketGCShopUpdateItem));
+		return true;
+	}
+
 	TPacketGCShopUpdateItem * pShopUpdateItemPacket = (TPacketGCShopUpdateItem *)&buf[0];
 	CPythonShop::Instance().SetItemData(pShopUpdateItemPacket->pos, pShopUpdateItemPacket->item);
 	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "RefreshShop", Py_BuildValue("()"));
@@ -1394,6 +1474,13 @@ bool CPythonNetworkStream::RecvShopSub_UpdateItem(const std::vector<char>& buf)
 
 bool CPythonNetworkStream::RecvShopSub_UpdatePrice(const std::vector<char>& buf)
 {
+	// [2a-13] Mindestgroesse pruefen
+	if (buf.size() < sizeof(TPacketGCShopUpdatePrice))
+	{
+		__ReportBadPacket("RecvShopSub_UpdatePrice: %u Byte < %u, ignoriert", (UINT) buf.size(), (UINT) sizeof(TPacketGCShopUpdatePrice));
+		return true;
+	}
+
 	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "SetShopSellingPrice", Py_BuildValue("(i)", *(int *)&buf[0]));
 	return true;
 }
@@ -2447,47 +2534,60 @@ bool CPythonNetworkStream::SendSyncPositionElementPacket(DWORD dwVictimVID, DWOR
 
 bool CPythonNetworkStream::RecvMessenger()
 {
-    TPacketGCMessenger p;
-	if (!Recv(sizeof(p), &p))
-		return false;
+	TPacketGCMessenger p;
 
-	int iSize = p.length - sizeof(p);
-	char char_name[24+1];
+	// [2a-13] Jeder Name hat eine Laenge als Byte (0..255). Vorher wurde sie ungeprueft in
+	// char_name[24+1] gelesen. Jetzt: Puffer fasst jede Byte-Laenge, und jeder Lesezugriff
+	// bleibt innerhalb des Pakets (uRemaining). Bei einem Verstoss wird der Rest des Pakets
+	// verworfen. Server-Namen: player.name varchar(24), messenger_list varchar(16).
+	size_t uRemaining = 0;
+	uint16_t wLength = 0;
+	switch (PacketGuard::RecvHead(*this, &p, sizeof(p), uRemaining, wLength))
+	{
+		case PacketGuard::EHead::NEED_DATA:
+			return false;
+		case PacketGuard::EHead::SKIPPED:
+			__ReportBadPacket("RecvMessenger: length %u < %u, Paket verworfen", wLength, (UINT) sizeof(p));
+			return true;
+		case PacketGuard::EHead::OK:
+			break;
+	}
+
+	char char_name[UCHAR_MAX + 1];
+	bool bValid = true;
 
 	switch (p.subheader)
 	{
 		case MessengerSub::GC::LIST:
 		{
 			TPacketGCMessengerListOnline on;
-			while(iSize)
+			while (uRemaining > 0)
 			{
-				if (!Recv(sizeof(TPacketGCMessengerListOffline),&on))
-					return false;
-
-				if (!Recv(on.length, char_name))
-					return false;
-
-				char_name[on.length] = 0;
+				static_assert(sizeof(TPacketGCMessengerListOnline) == sizeof(TPacketGCMessengerListOffline), "messenger list entry");
+				if (!PacketGuard::RecvBounded(*this, uRemaining, &on, sizeof(on)) ||
+					!PacketGuard::RecvCountedString(*this, uRemaining, on.length, char_name, sizeof(char_name)))
+				{
+					bValid = false;
+					break;
+				}
 
 				if (on.connected & MESSENGER_CONNECTED_STATE_ONLINE)
 					CPythonMessenger::Instance().OnFriendLogin(char_name);
 				else
 					CPythonMessenger::Instance().OnFriendLogout(char_name);
-
-				iSize -= sizeof(TPacketGCMessengerListOffline);
-				iSize -= on.length;
 			}
 			break;
 		}
 
 		case MessengerSub::GC::LOGIN:
 		{
-			TPacketGCMessengerLogin p;
-			if (!Recv(sizeof(p),&p))
-				return false;
-			if (!Recv(p.length, char_name))
-				return false;
-			char_name[p.length] = 0;
+			TPacketGCMessengerLogin kLogin;
+			if (!PacketGuard::RecvBounded(*this, uRemaining, &kLogin, sizeof(kLogin)) ||
+				!PacketGuard::RecvCountedString(*this, uRemaining, kLogin.length, char_name, sizeof(char_name)))
+			{
+				bValid = false;
+				break;
+			}
 			CPythonMessenger::Instance().OnFriendLogin(char_name);
 			__RefreshTargetBoardByName(char_name);
 			break;
@@ -2496,11 +2596,12 @@ bool CPythonNetworkStream::RecvMessenger()
 		case MessengerSub::GC::LOGOUT:
 		{
 			TPacketGCMessengerLogout logout;
-			if (!Recv(sizeof(logout),&logout))
-				return false;
-			if (!Recv(logout.length, char_name))
-				return false;
-			char_name[logout.length] = 0;
+			if (!PacketGuard::RecvBounded(*this, uRemaining, &logout, sizeof(logout)) ||
+				!PacketGuard::RecvCountedString(*this, uRemaining, logout.length, char_name, sizeof(char_name)))
+			{
+				bValid = false;
+				break;
+			}
 			CPythonMessenger::Instance().OnFriendLogout(char_name);
 			break;
 		}
@@ -2509,13 +2610,12 @@ bool CPythonNetworkStream::RecvMessenger()
 		{
 			BYTE bLength;
 
-			if (!Recv(sizeof(bLength), &bLength))
-				return false;
-
-			if (!Recv(bLength, char_name))
-				return false;
-
-			char_name[bLength] = 0;
+			if (!PacketGuard::RecvBounded(*this, uRemaining, &bLength, sizeof(bLength)) ||
+				!PacketGuard::RecvCountedString(*this, uRemaining, bLength, char_name, sizeof(char_name)))
+			{
+				bValid = false;
+				break;
+			}
 
 			CPythonMessenger::Instance().RemoveFriend(char_name);
 			__RefreshTargetBoardByName(char_name);
@@ -2527,7 +2627,13 @@ bool CPythonNetworkStream::RecvMessenger()
 			TraceError("RecvMessenger: unknown subheader %d", p.subheader);
 			break;
 	}
-	return true;
+
+	// [2a-13] Rest des Pakets verbrauchen, damit der Empfangsstrom synchron bleibt
+	if (!bValid)
+		__ReportBadPacket("RecvMessenger: subheader %u, Name ueber Paketende (length %u, Rest %u), Rest verworfen",
+			p.subheader, wLength, (UINT) uRemaining);
+
+	return PacketGuard::Skip(*this, uRemaining);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -3151,6 +3257,8 @@ bool CPythonNetworkStream::RecvGuildSub_List(const TPacketGCGuild& pack)
 			if (!Recv(sizeof(szName), &szName))
 				return false;
 
+			szName[CHARACTER_NAME_MAX_LEN] = '\0'; // [2a-13] Abschluss erzwingen
+
 			iPacketSize -= CHARACTER_NAME_MAX_LEN+1;
 		}
 		else
@@ -3205,6 +3313,8 @@ bool CPythonNetworkStream::RecvGuildSub_Grade(const TPacketGCGuild& pack)
 		if (!Recv(sizeof(GradePacket), &GradePacket))
 			return false;
 
+		GradePacket.grade_name[GUILD_GRADE_NAME_MAX_LEN] = '\0'; // [2a-13] Abschluss erzwingen
+
 		auto data = CPythonGuild::SGuildGradeData(GradePacket.auth_flag, GradePacket.grade_name);
 		CPythonGuild::Instance().SetGradeData(byIndex, data);
 		//Tracef(" <Grade> [%d/%d] : %s, %d\n", byIndex, byCount, GradePacket.grade_name, GradePacket.auth_flag);
@@ -3223,6 +3333,8 @@ bool CPythonNetworkStream::RecvGuildSub_GradeName(const TPacketGCGuild& pack)
 	char szGradeName[GUILD_GRADE_NAME_MAX_LEN+1] = "";
 	if (!Recv(sizeof(szGradeName), &szGradeName))
 		return false;
+
+	szGradeName[GUILD_GRADE_NAME_MAX_LEN] = '\0'; // [2a-13] Abschluss erzwingen
 
 	CPythonGuild::Instance().SetGradeName(byGradeNumber, szGradeName);
 	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "RefreshGuildGrade", Py_BuildValue("()"));
@@ -3297,6 +3409,10 @@ bool CPythonNetworkStream::RecvGuildSub_Comments(const TPacketGCGuild& pack)
 		char szComment[GULID_COMMENT_MAX_LEN+1] = "";
 		if (!Recv(sizeof(szComment), &szComment))
 			return false;
+
+		// [2a-13] Abschluss erzwingen
+		szName[CHARACTER_NAME_MAX_LEN] = '\0';
+		szComment[GULID_COMMENT_MAX_LEN] = '\0';
 
 		//Tracef(" [Comment-%d] : %s, %s\n", dwCommentID, szName, szComment);
 		CPythonGuild::Instance().RegisterComment(dwCommentID, szName, szComment);

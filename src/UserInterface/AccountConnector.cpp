@@ -184,6 +184,8 @@ bool CAccountConnector::__AuthState_RecvAuthFailure()
 	if (!Recv(sizeof(TPacketGCLoginFailure), &packet_failure))
 		return false;
 
+	packet_failure.szStatus[sizeof(packet_failure.szStatus) - 1] = '\0'; // [2a-13] Abschluss erzwingen
+
 	if (m_poHandler)
 		PyCallClassMemberFunc(m_poHandler, "OnLoginFailure", Py_BuildValue("(s)", packet_failure.szStatus));
 

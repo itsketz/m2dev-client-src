@@ -7,6 +7,7 @@
 #include "AbstractPlayer.h"
 #include "AbstractApplication.h"
 #include "packet.h"
+#include "GuildSymbolFile.h"
 
 #include "EterLib/StateManager.h"
 #include "GameLib/ItemManager.h"
@@ -815,7 +816,8 @@ bool CInstanceBase::Create(const SCreateData& c_rkCreateData)
 	if (c_iGuildSymbolRace == GetRace())
 	{
 		std::string strFileName = GetGuildSymbolFileName(m_dwGuildID);
-		if (IsFile(strFileName.c_str()))
+		// [2d-c2] cached symbol from the network: check before it is loaded as a texture
+		if (IsFile(strFileName.c_str()) && GuildSymbol_CheckFile(strFileName.c_str(), m_dwGuildID))
 			m_GraphicThingInstance.ChangeMaterial(strFileName.c_str());
 	}
 

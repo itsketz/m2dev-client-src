@@ -3,6 +3,7 @@
 #include "PythonCharacterManager.h"
 #include "PythonTextTail.h"
 #include "Packet.h"
+#include "GuildSymbolFile.h"
 
 // MARK_BUG_FIX
 struct SMarkIndex
@@ -482,6 +483,14 @@ bool CGuildMarkDownloader::__LoginState_RecvSymbolData()
 	{
 		delete[] pbyBuf;
 		return false;
+	}
+
+	// [2d-c2] other players' symbols: only a 64x128 JPEG is stored; anything else is
+	// discarded (the packet itself is consumed, the connection stays).
+	if (!GuildSymbol_CheckData(pbyBuf, wDataSize, dwGuildID, "__LoginState_RecvSymbolData"))
+	{
+		delete[] pbyBuf;
+		return true;
 	}
 
 	MyCreateDirectory(g_strGuildSymbolPathName.c_str());

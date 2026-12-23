@@ -1,6 +1,7 @@
 #include "StdAfx.h"
 #include "GuildMarkUploader.h"
 #include "Packet.h"
+#include "GuildSymbolCheck.h"
 
 #include "stb_image.h"
 #include "stb_image_write.h"
@@ -116,9 +117,28 @@ bool CGuildMarkUploader::__LoadSymbol(const char* c_szFileName, UINT* peError)
 	long fileSize = ftell(file);
 	fseek(file, 0, SEEK_SET);
 
+	// [2d-c2] the server accepts only a 64x128 JPEG of at most 64 KB (GuildSymbolCheck.h);
+	// check the same here, so the leader gets an error instead of a dropped connection.
+	// The packet length is 16 bit, so header + data must also fit into 0xFFFF.
+	if (fileSize <= 0 || fileSize > static_cast<long>(GuildSymbolCheck::MAX_BYTES)
+		|| static_cast<size_t>(fileSize) + sizeof(TPacketCGSymbolUpload) > 0xFFFF)
+	{
+		fclose(file);
+		*peError = ERROR_LOAD;
+		return false;
+	}
+
 	m_symbolBuf.resize(static_cast<size_t>(fileSize));
-	fread(m_symbolBuf.data(), m_symbolBuf.size(), 1, file);
+	const size_t uRead = fread(m_symbolBuf.data(), 1, m_symbolBuf.size(), file);
 	fclose(file);
+
+	if (uRead != m_symbolBuf.size() || GuildSymbolCheck::Check(m_symbolBuf.data(), m_symbolBuf.size()) != GuildSymbolCheck::RESULT_OK)
+	{
+		TraceError("CGuildMarkUploader::__LoadSymbol: %s is not a 64x128 JPEG of at most %u bytes", c_szFileName, (unsigned) GuildSymbolCheck::MAX_BYTES);
+		m_symbolBuf.clear();
+		*peError = ERROR_LOAD;
+		return false;
+	}
 
 	m_dwSymbolCRC32 = GetFileCRC32(c_szFileName);
 	return true;

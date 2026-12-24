@@ -163,9 +163,6 @@ class CPythonNetworkStream : public CNetworkStream, public CSingleton<CPythonNet
 		bool SendQuickSlotDelPacket(BYTE wpos);
 		bool SendQuickSlotMovePacket(BYTE wpos, BYTE change_pos);
 
-		// PointReset 개 임시
-		bool SendPointResetPacket();
-
 		// Shop
 		bool SendShopEndPacket();
 		bool SendShopBuyPacket(BYTE byCount);

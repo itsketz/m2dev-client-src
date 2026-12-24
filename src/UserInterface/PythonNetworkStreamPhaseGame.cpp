@@ -1951,13 +1951,6 @@ bool CPythonNetworkStream::SendExchangeExitPacket()
 	return true;
 }
 
-// PointReset 개임시
-bool CPythonNetworkStream::SendPointResetPacket()
-{
-	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "StartPointReset", Py_BuildValue("()"));
-	return true;
-}
-
 bool CPythonNetworkStream::__IsPlayerAttacking()
 {
 	CPythonCharacterManager& rkChrMgr=CPythonCharacterManager::Instance();

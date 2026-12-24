@@ -12,17 +12,8 @@ class CGuildMarkManager : public singleton<CGuildMarkManager>
 			INVALID_MARK_ID = 0xffffffff,
 		};
 
-		// Symbol
-		struct TGuildSymbol
-		{
-			DWORD crc;
-			std::vector<uint8_t> raw;
-		};
-
 		CGuildMarkManager();
 		virtual ~CGuildMarkManager();
-
-		const TGuildSymbol * GetGuildSymbol(DWORD GID);
 
 		//
 		// Mark
@@ -69,12 +60,6 @@ class CGuildMarkManager : public singleton<CGuildMarkManager>
 
 		std::set<DWORD> m_setFreeMarkID;
 		std::string		m_pathPrefix;
-
-	private:
-		//
-		// Symbol
-		//
-		std::map<DWORD, TGuildSymbol> m_mapSymbol;
 };
 
 #endif

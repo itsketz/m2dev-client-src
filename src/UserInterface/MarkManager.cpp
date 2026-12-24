@@ -2,14 +2,10 @@
 #include <stdio.h>
 #include "MarkManager.h"
 
-#if _MSC_VER < 1200
-#include "crc32.h"
-#else
 #define sys_err TraceError
 #define sys_log(...) ((void)0) // logging disabled (was an empty macro, which turned calls into discarded comma expressions)
 #define thecore_memcpy memcpy
 #define itertype(cont) typeof((cont).begin())
-#endif
 
 CGuildMarkImage * CGuildMarkManager::__NewImage()
 {
@@ -339,17 +335,4 @@ void CGuildMarkManager::ReloadMarkImage(DWORD imgIdx)
 		pResource->Reload();
 		sys_log(0, "ReloadMarkImage: reloaded texture %u from %s", imgIdx, imagePath.c_str());
 	}
-}
-
-///////////////////////////////////////////////////////////////////////////////////////
-// Symbol
-///////////////////////////////////////////////////////////////////////////////////////
-const CGuildMarkManager::TGuildSymbol * CGuildMarkManager::GetGuildSymbol(DWORD guildID)
-{
-	std::map<DWORD, TGuildSymbol>::iterator it = m_mapSymbol.find(guildID);
-
-	if (it == m_mapSymbol.end())
-		return NULL;
-
-	return &it->second;
 }

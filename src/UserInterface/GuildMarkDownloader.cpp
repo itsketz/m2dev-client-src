@@ -485,8 +485,9 @@ bool CGuildMarkDownloader::__LoginState_RecvSymbolData()
 		return false;
 	}
 
-	// [2d-c2] other players' symbols: only a 64x128 JPEG is stored; anything else is
-	// discarded (the packet itself is consumed, the connection stays).
+	// [2d-c2] other players' symbols: only a 64x128 JPEG/PNG/TGA (GuildSymbolCheck.h) is
+	// stored; anything else is discarded (the packet itself is consumed, the connection stays).
+	// The cache name stays <id>.jpg for every format, the texture loader detects it by content.
 	if (!GuildSymbol_CheckData(pbyBuf, wDataSize, dwGuildID, "__LoginState_RecvSymbolData"))
 	{
 		delete[] pbyBuf;

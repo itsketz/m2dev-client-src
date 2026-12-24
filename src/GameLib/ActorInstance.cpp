@@ -875,6 +875,7 @@ void CActorInstance::__InitializeStateData()
 
 	m_iRenderMode = RENDER_MODE_NORMAL;
 	m_fAlphaValue = 0.0f;
+	m_bDiffuseAlphaTest = false;
 	m_AddColor = D3DXCOLOR(0.0f, 0.0f, 0.0f, 1.0f);
 	
 	m_dwMtrlColor=0xffffffff;

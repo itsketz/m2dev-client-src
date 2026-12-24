@@ -248,6 +248,9 @@ class CActorInstance : public IActorInstance, public IFlyTargetableObject
 
 		void SetShape(DWORD eShape, float fSpecular=0.0f);
 		void ChangeMaterial(const char * c_szFileName);
+		// Gildensymbol PNG/TGA: alpha test in the normal (diffuse) render pass, so fully
+		// transparent texels of a symbol texture are not drawn (CInstanceBase, race 14200)
+		void SetDiffuseAlphaTest(bool bEnable);
 
 	public:
 		void SetComboType(WORD wComboType);
@@ -793,6 +796,7 @@ class CActorInstance : public IActorInstance, public IFlyTargetableObject
 		int							m_iRenderMode;
 		D3DXCOLOR					m_AddColor;
 		float						m_fAlphaValue;
+		bool						m_bDiffuseAlphaTest;
 
 		// Part
 		DWORD						m_adwPartItemID[CRaceData::PART_MAX_NUM];

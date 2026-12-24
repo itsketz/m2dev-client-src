@@ -818,7 +818,11 @@ bool CInstanceBase::Create(const SCreateData& c_rkCreateData)
 		std::string strFileName = GetGuildSymbolFileName(m_dwGuildID);
 		// [2d-c2] cached symbol from the network: check before it is loaded as a texture
 		if (IsFile(strFileName.c_str()) && GuildSymbol_CheckFile(strFileName.c_str(), m_dwGuildID))
+		{
 			m_GraphicThingInstance.ChangeMaterial(strFileName.c_str());
+			// PNG/TGA symbols may be transparent: do not draw texels with alpha < 128
+			m_GraphicThingInstance.SetDiffuseAlphaTest(true);
+		}
 	}
 
 	return true;

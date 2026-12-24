@@ -110,13 +110,17 @@ bool CGraphicImageTexture::CreateFromDDSTexture(UINT bufSize, const void* c_pvBu
 	return true;
 }
 
-bool CGraphicImageTexture::CreateFromSTB(UINT bufSize, const void* c_pvBuf)
+// bAlphaFormat: always A8R8G8B8 (guild symbols). stb delivers RGBA in every case (alpha 255
+// without an alpha channel); otherwise only 4-channel sources get A8R8G8B8, so grey+alpha PNGs
+// (stb channels 2) would lose their transparency.
+bool CGraphicImageTexture::CreateFromSTB(UINT bufSize, const void* c_pvBuf, bool bAlphaFormat)
 {
 	int width, height, channels;
 	unsigned char* data = stbi_load_from_memory((stbi_uc*)c_pvBuf, bufSize, &width, &height, &channels, 4); // force RGBA
 	if (data) {
 		LPDIRECT3DTEXTURE9 texture;
-		if (SUCCEEDED(ms_lpd3dDevice->CreateTexture(width, height, 1, 0, channels == 4 ? D3DFMT_A8R8G8B8 : D3DFMT_X8R8G8B8, D3DPOOL_MANAGED, &texture, nullptr))) {
+		const D3DFORMAT d3dFmt = (bAlphaFormat || channels == 4) ? D3DFMT_A8R8G8B8 : D3DFMT_X8R8G8B8;
+		if (SUCCEEDED(ms_lpd3dDevice->CreateTexture(width, height, 1, 0, d3dFmt, D3DPOOL_MANAGED, &texture, nullptr))) {
 			D3DLOCKED_RECT rect;
 			if (SUCCEEDED(texture->LockRect(0, &rect, nullptr, 0))) {
 				uint8_t* dstData = (uint8_t*)rect.pBits;
@@ -175,14 +179,16 @@ bool CGraphicImageTexture::CreateFromMemoryFile(UINT bufSize, const void * c_pvB
 
 	m_bEmpty = true;
 
-	// [2d-c6] Gildensymbole (mark/<pfad>/<id>.jpg, ungepruefte Netzdaten): nur der stb-JPEG-Pfad,
+	// [2d-c6] Gildensymbole (mark/<pfad>/<id>.jpg, ungepruefte Netzdaten): nur stb_image,
 	// kein DDS-Lader und kein D3DX-Rueckfall (D3DX dekodiert alle seine Formate). Alle anderen
 	// Texturen laden unveraendert DDS -> stb -> D3DX.
+	// Einzelauftrag PNG/TGA: JPEG, PNG oder TGA (Typ 2/10), am Inhalt erkannt; Textur immer mit
+	// Alphakanal (A8R8G8B8), damit transparente Symbole durchsichtig dargestellt werden koennen.
 	if (GuildSymbolImagePath::IsGuildSymbolFile(m_stFileName.c_str(), m_stFileName.size()))
 	{
-		if (!GuildSymbolImagePath::HasJpegStart(c_pvBuf, bufSize) || !CreateFromSTB(bufSize, c_pvBuf))
+		if (!GuildSymbolImagePath::HasSymbolStart(c_pvBuf, bufSize) || !CreateFromSTB(bufSize, c_pvBuf, true))
 		{
-			TraceError("CreateFromMemoryFile: guild symbol is not a decodable JPEG (%s, %u bytes)", m_stFileName.c_str(), bufSize);
+			TraceError("CreateFromMemoryFile: guild symbol is not a decodable JPEG/PNG/TGA (%s, %u bytes)", m_stFileName.c_str(), bufSize);
 			return false;
 		}
 		return true;

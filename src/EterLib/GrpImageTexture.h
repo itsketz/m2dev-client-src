@@ -17,7 +17,7 @@ class CGraphicImageTexture : public CGraphicTexture
 		bool		CreateFromDiskFile(const char* c_szFileName, D3DFORMAT d3dFmt, DWORD dwFilter = D3DX_FILTER_LINEAR);
 		bool		CreateFromMemoryFile(UINT bufSize, const void* c_pvBuf, D3DFORMAT d3dFmt, DWORD dwFilter = D3DX_FILTER_LINEAR);
 		bool		CreateFromDDSTexture(UINT bufSize, const void* c_pvBuf);
-		bool		CreateFromSTB(UINT bufSize, const void* c_pvBuf);
+		bool		CreateFromSTB(UINT bufSize, const void* c_pvBuf, bool bAlphaFormat = false);
 
 		void		SetFileName(const char * c_szFileName);
 		

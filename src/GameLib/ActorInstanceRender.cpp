@@ -134,6 +134,16 @@ void CActorInstance::OnRender()
 	}
 }
 
+void CActorInstance::SetDiffuseAlphaTest(bool bEnable)
+{
+	m_bDiffuseAlphaTest = bEnable;
+}
+
+// Gildensymbol PNG/TGA: texels with alpha < 128 are discarded (hard cut-out edge, no blending,
+// so no depth sorting is needed). Opaque textures (alpha 255, JPEG, DXT1 without transparent
+// texels) are drawn as before.
+static const DWORD c_dwDiffuseAlphaRef = 0x80;
+
 void CActorInstance::BeginDiffuseRender()
 {
 	STATEMANAGER.SetTextureStageState(0, D3DTSS_COLORARG1,	D3DTA_TEXTURE);
@@ -144,10 +154,24 @@ void CActorInstance::BeginDiffuseRender()
 	STATEMANAGER.SetTextureStageState(0, D3DTSS_ALPHAOP,	D3DTOP_MODULATE);
 
 	STATEMANAGER.SaveRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+
+	if (m_bDiffuseAlphaTest)
+	{
+		STATEMANAGER.SaveRenderState(D3DRS_ALPHATESTENABLE, TRUE);
+		STATEMANAGER.SaveRenderState(D3DRS_ALPHAREF, c_dwDiffuseAlphaRef);
+		STATEMANAGER.SaveRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATEREQUAL);
+	}
 }
 
 void CActorInstance::EndDiffuseRender()
 {
+	if (m_bDiffuseAlphaTest)
+	{
+		STATEMANAGER.RestoreRenderState(D3DRS_ALPHATESTENABLE);
+		STATEMANAGER.RestoreRenderState(D3DRS_ALPHAREF);
+		STATEMANAGER.RestoreRenderState(D3DRS_ALPHAFUNC);
+	}
+
 	STATEMANAGER.RestoreRenderState(D3DRS_ALPHABLENDENABLE);
 }
 

@@ -52,19 +52,29 @@ bool GuildSymbol_CheckData(const uint8_t* c_pbyData, size_t uSize, unsigned int 
 	const GuildSymbolCheck::EResult eResult = GuildSymbolCheck::Check(c_pbyData, uSize, &kInfo);
 	if (eResult != GuildSymbolCheck::RESULT_OK)
 	{
-		GuildSymbol_Report("%s: Gildensymbol %u verworfen (%s, %u Byte, %ux%u)", c_szWhere, uGuildID,
-			GuildSymbolCheck::ResultText(eResult), (unsigned int) uSize, kInfo.width, kInfo.height);
+		GuildSymbol_Report("%s: Gildensymbol %u verworfen (%s, Format %s, %u Byte, %ux%u)", c_szWhere, uGuildID,
+			GuildSymbolCheck::ResultText(eResult), GuildSymbolCheck::FormatText(kInfo.format),
+			(unsigned int) uSize, kInfo.width, kInfo.height);
 		return false;
 	}
 
-	// The texture is decoded by stb_image (CreateFromSTB); it must agree on format and size.
-	// stbi_info only parses the header, it does not decode the image.
-	int iWidth = 0, iHeight = 0, iComp = 0;
-	if (!stbi_info_from_memory(c_pbyData, static_cast<int>(uSize), &iWidth, &iHeight, &iComp)
-		|| iWidth != static_cast<int>(GuildSymbolCheck::WIDTH) || iHeight != static_cast<int>(GuildSymbolCheck::HEIGHT))
+	// The texture is decoded by stb_image (CreateFromSTB); it must choose the decoder of the
+	// same format and agree on the size. stbi_info2 only parses the header, it does not decode.
+	int iExpectedType = STBI_type_unsupported;
+	switch (kInfo.format)
 	{
-		GuildSymbol_Report("%s: Gildensymbol %u verworfen (stb_image: %dx%d, %u Byte)", c_szWhere, uGuildID,
-			iWidth, iHeight, (unsigned int) uSize);
+		case GuildSymbolCheck::FORMAT_JPEG:	iExpectedType = STBI_type_jpeg; break;
+		case GuildSymbolCheck::FORMAT_PNG:	iExpectedType = STBI_type_png; break;
+		case GuildSymbolCheck::FORMAT_TGA:	iExpectedType = STBI_type_tga; break;
+		default: break;
+	}
+
+	const stbi_info_res kStb = stbi_info2_from_memory(c_pbyData, static_cast<int>(uSize));
+	if (kStb.type == STBI_type_unsupported || kStb.type != iExpectedType
+		|| kStb.x != static_cast<int>(GuildSymbolCheck::WIDTH) || kStb.y != static_cast<int>(GuildSymbolCheck::HEIGHT))
+	{
+		GuildSymbol_Report("%s: Gildensymbol %u verworfen (stb_image: Typ %d statt %d, %dx%d, %u Byte)", c_szWhere, uGuildID,
+			kStb.type, iExpectedType, kStb.x, kStb.y, (unsigned int) uSize);
 		return false;
 	}
 

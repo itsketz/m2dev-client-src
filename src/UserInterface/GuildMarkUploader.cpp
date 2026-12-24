@@ -117,8 +117,9 @@ bool CGuildMarkUploader::__LoadSymbol(const char* c_szFileName, UINT* peError)
 	long fileSize = ftell(file);
 	fseek(file, 0, SEEK_SET);
 
-	// [2d-c2] the server accepts only a 64x128 JPEG of at most 64 KB (GuildSymbolCheck.h);
-	// check the same here, so the leader gets an error instead of a dropped connection.
+	// [2d-c2] the server accepts only a 64x128 JPEG, PNG or TGA (type 2/10, 24/32 bit) of at
+	// most 64 KB (GuildSymbolCheck.h); check the same here, so the leader gets an error
+	// instead of a dropped connection. PNG (alpha/tRNS) and 32-bit TGA may be transparent.
 	// The packet length is 16 bit, so header + data must also fit into 0xFFFF.
 	if (fileSize <= 0 || fileSize > static_cast<long>(GuildSymbolCheck::MAX_BYTES)
 		|| static_cast<size_t>(fileSize) + sizeof(TPacketCGSymbolUpload) > 0xFFFF)
@@ -132,9 +133,13 @@ bool CGuildMarkUploader::__LoadSymbol(const char* c_szFileName, UINT* peError)
 	const size_t uRead = fread(m_symbolBuf.data(), 1, m_symbolBuf.size(), file);
 	fclose(file);
 
-	if (uRead != m_symbolBuf.size() || GuildSymbolCheck::Check(m_symbolBuf.data(), m_symbolBuf.size()) != GuildSymbolCheck::RESULT_OK)
+	GuildSymbolCheck::SInfo kInfo;
+	const GuildSymbolCheck::EResult eResult = uRead == m_symbolBuf.size()
+		? GuildSymbolCheck::Check(m_symbolBuf.data(), m_symbolBuf.size(), &kInfo) : GuildSymbolCheck::RESULT_TRUNCATED;
+	if (eResult != GuildSymbolCheck::RESULT_OK)
 	{
-		TraceError("CGuildMarkUploader::__LoadSymbol: %s is not a 64x128 JPEG of at most %u bytes", c_szFileName, (unsigned) GuildSymbolCheck::MAX_BYTES);
+		TraceError("CGuildMarkUploader::__LoadSymbol: %s is not a 64x128 JPEG/PNG/TGA of at most %u bytes (%s, format %s)",
+			c_szFileName, (unsigned) GuildSymbolCheck::MAX_BYTES, GuildSymbolCheck::ResultText(eResult), GuildSymbolCheck::FormatText(kInfo.format));
 		m_symbolBuf.clear();
 		*peError = ERROR_LOAD;
 		return false;

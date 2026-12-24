@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
-// JPEG structure + dimensions (GuildSymbolCheck.h), then the decoder that loads the texture
-// (stb_image, CGraphicImageTexture::CreateFromSTB) must report the same format and size.
+// JPEG/PNG/TGA structure + dimensions (GuildSymbolCheck.h), then the decoder that loads the
+// texture (stb_image, CGraphicImageTexture::CreateFromSTB) must report the same format and size.
 // Rejections are logged rate-limited (TraceError, at most 20 per minute).
 bool GuildSymbol_CheckData(const uint8_t* c_pbyData, size_t uSize, unsigned int uGuildID, const char* c_szWhere);
 

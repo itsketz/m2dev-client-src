@@ -56,16 +56,33 @@ jobs:
           Get-ChildItem -Recurse -Filter *.vcxproj | Select-String -Pattern '<LanguageStandard(_C)?>[^<]*<' | ForEach-Object { $_.Matches.Value } | Group-Object | ForEach-Object { '{0,5}x {1}' -f $_.Count, $_.Name }
           cmake --build . --config ${{ inputs.config || 'RelWithDebInfo' }}
 
+      # [A-03] Die Programme liegen in build/bin/<Konfiguration>/ (Multi-Config-Generator).
       - name: Collect outputs
+        shell: pwsh
         run: |
-          mkdir _output
-          cp build/bin/* _output
+          $ErrorActionPreference = 'Stop'
+          $config = '${{ inputs.config || 'RelWithDebInfo' }}'
+          New-Item -ItemType Directory -Force _output | Out-Null
+          Copy-Item "build/bin/$config/*" _output -Recurse
+          Copy-Item build/bin/VERSION.txt _output
+          $client = @(Get-ChildItem _output -Filter 'Metin2_*.exe')
+          if ($client.Count -ne 1) { throw "Client-Programm fehlt in _output" }
+          "Version (VERSION.txt): " + (Get-Content _output/VERSION.txt)
+          "FileVersion ($($client[0].Name)): " + $client[0].VersionInfo.FileVersion
+          $root = (Resolve-Path _output).Path
+          $sums = Get-ChildItem _output -File -Recurse | Sort-Object FullName | ForEach-Object {
+            $name = $_.FullName.Substring($root.Length + 1).Replace('\', '/')
+            '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $name
+          }
+          [IO.File]::WriteAllText("$root/SHA256SUMS.txt", ($sums -join "`n") + "`n")
+          Get-Content _output/SHA256SUMS.txt
 
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
           name: output_win
           path: _output
+          if-no-files-found: error
 
   # Builds extern/library/Python/python3XX_static.lib + extern/include/python
   # from an official CPython tag, the same way the bundled library was built:

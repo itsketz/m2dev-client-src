@@ -81,6 +81,7 @@ if(WIN32)
         SODIUM_EXPORT=
         _CRT_SECURE_NO_WARNINGS
         inline=__inline
+        NATIVE_LITTLE_ENDIAN   # wie Upstream builds/msvc/vs2026/libsodium/libsodium.props
     )
 else()
     target_compile_definitions(sodium PRIVATE

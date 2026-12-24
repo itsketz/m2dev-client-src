@@ -1,6 +1,7 @@
 #include "StdAfx.h"
 #include "Packet.h"
 #include "ServerStateChecker.h"
+#include "ServerStateCheckerPacket.h"
 
 #include "EterLib/NetAddress.h"
 
@@ -74,47 +75,38 @@ void CServerStateChecker::Update()
 {
 	m_kStream.Process();
 
-	// Skip packets until we find GC::RESPOND_CHANNELSTATUS.
-	// The server may send other packets first, which we need to discard.
-	while (true)
-	{
-		TDynamicSizePacketHeader packHeader;
-		if (!m_kStream.Peek(sizeof(packHeader), &packHeader))
-			return;
-
-		if (packHeader.header == GC::RESPOND_CHANNELSTATUS)
+	// [2b-15] Fremde Pakete vor GC::RESPOND_CHANNELSTATUS verwerfen, die Antwort erst lesen,
+	// wenn sie vollstaendig da ist, und nSize vor jeder Meldung gegen length pruefen
+	// (s. ServerStateCheckerPacket.h).
+	ServerStateCheckerPacket::SInfo kInfo;
+	const ServerStateCheckerPacket::EResult eResult = ServerStateCheckerPacket::Process<TChannelStatus>(m_kStream, GC::RESPOND_CHANNELSTATUS,
+		[this](const TChannelStatus& c_rkStatus)
 		{
-			// Consume the header we peeked
-			m_kStream.Recv(sizeof(packHeader));
-			break;
-		}
-
-		// Not our packet — skip it using its length field
-		if (packHeader.length < sizeof(packHeader))
-			return;
-
-		if (!m_kStream.Peek(packHeader.length))
-			return; // Not enough data yet
-
-		m_kStream.Recv(packHeader.length);
-	}
-
-	int nSize;
-	if (!m_kStream.Recv(sizeof(nSize), &nSize)) {
-		return;
-	}
-	for (int i = 0; i < nSize; i++) {
-		TChannelStatus channelStatus;
-		if (!m_kStream.Recv(sizeof(channelStatus), &channelStatus)) {
-			return;
-		}
-		for (std::list<TChannel>::const_iterator it = m_lstChannel.begin(); it != m_lstChannel.end(); ++it) {
-			if (channelStatus.nPort == it->uPort) {
-				PyCallClassMemberFunc(m_poWnd, "NotifyChannelState", Py_BuildValue("(ii)", it->uServerIndex, channelStatus.bStatus));
-				break;
+			for (std::list<TChannel>::const_iterator it = m_lstChannel.begin(); it != m_lstChannel.end(); ++it) {
+				if (c_rkStatus.nPort == it->uPort) {
+					PyCallClassMemberFunc(m_poWnd, "NotifyChannelState", Py_BuildValue("(ii)", it->uServerIndex, c_rkStatus.bStatus));
+					break;
+				}
 			}
-		}
+		}, kInfo);
+
+	switch (eResult)
+	{
+		case ServerStateCheckerPacket::EResult::NEED_DATA:
+			return;
+
+		case ServerStateCheckerPacket::EResult::BAD_FRAME:
+			TraceError("CServerStateChecker: header 0x%04X length %u < 4, Rahmen ungueltig, Verbindung getrennt", kInfo.wHeader, kInfo.wLength);
+			break;
+
+		case ServerStateCheckerPacket::EResult::BAD_PACKET:
+			TraceError("CServerStateChecker: RESPOND_CHANNELSTATUS ungueltig (length %u, nSize %d, hoechstens %u), Paket verworfen", kInfo.wLength, kInfo.nSize, (UINT) kInfo.uMaxSize);
+			break;
+
+		case ServerStateCheckerPacket::EResult::DONE:
+			break;
 	}
+
 	Initialize();
 }
 

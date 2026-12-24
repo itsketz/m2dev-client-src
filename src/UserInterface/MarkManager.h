@@ -23,9 +23,6 @@ class CGuildMarkManager : public singleton<CGuildMarkManager>
 		virtual ~CGuildMarkManager();
 
 		const TGuildSymbol * GetGuildSymbol(DWORD GID);
-		bool LoadSymbol(const char* filename);
-		void SaveSymbol(const char* filename);
-		void UploadSymbol(DWORD guildID, int iSize, const uint8_t* pbyData);
 
 		//
 		// Mark

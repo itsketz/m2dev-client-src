@@ -3,6 +3,7 @@
 #include "GrpImageTexture.h"
 #include "EterImageLib/DDSTextureLoader9.h"
 #include "DecodedImageData.h"
+#include "GuildSymbolImagePath.h"
 
 #include <stb_image.h>
 
@@ -174,6 +175,19 @@ bool CGraphicImageTexture::CreateFromMemoryFile(UINT bufSize, const void * c_pvB
 	assert(m_lpd3dTexture == NULL);
 
 	m_bEmpty = true;
+
+	// [2d-c6] Gildensymbole (mark/<pfad>/<id>.jpg, ungepruefte Netzdaten): nur der stb-JPEG-Pfad,
+	// kein DDS-Lader und kein D3DX-Rueckfall (D3DX dekodiert alle seine Formate). Alle anderen
+	// Texturen laden unveraendert DDS -> stb -> D3DX.
+	if (GuildSymbolImagePath::IsGuildSymbolFile(m_stFileName.c_str(), m_stFileName.size()))
+	{
+		if (!GuildSymbolImagePath::HasJpegStart(c_pvBuf, bufSize) || !CreateFromSTB(bufSize, c_pvBuf))
+		{
+			TraceError("CreateFromMemoryFile: guild symbol is not a decodable JPEG (%s, %u bytes)", m_stFileName.c_str(), bufSize);
+			return false;
+		}
+		return true;
+	}
 
 	if (!CreateFromDDSTexture(bufSize, c_pvBuf)) {
 		if (!CreateFromSTB(bufSize, c_pvBuf)) {

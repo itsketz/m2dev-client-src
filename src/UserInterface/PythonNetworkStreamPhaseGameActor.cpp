@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "PythonNetworkStream.h"
+#include "PacketLengthGuard.h"
 #include "NetworkActorManager.h"
 #include "PythonBackground.h"
 
@@ -151,6 +152,9 @@ bool CPythonNetworkStream::RecvCharacterAdditionalInfo()
 	if (!Recv(sizeof(chrInfoPacket), &chrInfoPacket))
 		return false;
 
+	// [2a-14] Abschluss erzwingen
+	PacketGuard::TerminateField(chrInfoPacket.name);
+
 	
 	SNetworkActorData kNetActorData = s_kNetActorData;
 	if (IsInvisibleRace(kNetActorData.m_dwRace))
@@ -196,6 +200,8 @@ bool CPythonNetworkStream::RecvCharacterAppendPacketNew()
 	TPacketGCCharacterAdd2 chrAddPacket;
 	if (!Recv(sizeof(chrAddPacket), &chrAddPacket))
 		return false;
+	// [2a-14] Abschluss erzwingen
+	PacketGuard::TerminateField(chrAddPacket.name);
 	if(IsInvisibleRace(chrAddPacket.wRaceNum))
 		return true;
 

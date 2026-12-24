@@ -1,6 +1,7 @@
 #include "StdAfx.h"
 #include "PythonNetworkStream.h"
 #include "Packet.h"
+#include "PacketLengthGuard.h"
 #include "AccountConnector.h"
 
 // Login ---------------------------------------------------------------------------
@@ -71,6 +72,11 @@ bool CPythonNetworkStream::__RecvLoginSuccessPacket3()
 	if (!Recv(sizeof(kPacketLoginSuccess), &kPacketLoginSuccess))
 		return false;
 
+	// [2a-14] Abschluss erzwingen (Namen gehen als C-Text an Python/std::string)
+	PacketGuard::TerminateField(kPacketLoginSuccess.guild_name);
+	for (auto& rkSimplePlayer : kPacketLoginSuccess.akSimplePlayerInformation)
+		PacketGuard::TerminateField(rkSimplePlayer.szName);
+
 	for (int i = 0; i<PLAYER_PER_ACCOUNT3; ++i)
 	{
 		m_akSimplePlayerInfo[i]=kPacketLoginSuccess.akSimplePlayerInformation[i];
@@ -98,6 +104,11 @@ bool CPythonNetworkStream::__RecvLoginSuccessPacket4()
 
 	if (!Recv(sizeof(kPacketLoginSuccess), &kPacketLoginSuccess))
 		return false;
+
+	// [2a-14] Abschluss erzwingen (Namen gehen als C-Text an Python/std::string)
+	PacketGuard::TerminateField(kPacketLoginSuccess.guild_name);
+	for (auto& rkSimplePlayer : kPacketLoginSuccess.akSimplePlayerInformation)
+		PacketGuard::TerminateField(rkSimplePlayer.szName);
 
 	for (int i = 0; i<PLAYER_PER_ACCOUNT4; ++i)
 	{

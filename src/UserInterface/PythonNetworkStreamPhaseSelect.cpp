@@ -1,6 +1,7 @@
 #include "StdAfx.h"
 #include "PythonNetworkStream.h"
 #include "Packet.h"
+#include "PacketLengthGuard.h"
 
 // Select Character ---------------------------------------------------------------------------
 void CPythonNetworkStream::SetSelectPhase()
@@ -185,6 +186,9 @@ bool CPythonNetworkStream::__RecvChangeName()
 	TPacketGCChangeName ChangeNamePacket;
 	if (!Recv(sizeof(TPacketGCChangeName), &ChangeNamePacket))
 		return false;
+
+	// [2a-14] Abschluss erzwingen
+	PacketGuard::TerminateField(ChangeNamePacket.name);
 
 	for (int i = 0; i < PLAYER_PER_ACCOUNT4; ++i)
 	{

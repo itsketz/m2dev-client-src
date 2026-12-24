@@ -1,6 +1,7 @@
 #include "StdAfx.h"
 #include "PythonNetworkStream.h"
 #include "Packet.h"
+#include "PacketLengthGuard.h"
 #include "PythonApplication.h"
 #include "NetworkActorManager.h"
 #include "AbstractPlayer.h"
@@ -111,6 +112,10 @@ bool CPythonNetworkStream::RecvMainCharacter()
 	TPacketGCMainCharacter pack;
 	if (!Recv(sizeof(pack), &pack))
 		return false;
+
+	// [2a-14] Abschluss erzwingen
+	PacketGuard::TerminateField(pack.szName);
+	PacketGuard::TerminateField(pack.szBGMName);
 
 	m_dwMainActorVID = pack.dwVID;
 	m_dwMainActorRace = pack.wRaceNum;

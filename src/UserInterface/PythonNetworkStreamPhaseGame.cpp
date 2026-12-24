@@ -1795,6 +1795,9 @@ bool CPythonNetworkStream::RecvQuestConfirmPacket()
 		return false;
 	}
 
+	// [2a-14] Abschluss erzwingen
+	PacketGuard::TerminateField(kQuestConfirmPacket.msg);
+
 	PyObject * poArg = Py_BuildValue("(sii)", kQuestConfirmPacket.msg, kQuestConfirmPacket.timeout, kQuestConfirmPacket.requestPID);
  	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "BINARY_OnQuestConfirm", poArg);
 	return true;
@@ -2769,6 +2772,9 @@ bool CPythonNetworkStream::RecvPartyAdd()
 	TPacketGCPartyAdd kPartyAddPacket;
 	if (!Recv(sizeof(kPartyAddPacket), &kPartyAddPacket))
 		return false;
+
+	// [2a-14] Abschluss erzwingen
+	PacketGuard::TerminateField(kPartyAddPacket.name);
 
 	CPythonPlayer::Instance().AppendPartyMember(kPartyAddPacket.pid, kPartyAddPacket.name);
 	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "AddPartyMember", Py_BuildValue("(is)", kPartyAddPacket.pid, kPartyAddPacket.name));
@@ -3851,6 +3857,9 @@ bool CPythonNetworkStream::RecvShopSignPacket()
 	if (!Recv(sizeof(TPacketGCShopSign), &p))
 		return false;
 
+	// [2a-14] Abschluss erzwingen
+	PacketGuard::TerminateField(p.szSign);
+
 	CPythonPlayer& rkPlayer=CPythonPlayer::Instance();
 	
 	if (0 == strlen(p.szSign))
@@ -4041,6 +4050,9 @@ bool CPythonNetworkStream::RecvNPCList()
 		if (!Recv(sizeof(TNPCPosition), &NPCPosition))
 			return false;
 
+		// [2a-14] Abschluss erzwingen
+		PacketGuard::TerminateField(NPCPosition.name);
+
 		const char* c_szName = nullptr;
 		if (CPythonNonPlayer::Instance().GetName(NPCPosition.dwVnum, &c_szName))
 		{
@@ -4204,6 +4216,9 @@ bool CPythonNetworkStream::RecvTargetCreatePacket()
 	if (!Recv(sizeof(kTargetCreate), &kTargetCreate))
 		return false;
 
+	// [2a-14] Abschluss erzwingen
+	PacketGuard::TerminateField(kTargetCreate.szTargetName);
+
 	CPythonMiniMap & rkpyMiniMap = CPythonMiniMap::Instance();
 	rkpyMiniMap.CreateTarget(kTargetCreate.lID, kTargetCreate.szTargetName);
 
@@ -4223,6 +4238,9 @@ bool CPythonNetworkStream::RecvTargetCreatePacketNew()
 	TPacketGCTargetCreateNew kTargetCreate;
 	if (!Recv(sizeof(kTargetCreate), &kTargetCreate))
 		return false;
+
+	// [2a-14] Abschluss erzwingen
+	PacketGuard::TerminateField(kTargetCreate.szTargetName);
 
 	CPythonMiniMap & rkpyMiniMap = CPythonMiniMap::Instance();
 	CPythonBackground & rkpyBG = CPythonBackground::Instance();
@@ -4293,6 +4311,9 @@ bool CPythonNetworkStream::RecvLoverInfoPacket()
 	TPacketGCLoverInfo kLoverInfo;
 	if (!Recv(sizeof(kLoverInfo), &kLoverInfo))
 		return false;
+
+	// [2a-14] Abschluss erzwingen
+	PacketGuard::TerminateField(kLoverInfo.szName);
 
 	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "BINARY_LoverInfo", Py_BuildValue("(si)", kLoverInfo.szName, kLoverInfo.byLovePoint));
 #ifdef _DEBUG

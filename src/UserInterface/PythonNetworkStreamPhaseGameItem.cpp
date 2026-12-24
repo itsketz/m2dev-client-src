@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "PythonNetworkStream.h"
+#include "PacketLengthGuard.h"
 #include "PythonItem.h"
 #include "PythonShop.h"
 #include "PythonExchange.h"
@@ -264,6 +265,9 @@ bool CPythonNetworkStream::RecvItemGetPacket()
 	if (!Recv(sizeof(TPacketGCItemGet), &packet))
 		return false;
 
+	// [2a-14] Abschluss erzwingen
+	PacketGuard::TerminateField(packet.szFromName);
+
 	CItemData* pItemData;
 	if (!CItemManager::Instance().GetItemDataPointer(packet.dwItemVnum, &pItemData))
 	{
@@ -346,6 +350,9 @@ bool CPythonNetworkStream::RecvItemOwnership()
 
 	if (!Recv(sizeof(TPacketGCItemOwnership), &p))
 		return false;
+
+	// [2a-14] Abschluss erzwingen
+	PacketGuard::TerminateField(p.szName);
 
 	CPythonItem::Instance().SetOwnership(p.dwVID, p.szName);
 	return true;
@@ -940,6 +947,9 @@ bool CPythonNetworkStream::RecvSpecificEffect()
 	TPacketGCSpecificEffect kSpecificEffect;
 	if (!Recv(sizeof(kSpecificEffect), &kSpecificEffect))
 		return false;
+
+	// [2a-14] Abschluss erzwingen
+	PacketGuard::TerminateField(kSpecificEffect.effect_file);
 
 	CInstanceBase * pInstance = CPythonCharacterManager::Instance().GetInstancePtr(kSpecificEffect.vid);
 	//EFFECT_TEMP

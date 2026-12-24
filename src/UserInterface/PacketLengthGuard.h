@@ -18,6 +18,26 @@
 
 namespace PacketGuard
 {
+	// [2a-14] Erzwingt die Abschluss-Null in einem festen Textfeld eines empfangenen Pakets
+	// (char feld[N]): das letzte Byte wird '\0'. Bei gueltigen Paketen (Server schliesst ab)
+	// aendert sich nichts; ein Feld ohne Null wird auf N - 1 Zeichen gekuerzt, statt beim
+	// Weiterreichen als C-Text (strlen, Py_BuildValue "s", std::string) hinter das Feld zu lesen.
+	// Wire-Format unveraendert.
+	template <size_t N>
+	inline void TerminateField(char (&field)[N])
+	{
+		static_assert(N > 0, "TerminateField: leeres Feld");
+		field[N - 1] = '\0';
+	}
+
+	// Feldreihe (char felder[M][N]), z. B. guild_name[PLAYER_PER_ACCOUNT][...].
+	template <size_t M, size_t N>
+	inline void TerminateField(char (&fields)[M][N])
+	{
+		for (size_t i = 0; i < M; ++i)
+			TerminateField(fields[i]);
+	}
+
 	enum class EHead
 	{
 		OK,			// fester Kopf gelesen, rPayload = length - headSize

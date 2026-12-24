@@ -1,4 +1,5 @@
 #include "StdAfx.h"
+#include "BuildInfo.h"
 #include "PythonNetworkStream.h"
 #include "Packet.h"
 #include "PacketLengthGuard.h"
@@ -4081,7 +4082,9 @@ bool CPythonNetworkStream::SendClientVersionPacket()
 	strncpy(kVersionPacket.filename, filename.c_str(), sizeof(kVersionPacket.filename) - 1);
 	kVersionPacket.filename[sizeof(kVersionPacket.filename) - 1] = '\0';
 
-	snprintf(kVersionPacket.timestamp, sizeof(kVersionPacket.timestamp), "%u", 1215955205u);
+	// [A-02] Protokollversion (vom Server geprueft) + Build-Nummer und Commit (nur fuers Server-Log)
+	static_assert(sizeof(M2_CLIENT_VERSION_PACKET) <= sizeof(TPacketCGClientVersion::timestamp));
+	snprintf(kVersionPacket.timestamp, sizeof(kVersionPacket.timestamp), "%s", M2_CLIENT_VERSION_PACKET);
 
 	if (!Send(sizeof(kVersionPacket), &kVersionPacket))
 		Tracef("SendClientReportPacket Error");

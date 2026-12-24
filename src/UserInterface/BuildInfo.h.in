@@ -1,0 +1,10 @@
+// [A-02] Von CMake erzeugt (BuildInfo.h.in) - nicht von Hand aendern.
+// Wird auch vom Resource-Compiler gelesen: nur #define.
+#pragma once
+
+#define M2_CLIENT_BUILD_WORD   @M2_CLIENT_BUILD_WORD@
+#define M2_CLIENT_VERSION_FULL "1.0.28249.@M2_CLIENT_BUILD@ (@M2_CLIENT_COMMIT@)"
+
+// Fuer CG::CLIENT_VERSION. Der Server vergleicht atoi() dieses Textes mit seiner
+// Protokollversion 1215955205 und trennt bei Abweichung: die Zahl muss vorn bleiben.
+#define M2_CLIENT_VERSION_PACKET "1215955205-@M2_CLIENT_BUILD@-@M2_CLIENT_COMMIT@"

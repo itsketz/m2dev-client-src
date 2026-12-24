@@ -186,6 +186,11 @@ bool CAccountConnector::__AuthState_RecvAuthFailure()
 
 	packet_failure.szStatus[sizeof(packet_failure.szStatus) - 1] = '\0'; // [2a-13] Abschluss erzwingen
 
+	// [2b-13] Auth-Verbindung sofort selbst schliessen (vorher offen, bis der Server sie nach
+	// 60 s trennte). Vor dem Python-Aufruf, damit ein dort gestarteter neuer Connect nicht
+	// getroffen wird; ein erneuter Versuch baut wie bisher ueber Connect() neu auf.
+	Disconnect();
+
 	if (m_poHandler)
 		PyCallClassMemberFunc(m_poHandler, "OnLoginFailure", Py_BuildValue("(s)", packet_failure.szStatus));
 

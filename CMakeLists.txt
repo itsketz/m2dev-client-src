@@ -72,7 +72,7 @@ add_compile_definitions("$<$<CONFIG:Release>:_DISTRIBUTE>")
 include_directories("src")
 include_directories("extern/include")
 include_directories("vendor/libsodium/src/libsodium/include")
-include_directories("vendor/freetype-2.14.3/include")
+include_directories("vendor/freetype-2.15.0/include")
 
 # Add subdirectories for libraries and executables
 add_subdirectory(vendor)

@@ -298,6 +298,9 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 
 	Main (hInstance, lpCmdLine);
 
+	// [F-04a] Sprachwechsel im Login-Fenster: neuen Prozess erst nach dem vollstaendigen Beenden starten
+	RestartClientIfRequested();
+
 	// Pair with timeBeginPeriod() in Setup() using the same value (was a fixed 1,
 	// and skipped entirely when Main returned early).
 	if (s_uTimerResolution)

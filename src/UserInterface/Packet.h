@@ -616,6 +616,22 @@ typedef struct command_login2
 	uint32_t	login_key;
 } TPacketCGLogin2;
 
+// [F-04a] Sprache des Clients (config/locale.cfg, z. B. "de") als Anhang an CG::LOGIN2.
+// Der Server registriert weiter die alte Mindestlaenge sizeof(TPacketCGLogin2): alte Server
+// lesen den Anhang nicht, alte Clients ohne Anhang bekommen die Standardsprache des Servers.
+enum { LOGIN_LANGUAGE_MAX_LEN = 7 };	// = Server locale_text::LANGUAGE_CODE_MAX_LEN
+
+typedef struct command_login2_language
+{
+	char	language[LOGIN_LANGUAGE_MAX_LEN + 1];	// NUL-terminiert
+} TPacketCGLogin2Language;
+
+typedef struct command_login2_with_language
+{
+	TPacketCGLogin2			login;
+	TPacketCGLogin2Language	lang;
+} TPacketCGLogin2WithLanguage;
+
 typedef struct command_login3
 {
     uint16_t	header;

@@ -10,3 +10,8 @@ int StringCompareCI( LPCSTR szStringLeft, LPCSTR szStringRight, size_t sizeLengt
 void LoadConfig(const char* fileName);
 unsigned GetGuildLastExp(int level);
 int GetSkillPower(unsigned level);
+
+// [F-04a] Neustart des Clients nach Sprachwechsel (app.RestartClient): Anfrage merken, der
+// neue Prozess wird erst nach dem Beenden gestartet (WinMain, RestartClientIfRequested).
+void RequestClientRestart(const char* c_szFailMessageUtf8);
+void RestartClientIfRequested();

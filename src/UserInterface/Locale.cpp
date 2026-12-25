@@ -5,6 +5,9 @@
 #include "EterBase/CRC32.h"
 
 #include <windowsx.h>
+#include <string>
+#include <vector>
+#include <utf8.h>
 
 char MULTI_LOCALE_PATH_COMMON[256] = "locale/common";
 char MULTI_LOCALE_PATH[256] = "locale/en";
@@ -117,4 +120,58 @@ bool IsRTL()
 int StringCompareCI(LPCSTR szStringLeft, LPCSTR szStringRight, size_t sizeLength)
 {
 	return strnicmp (szStringLeft, szStringRight, sizeLength);
+}
+
+// [F-04a] Neustart nach Sprachwechsel ------------------------------------------------
+static bool s_bRestartRequested = false;
+static std::string s_stRestartFailMessage;
+
+void RequestClientRestart(const char* c_szFailMessageUtf8)
+{
+	s_bRestartRequested = true;
+	s_stRestartFailMessage = c_szFailMessageUtf8 ? c_szFailMessageUtf8 : "";
+}
+
+void RestartClientIfRequested()
+{
+	if (!s_bRestartRequested)
+		return;
+
+	s_bRestartRequested = false;
+
+	// gleiche Programmdatei, gleiche Befehlszeile, gleicher Arbeitsordner (config/, pack/)
+	std::vector<wchar_t> exePath(MAX_PATH);
+	DWORD dwLen = 0;
+	for (;;)
+	{
+		dwLen = GetModuleFileNameW(nullptr, exePath.data(), (DWORD) exePath.size());
+		if (dwLen == 0 || dwLen < exePath.size() || exePath.size() >= 32768)
+			break;
+		exePath.resize(exePath.size() * 2);
+	}
+
+	bool bStarted = false;
+	if (dwLen > 0)
+	{
+		std::wstring commandLine = GetCommandLineW();
+		std::vector<wchar_t> commandLineBuf(commandLine.begin(), commandLine.end());
+		commandLineBuf.push_back(L'\0');	// CreateProcessW darf den Puffer veraendern
+
+		STARTUPINFOW si = {};
+		si.cb = sizeof(si);
+		PROCESS_INFORMATION pi = {};
+
+		if (CreateProcessW(exePath.data(), commandLineBuf.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi))
+		{
+			CloseHandle(pi.hThread);
+			CloseHandle(pi.hProcess);
+			bStarted = true;
+		}
+	}
+
+	if (!bStarted)
+	{
+		const std::wstring text = Utf8ToWide(s_stRestartFailMessage.empty() ? "Please start the client again." : s_stRestartFailMessage);
+		MessageBoxW(nullptr, text.c_str(), L"Metin2", MB_OK | MB_ICONINFORMATION);
+	}
 }

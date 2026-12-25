@@ -155,13 +155,17 @@ bool CPythonNetworkStream::__RecvLoginFailurePacket()
 
 bool CPythonNetworkStream::SendLoginPacketNew(const char * c_szName, const char * c_szPassword)
 {
-	TPacketCGLogin2 LoginPacket;
-	LoginPacket.header = CG::LOGIN2;
-	LoginPacket.length = sizeof(LoginPacket);
-	LoginPacket.login_key = m_dwLoginKey;
+	// [F-04a] mit Sprachanhang (Sprache aus config/locale.cfg), Laenge = beide Teile
+	TPacketCGLogin2WithLanguage LoginPacket{};
+	LoginPacket.login.header = CG::LOGIN2;
+	LoginPacket.login.length = sizeof(LoginPacket);
+	LoginPacket.login.login_key = m_dwLoginKey;
 
-	strncpy(LoginPacket.name, c_szName, sizeof(LoginPacket.name)-1);
-	LoginPacket.name[ID_MAX_NUM]='\0';
+	strncpy(LoginPacket.login.name, c_szName, sizeof(LoginPacket.login.name)-1);
+	LoginPacket.login.name[ID_MAX_NUM]='\0';
+
+	strncpy(LoginPacket.lang.language, GetLocaleName(), sizeof(LoginPacket.lang.language) - 1);
+	LoginPacket.lang.language[sizeof(LoginPacket.lang.language) - 1] = '\0';
 
 	if (!Send(sizeof(LoginPacket), &LoginPacket))
 	{

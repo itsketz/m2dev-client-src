@@ -872,6 +872,19 @@ PyObject* appIsRTL(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildValue("i", IsRTL() ? 1 : 0);
 }
 
+// [F-04a] app.RestartClient([failMessage]): Client beenden und neu starten (z. B. nach
+// Sprachwechsel). failMessage (UTF-8) erscheint, falls der neue Prozess nicht startet.
+PyObject* appRestartClient(PyObject* poSelf, PyObject* poArgs)
+{
+	char* szFailMessage = nullptr;
+	if (PyTuple_Size(poArgs) > 0 && !PyTuple_GetString(poArgs, 0, &szFailMessage))
+		return Py_BuildException();
+
+	RequestClientRestart(szFailMessage);
+	CPythonApplication::Instance().Exit();
+	return Py_BuildNone();
+}
+
 PyObject* appReloadLocale(PyObject* poSelf, PyObject* poArgs)
 {
 	/**
@@ -1070,6 +1083,7 @@ void initapp()
 
 
 		{ "ReloadLocale",				appReloadLocale,				METH_VARARGS },
+		{ "RestartClient",				appRestartClient,				METH_VARARGS },	// [F-04a]
 
 		{ NULL, NULL },
 	};

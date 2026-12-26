@@ -53,6 +53,7 @@ namespace CG
     constexpr uint16_t LOGIN_SECURE       = 0x0103;
     constexpr uint16_t EMPIRE             = 0x010A;
     constexpr uint16_t CHANGE_NAME        = 0x010B;
+    constexpr uint16_t ACCOUNT_REGISTER   = 0x010D;	// [F-05b] Registrierung (nur Auth, nach dem Schluesseltausch)
 
     // Character
     constexpr uint16_t CHARACTER_CREATE   = 0x0201;
@@ -153,6 +154,7 @@ namespace GC
     constexpr uint16_t AUTH_SUCCESS       = 0x0108;
     constexpr uint16_t EMPIRE             = 0x0109;
     constexpr uint16_t CHANGE_NAME        = 0x010C;
+    constexpr uint16_t ACCOUNT_REGISTER_RESULT = 0x010E;	// [F-05b] Ergebnis der Registrierung
 
     // Character
     constexpr uint16_t CHARACTER_ADD      = 0x0205;
@@ -440,6 +442,7 @@ enum
 {
 	ID_MAX_NUM = 30,
 	PASS_MAX_NUM = 16,
+	EMAIL_MAX_NUM = 64,	// [F-05b] = Server EMAIL_MAX_LEN (account.email varchar(64))
 	CHAT_MAX_NUM = 128,
 	PATH_NODE_MAX_NUM = 64,
 	SHOP_SIGN_MAX_LEN = 32,
@@ -639,6 +642,18 @@ typedef struct command_login3
     char	name[ID_MAX_NUM + 1];
     char	pwd[PASS_MAX_NUM + 1];
 } TPacketCGLogin3;
+
+// [F-05b] Registrierung im Client (Server: packet_structs.h TPacketCGAccountRegister, 125 Byte).
+// Nur ueber die Auth-Verbindung (CAccountConnector) nach dem Schluesseltausch (PHASE_AUTH).
+typedef struct command_account_register
+{
+	uint16_t	header;
+	uint16_t	length;
+	char	login[ID_MAX_NUM + 1];
+	char	passwd[PASS_MAX_NUM + 1];
+	char	email[EMAIL_MAX_NUM + 1];
+	char	language[LOGIN_LANGUAGE_MAX_LEN + 1];	// Sprache der Bestaetigungsmail
+} TPacketCGAccountRegister;
 
 typedef struct command_direct_enter
 {
@@ -1223,6 +1238,17 @@ typedef struct packet_login_failure
 	uint16_t	length;
 	char	szStatus[LOGIN_STATUS_MAX_LEN + 1];
 } TPacketGCLoginFailure;
+
+// [F-05b] Ergebnis der Registrierung (Server: TPacketGCAccountRegisterResult, 9 Byte). bResult wie
+// Server EAccountRegisterResult (0 OK, 1 OK_NO_CONFIRM, 2 DISABLED, 3 INVALID_LOGIN, 4 INVALID_PASSWORD,
+// 5 INVALID_EMAIL, 6 LOGIN_TAKEN, 7 EMAIL_TAKEN, 8 RATE_LIMIT, 9 BUSY, 10 ERROR) - Texte in root/uiregister.py
+typedef struct packet_account_register_result
+{
+	uint16_t	header;
+	uint16_t	length;
+	uint8_t		bResult;
+	uint32_t	dwDeleteCode;	// Loeschcode fuer Charaktere (7 Ziffern) bei OK, sonst 0
+} TPacketGCAccountRegisterResult;
 
 typedef struct command_player_create
 {

@@ -22,6 +22,10 @@ class CAccountConnector : public CNetworkStream, public CSingleton<CAccountConne
 		void ClearLoginInfo( void );
 
 		bool Connect(const char * c_szAddr, int iPort, const char * c_szAccountAddr, int iAccountPort);
+		// [F-05b] Registrierung: Verbindung zur Auth, nach dem Schluesseltausch CG::ACCOUNT_REGISTER statt
+		// CG::LOGIN3; Ergebnis an den Handler: OnRegisterResult(result, deleteCode)
+		bool ConnectForRegister(const char * c_szAccountAddr, int iAccountPort, const char * c_szLogin,
+				const char * c_szPassword, const char * c_szEmail, const char * c_szLanguage);
 		void Disconnect();
 		void Process();
 
@@ -46,6 +50,9 @@ class CAccountConnector : public CNetworkStream, public CSingleton<CAccountConne
 		bool __AuthState_RecvPhase();
 		bool __AuthState_RecvAuthSuccess();
 		bool __AuthState_RecvAuthFailure();
+		bool __AuthState_RecvRegisterResult();	// [F-05b]
+		bool __AuthState_SendRegister();		// [F-05b]
+		void __ClearRegisterInfo();				// [F-05b]
 
 		// Thin wrappers for __AnalyzePacket dispatch (delegates to CNetworkStream base)
 		bool __AuthState_RecvPingBase()          { return RecvPingPacket(); }
@@ -58,6 +65,14 @@ class CAccountConnector : public CNetworkStream, public CSingleton<CAccountConne
 		UINT m_eState;
 		std::string m_strID;
 		std::string m_strPassword;
+
+		// [F-05b] Registrierung (nur fuer die naechste Verbindung; Passwort wird nach dem Senden geloescht)
+		bool m_isRegister;
+		bool m_isRegisterWaiting;	// Paket gesendet, Antwort steht aus
+		std::string m_strRegLogin;
+		std::string m_strRegPassword;
+		std::string m_strRegEmail;
+		std::string m_strRegLanguage;
 
 		std::string m_strAddr;
 		int m_iPort;

@@ -304,6 +304,36 @@ PyObject* netConnectToAccountServer(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
+// [F-05b] net.ConnectToAccountServerForRegister(account_addr, account_port, login, password, email)
+// Registrierung ueber die Auth (Antwort: Handler von SetAccountConnectorHandler -> OnRegisterResult(result, deleteCode),
+// result -1 = Verbindung ohne Antwort getrennt; Verbindungsfehler -> OnConnectFailure)
+PyObject* netConnectToAccountServerForRegister(PyObject* poSelf, PyObject* poArgs)
+{
+	char* account_addr;
+	if (!PyTuple_GetString(poArgs, 0, &account_addr))
+		return Py_BuildException();
+
+	int account_port;
+	if (!PyTuple_GetInteger(poArgs, 1, &account_port))
+		return Py_BuildException();
+
+	char* szLogin;
+	if (!PyTuple_GetString(poArgs, 2, &szLogin))
+		return Py_BuildException();
+
+	char* szPassword;
+	if (!PyTuple_GetString(poArgs, 3, &szPassword))
+		return Py_BuildException();
+
+	char* szEmail;
+	if (!PyTuple_GetString(poArgs, 4, &szEmail))
+		return Py_BuildException();
+
+	CAccountConnector & rkAccountConnector = CAccountConnector::Instance();
+	rkAccountConnector.ConnectForRegister(account_addr, account_port, szLogin, szPassword, szEmail, GetLocaleName());
+	return Py_BuildNone();
+}
+
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 PyObject* netSetLoginInfo(PyObject* poSelf, PyObject* poArgs)
@@ -1460,6 +1490,7 @@ void initnet()
 		{ "ExitApplication",					netExitApplication,						METH_VARARGS },
 		{ "ConnectTCP",							netConnectTCP,							METH_VARARGS },
 		{ "ConnectToAccountServer",				netConnectToAccountServer,				METH_VARARGS },
+		{ "ConnectToAccountServerForRegister",	netConnectToAccountServerForRegister,	METH_VARARGS },	// [F-05b]
 
 		{ "SendSelectEmpirePacket",				netSendSelectEmpirePacket,				METH_VARARGS },
 		{ "SendSelectCharacterPacket",			netSendSelectCharacterPacket,			METH_VARARGS },

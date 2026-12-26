@@ -3,6 +3,10 @@
 #include "Packet.h"
 #include "PythonNetworkStream.h"
 
+// [F-05b] Wire-Groessen wie im Server (packet_structs.h, dort ebenfalls per static_assert)
+static_assert(sizeof(TPacketCGAccountRegister) == 125, "TPacketCGAccountRegister: wire size (server packet_structs.h)");
+static_assert(sizeof(TPacketGCAccountRegisterResult) == 9, "TPacketGCAccountRegisterResult: wire size (server packet_structs.h)");
+
 void CAccountConnector::SetHandler(PyObject* poHandler)
 {
 	m_poHandler = poHandler;
@@ -25,8 +29,80 @@ bool CAccountConnector::Connect(const char * c_szAddr, int iPort, const char * c
 	m_strAddr = c_szAddr;
 	m_iPort = iPort;
 	__OfflineState_Set();
+	__ClearRegisterInfo();	// [F-05b] normaler Login
+	m_isRegisterWaiting = false;
 
 	return CNetworkStream::Connect(c_szAccountAddr, iAccountPort);
+}
+
+// [F-05b] Registrierung: eigene Verbindung zur Auth (wie der Login), Daten nur bis zum Senden
+bool CAccountConnector::ConnectForRegister(const char * c_szAccountAddr, int iAccountPort, const char * c_szLogin,
+		const char * c_szPassword, const char * c_szEmail, const char * c_szLanguage)
+{
+	m_strAddr = "";
+	m_iPort = 0;
+	__OfflineState_Set();
+	__ClearRegisterInfo();
+
+	m_isRegister = true;
+	m_strRegLogin = c_szLogin;
+	m_strRegPassword = c_szPassword;
+	m_strRegEmail = c_szEmail;
+	m_strRegLanguage = c_szLanguage;
+
+	return CNetworkStream::Connect(c_szAccountAddr, iAccountPort);
+}
+
+void CAccountConnector::__ClearRegisterInfo()
+{
+	// Passwort ueberschreiben, bevor der String freigegeben wird
+	if (!m_strRegPassword.empty())
+		memset(&m_strRegPassword[0], 0, m_strRegPassword.size());
+	m_strRegPassword.clear();
+	m_strRegLogin.clear();
+	m_strRegEmail.clear();
+	m_strRegLanguage.clear();
+	m_isRegister = false;
+}
+
+bool CAccountConnector::__AuthState_SendRegister()
+{
+	TPacketCGAccountRegister kPacket{};
+	kPacket.header = CG::ACCOUNT_REGISTER;
+	kPacket.length = sizeof(kPacket);
+	strncpy(kPacket.login, m_strRegLogin.c_str(), sizeof(kPacket.login) - 1);
+	strncpy(kPacket.passwd, m_strRegPassword.c_str(), sizeof(kPacket.passwd) - 1);
+	strncpy(kPacket.email, m_strRegEmail.c_str(), sizeof(kPacket.email) - 1);
+	strncpy(kPacket.language, m_strRegLanguage.c_str(), sizeof(kPacket.language) - 1);
+
+	__ClearRegisterInfo();
+
+	const bool bSent = Send(sizeof(kPacket), &kPacket);
+	memset(kPacket.passwd, 0, sizeof(kPacket.passwd));
+	m_isRegisterWaiting = bSent;
+
+	if (!bSent)
+	{
+		Tracen(" CAccountConnector::__AuthState_SendRegister - Send Error");
+		return false;
+	}
+	return true;
+}
+
+bool CAccountConnector::__AuthState_RecvRegisterResult()
+{
+	TPacketGCAccountRegisterResult kPacket;
+	if (!Recv(sizeof(kPacket), &kPacket))
+		return false;
+
+	// wie bei LOGIN_FAILURE: Auth-Verbindung sofort schliessen, dann Python
+	m_isRegisterWaiting = false;
+	Disconnect();
+
+	if (m_poHandler)
+		PyCallClassMemberFunc(m_poHandler, "OnRegisterResult", Py_BuildValue("(ii)", (int) kPacket.bResult, (int) kPacket.dwDeleteCode));
+
+	return true;
 }
 
 void CAccountConnector::Disconnect()
@@ -95,6 +171,9 @@ bool CAccountConnector::__AuthState_Process()
 	if (!__AnalyzePacket(GC::LOGIN_FAILURE, sizeof(TPacketGCLoginFailure), &CAccountConnector::__AuthState_RecvAuthFailure))
 		return true;
 
+	if (!__AnalyzePacket(GC::ACCOUNT_REGISTER_RESULT, sizeof(TPacketGCAccountRegisterResult), &CAccountConnector::__AuthState_RecvRegisterResult))
+		return true;
+
 	if (!__AnalyzePacket(GC::KEY_CHALLENGE, sizeof(TPacketGCKeyChallenge), &CAccountConnector::__AuthState_RecvKeyChallengeBase))
 		return false;
 
@@ -123,6 +202,15 @@ bool CAccountConnector::__AuthState_RecvPhase()
 	}
 	else if (kPacketPhase.phase == PHASE_AUTH)
 	{
+		// [F-05b] Registrierung statt Login (erst jetzt: Schluesseltausch fertig, Verbindung verschluesselt)
+		if (m_isRegister)
+		{
+			if (!__AuthState_SendRegister())
+				return false;
+			__AuthState_Set();
+			return true;
+		}
+
 		TPacketCGLogin3 LoginPacket;
 		LoginPacket.header = CG::LOGIN3;
 		LoginPacket.length = sizeof(LoginPacket);
@@ -241,6 +329,8 @@ void CAccountConnector::__AuthState_Set()
 
 void CAccountConnector::OnConnectFailure()
 {
+	__ClearRegisterInfo();	// [F-05b]
+
 	if (m_poHandler)
 		PyCallClassMemberFunc(m_poHandler, "OnConnectFailure", Py_BuildValue("()"));
 
@@ -254,6 +344,16 @@ void CAccountConnector::OnConnectSuccess()
 
 void CAccountConnector::OnRemoteDisconnect()
 {
+	// [F-05b] Server hat ohne Antwort getrennt (z. B. zweite Anfrage, kaputtes Paket): Python informieren
+	if (m_isRegisterWaiting)
+	{
+		m_isRegisterWaiting = false;
+		if (m_poHandler)
+			PyCallClassMemberFunc(m_poHandler, "OnRegisterResult", Py_BuildValue("(ii)", -1, 0));
+		__OfflineState_Set();
+		return;
+	}
+
 	if (m_isWaitKey)
 	{
 		if (m_poHandler)
@@ -284,6 +384,8 @@ CAccountConnector::CAccountConnector()
 	m_iPort = 0;
 
 	SetLoginInfo("", "");
+	m_isRegister = false;	// [F-05b]
+	m_isRegisterWaiting = false;
 	SetRecvBufferSize(1024 * 128);
 	SetSendBufferSize(2048);
 	__Inialize();

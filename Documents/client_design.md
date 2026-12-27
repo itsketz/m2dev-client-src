@@ -109,6 +109,7 @@
 | `[C-DESIGN-f]` | `root`, `locale` + Ordner **`fonts/`** neben der `Metin2.exe` | Fenstertitel (Inventar, Charakter, Optionen, Handel, Lager, Gilde …) in Cinzel, silbern, mittig, nicht abgeschnitten; lange Titel (z. B. „Privaten Laden einrichten“) in Tahoma; Sprachen `ru`/`gr`/`ae` Tahoma; **Gegenprobe:** `fonts/` kurz umbenennen → Titel erscheinen in Tahoma (kein leerer Titel); `syserr.txt` ohne `FT_New_Face failed` |
 | `[C-DESIGN-g]` | `ETC`, `metin2_patch_w21_etc`, `metin2_patch_dss_box` | Inventar: Ausrüstungs-Puppe dunkel mit silbernem Umriss, Gegenstände darauf gut sichtbar; Reiter I/II (aktiv: roter Strich); Charakterfenster: Statuspunkte-Plus rot, Minus silbern, Gesichtsrahmen; Fertigkeitsfenster-Reiter; Ausrüstung eines anderen Spielers ansehen; Login/Laden/Charakterwahl laufen weiter ohne `syserr`-Fehler (35 alte Dateien entfernt) |
 | `[C-DESIGN-h]` | `ETC`, `uiscript`, `locale`, `root` | **Stern:** Titelleiste eines Fensters (Inventar, Optionen …) – kleiner Lichtstern am linken Anfang des roten Strichs, nicht über dem Titel; `ae`: rechts; Login: Maus über „Verbinden“ → Glanzstern oben rechts auf dem roten Knopf; Ladebildschirm: Stern läuft mit dem Ende des Ladebalkens mit. **Itemshop-Münze** unten links: goldener Drache auf dunkler Münze mit Goldring, sitzt mittig in der Fassung; Glanz läuft, Stern blitzt; Maus darüber → heller, Stern pulsiert; Klick öffnet weiter den Itemshop; Saison-Taskleisten unverändert; `syserr.txt` ohne Fehler zu `mall/sw2_over_*.sub`, `sw2_gauge_star.tga` |
+| `[F-15]` (Won) | `root`, `uiscript`, `locale`, `ETC` + neue `Metin2.exe` **mit neuem Server** | **Inventar** (1280×720, 1920×1080): Fenster 22 px höher, unten Yang-Zeile und darunter Won-Zeile mit rotem Sternsymbol, Zahl „1.234 Won“ rechtsbündig, nichts abgeschnitten, Tooltip über dem Won-Feld; `ae` einmal ansehen. **Handel**: unter jedem Yang-Feld ein Won-Feld mit Symbol, Klick auf das eigene öffnet „Won anbieten“. **Privatladen einrichten**: Gegenstand ablegen → Dialog mit Won- und Yang-Feld (Tab wechselt), Zeile „Verkaufspreis: 10 Won 5.000.000 Yang“; Tooltip/Kauffrage beim Käufer zeigt denselben Preis in Gold. `syserr.txt` ohne `LoadScriptFile`-Fehler |
 
 ---
 
@@ -195,6 +196,21 @@ Verworfen: Fenster-/ThinBoard-Ecken (Wiederholung, Tooltips), aktiver Reiter (DX
 
 **Itemshop-Münze** (`uiscript/taskbar.py` `RampageGauge`/`RampageGauge2`, 40×40, `delay 6`): Atlas `game/mall/mall.tga` (256×320, TGA 32 Bit). Normal = 16 Bilder in den bestehenden Rechtecken `00..16.sub` (Glanzband, dann Stern), Maus darüber = 8 neue Bilder (Zeilen 160–239) mit `game/mall/sw2_over_0..7.sub`, eingetragen in `uiscript/taskbar.py` und `locale/ae/ui/taskbar.py`. Gedrückt-Zustand gibt es im Layout nicht. Saison-Layouts (Ostern/Halloween/Valentin) unverändert. Vorschau: `h_taskbar_{vorher,neu,neu_over}_zoom.png`.
 
+
+### 4.7 Won-Anzeige (`[F-15]`, 27.12.2026)
+
+Neue UI-Elemente im Phase-2-Stil (dunkle Felder wie die vorhandenen `parameter_slot_*`, Silbertext, Gold für Geldbeträge):
+
+| Element | Datei(en) | Größe/Art | Vorschau |
+|---|---|---|---|
+| Won-Symbol | neu `ETC/ymir work/ui/game/windows/sw2_won_icon.tga` (Erzeuger `src:tools/design/gen_won_icon.py`) | 16×16 TGA 32 Bit: Goldrand `#d7a64a`/`#f0c46a`, roter Kern `#c8231b`, fünfzackiger Goldstern (Stern-Motiv des Logos, eigene Zeichnung) | `won_inventar_neu_zoom.png` |
+| Inventar | `uiscript/inventorywindow.py`, `locale/ae/ui/inventorywindow.py` | Fenster 565 → 587 px, Won-Zeile unter Yang | `won_inventar_{vorher,neu}_zoom.png` |
+| Handel | `uiscript/exchangedialog.py` | 167 → 188 px, je Seite ein Won-Feld (`parameter_slot_02` + Symbol) | `won_dialoge_neu_zoom.png` |
+| Preisdialog | neu `uiscript/priceinputdialog.py` (`uiCommon.PriceInputDialog`) | 220×134, zwei Eingaben (Won/Yang) mit Symbolen, Summenzeile | `won_dialoge_neu_zoom.png` |
+| Preise | `root/uitooltip.py`, `root/uishop.py`, `root/localeinfo.py` | „10 Won 5.000.000 Yang“ in `HIGH_PRICE_COLOR` (Gold) | `won_neu_1280x720.png` |
+
+Vorschau (Simulation, kein echter Client): `preview.py won` → `/tmp/f15/preview/`.
+
 ---
 
 ## 5. Werkzeuge (`src:tools/design/`)
@@ -202,4 +218,5 @@ Verworfen: Fenster-/ThinBoard-Ecken (Wiederholung, Tooltips), aktiver Reiter (DX
 - Seit Phase 2: `gen_assets.py <ausgabe> [a|b|…]` (Schritt wählbar, ohne Angabe alle; `b` braucht nur `assets/grain.png`), `check_assets.py <cl/assets> [ico] [--base <rev>]` (zusätzlich alle 98 Layouts + `root/*.py`, alle `.sub`-Rechtecke im Atlas, geänderte Bilder gleiche Größe/Format seit `<rev>`, nur **neu** fehlende Pfade zählen als Fehler), `preview.py [login|loading|b|…]` (allgemeiner uiscript-Nachbau `Sim` mit der Kachelung aus `root/ui.py`, Ausgabe `/tmp/cdesign2/preview`, „vorher“ aus der git-Revision vor dem Schritt).
 - `gen_assets.py` – erzeugt **alle** Phase-1-Bilder deterministisch (feste Seeds) aus dem Website-Build (`SW2_DESIGN_SRC`, Standard `/tmp/w01`: `input/starworld2_logo_original.png`, `assets/_logo_full_src.png`, `_logo_word_src.png`, `_dragon_src.png`, `icon-512.png`, `grain.png`; diese Quellen liegen **nicht** im Repo). Ausgabe nach `cl:assets/ETC/`, `cl:assets/uiloading/` bzw. `src/starworld2.ico` kopieren.
 - `check_assets.py <cl/assets> [ico]` – führt die Layouts für 6 Auflösungen aus, prüft alle Bildpfade gegen die Pack-Ordner und die Datei-Köpfe (TGA/JPG/ICO).
+- `gen_won_icon.py <ausgabe.tga> <vorschau.png>` (`[F-15]`) – Won-Symbol 16×16, deterministisch; `preview.py won` – Inventar/Handel/Preisdialog/Tooltip mit Won.
 - `preview.py` – Simulation des Login-/Ladebildschirms als PNG (`M2DEV_CLIENT`, `SW2_PREVIEW_OUT`); „vorher“ aus der git-Revision vor `[C-DESIGN-a]`.

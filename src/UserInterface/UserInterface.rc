@@ -108,7 +108,7 @@ END
 
 // Icon with lowest ID value placed first to ensure application icon
 // remains consistent on all systems.
-IDI_METIN2              ICON                    "metin2.ico"
+IDI_METIN2              ICON                    "starworld2.ico"
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -134,12 +134,12 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "CompanyName", "Ymir Entertainment"
-            VALUE "FileDescription", "Metin2Client"
+            VALUE "FileDescription", "StarWorld 2"
             VALUE "FileVersion",  VER_FILE_VERSION_STR "\0"
             VALUE "InternalName", "Metin2Client"
             VALUE "LegalCopyright", "Copyright (C) 2011"
             VALUE "OriginalFilename", "Metin2Client.exe"
-            VALUE "ProductName", "Metin2Client"
+            VALUE "ProductName", "StarWorld 2"
             VALUE "ProductVersion", "1, 0, 0, 1"
         END
     END
@@ -156,7 +156,7 @@ END
 
 STRINGTABLE
 BEGIN
-    IDS_APP_NAME                    "Metin 2"
+    IDS_APP_NAME                    "StarWorld 2"
     IDS_POSSESSIVE_MORPHENE         "'s"
     IDS_WARN_BAD_DRIVER             "Please update your graphics driver."
     IDS_WARN_NO_TNL                 "Your graphics card does not support 3D TnL hardware acceleration. The game may not run properly."

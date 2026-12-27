@@ -25,7 +25,7 @@
 #include "Locale.h"
 #include "GameType.h"
 
-#define APP_NAME "Metin 2"
+#define APP_NAME "StarWorld 2"
 
 enum
 {

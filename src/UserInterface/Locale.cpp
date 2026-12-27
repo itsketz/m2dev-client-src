@@ -172,6 +172,6 @@ void RestartClientIfRequested()
 	if (!bStarted)
 	{
 		const std::wstring text = Utf8ToWide(s_stRestartFailMessage.empty() ? "Please start the client again." : s_stRestartFailMessage);
-		MessageBoxW(nullptr, text.c_str(), L"Metin2", MB_OK | MB_ICONINFORMATION);
+		MessageBoxW(nullptr, text.c_str(), L"StarWorld 2", MB_OK | MB_ICONINFORMATION);
 	}
 }

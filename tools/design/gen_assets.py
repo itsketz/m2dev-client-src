@@ -1416,6 +1416,75 @@ def step_f():
     shutil.copyfile(lic, p("fonts", "OFL.txt"))
 
 
+# ---------------------------------------------------------------- [C-DESIGN-g] Inventar/Charakterfenster-Details
+def dark_remap(region, gain=1.0, gamma=1.25):
+    """Hintergrundbilder (Ausruestungs-Puppe): Helligkeit -> dunkles Warmgrau, helle Linien werden Silber."""
+    a = region.astype(np.float32)
+    lum = (a[..., :3] * np.array((0.299, 0.587, 0.114), np.float32)).sum(-1) / 255.0
+    t = np.clip(lum * gain, 0, 1) ** gamma
+    lo = np.array((0x0b, 0x0a, 0x09), np.float32)
+    hi = np.array((0xd9, 0xd6, 0xd0), np.float32)
+    a[..., :3] = lo * (1 - t[..., None]) + hi * t[..., None]
+    return np.clip(a, 0, 255).astype(np.uint8)
+
+
+def red_underline(arr):
+    """Aktiver Reiter: roter Strich unten (wie der Pinselstrich unter dem aktiven Website-Reiter)."""
+    h, w = arr.shape[:2]
+    a = arr.astype(np.float32)
+    for x in range(3, w - 3):
+        th = min(1.0, (x - 2) / 6.0, (w - 3 - x) / 6.0)
+        for k, y in enumerate((h - 3, h - 4)):
+            if a[y, x, 3] > 0:
+                f = th * (0.95 if k == 0 else 0.55)
+                a[y, x, :3] = a[y, x, :3] * (1 - f) + np.array(RED, np.float32) * f
+    return a.astype(np.uint8)
+
+
+WINDOWS_PARTS = {
+    "equipment_base": "dark", "box_face": "silver", "sliderbar": "silver", "sliderbar_cursor": "silver",
+    "btn_minus_up": "silver", "btn_minus_over": "silver", "btn_minus_down": "silver", "btn_minus_dis": "silver",
+    "btn_plus_up": "red", "btn_plus_over": "red", "btn_plus_down": "red",
+    "btn_bigplus_up": "red", "btn_bigplus_over": "red", "btn_bigplus_down": "red",
+}
+
+
+def step_g():
+    import io
+    import re
+    # Ausruestungs-Hintergrund des Inventars (Patch-Packs, 155x187, Format wie vorher: ohne Ring RGB, mit Ring RGBA)
+    for pack, name in (("metin2_patch_w21_etc", "equipment_bg_without_ring.tga"), ("metin2_patch_dss_box", "equipment_bg_with_ring.tga")):
+        raw = git_bytes("assets/%s/ymir work/ui/%s" % (pack, name))
+        src = Image.open(io.BytesIO(raw))
+        mode = src.mode
+        arr = np.asarray(src.convert("RGBA")).copy()
+        arr = dark_remap(arr, 1.15, 1.2)
+        out = Image.fromarray(arr, "RGBA").convert(mode)
+        # gleiches TGA-Format wie die Vorlage (Typ 10 = RLE, Typ 2 = unkomprimiert)
+        out.save(p(pack + "/ymir work/ui", name), format="TGA", compression="tga_rle" if raw[2] == 10 else None)
+    # windows.dds: Reiter, Gesichtsrahmen, Plus/Minus, Schieberegler, Ausruestungs-Puppe
+    tpl = git_bytes("assets/ETC/ymir work/ui/windows.dds")
+    atlas = read_dxt3(tpl).copy()
+    rects = sub_rects("ETC/ymir work/ui/game/windows", "windows.dds")
+    n = 0
+    for name, (l, t, r, b) in sorted(rects.items()):
+        m = re.match(r"(skill_)?tab_button(_small|_middle|_large)?_0([123])$", name)
+        region = atlas[t:b, l:r]
+        if m:
+            new = silver_remap(region, 0.08 if m.group(3) == "2" else 0.0)
+            if m.group(3) == "3" or (m.group(1) and m.group(3) == "2"):
+                new = red_underline(new)
+        elif name in WINDOWS_PARTS:
+            kind = WINDOWS_PARTS[name]
+            new = dark_remap(region, 1.15, 1.2) if kind == "dark" else (silver_remap(region) if kind == "silver" else recolor(region, RED))
+        else:
+            continue
+        atlas[t:b, l:r] = new
+        n += 1
+    write_dxt3(p("ETC/ymir work/ui", "windows.dds"), atlas, tpl)
+    print("windows.dds: %d Rechtecke neu von %d" % (n, len(rects)))
+
+
 def step_a():
     print("logo", logo_textures())
     login_board()
@@ -1429,7 +1498,7 @@ def step_a():
     icon(p("src", "starworld2.ico"))
 
 
-STEPS = {"a": step_a, "b": step_b, "c": step_c, "d": step_d, "e": step_e, "f": step_f}
+STEPS = {"a": step_a, "b": step_b, "c": step_c, "d": step_d, "e": step_e, "f": step_f, "g": step_g}
 
 if __name__ == "__main__":
     # Aufruf: gen_assets.py <ausgabe> [schritt ...]   (ohne Schritt: alle; a = Phase 1, b..g = Phase 2)

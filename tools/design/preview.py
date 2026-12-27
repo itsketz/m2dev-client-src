@@ -278,7 +278,7 @@ def render_loading(W, H, idx, pct=0.62):
 
 
 # ================================================================ Phase 2: allgemeiner uiscript-Nachbau
-PRE = {"b": "7922dc45", "c": "b9e8c603", "d": "606b9f77", "e": "a6063827", "f": "700b5534"}  # cl-Stand vor [C-DESIGN-b] (Vorher-Bilder)
+PRE = {"b": "7922dc45", "c": "b9e8c603", "d": "606b9f77", "e": "a6063827", "f": "700b5534", "g": "d039575c"}  # cl-Stand vor [C-DESIGN-b] (Vorher-Bilder)
 FONT_S = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 11)
 FONT_B = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11)
 
@@ -900,8 +900,16 @@ def run_f():
 	zoom("%s/b_fenster_vorher_f_1280x720.png" % OUT, (0, 150, 660, 360), 2, "%s/f_titel_zoom_vorher.png" % OUT)
 
 
+def run_g():
+	scene_b("vorher_g", PRE["g"])
+	scene_b("neu_g", None)
+	zoom("%s/b_fenster_neu_g_1280x720.png" % OUT, (1100, 110, 1280, 400), 3, "%s/g_inventar_zoom_neu.png" % OUT)
+	zoom("%s/b_fenster_vorher_g_1280x720.png" % OUT, (1100, 110, 1280, 400), 3, "%s/g_inventar_zoom_vorher.png" % OUT)
+	zoom("%s/b_fenster_neu_g_1280x720.png" % OUT, (20, 160, 280, 530), 2, "%s/g_charakter_zoom_neu.png" % OUT)
+
+
 if __name__ == "__main__":
-	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e", "f"]
+	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e", "f", "g"]
 	if "login" in steps:
 		for (W, H) in ((1920, 1080), (1280, 720)):
 			render_login(W, H, "server")
@@ -925,3 +933,5 @@ if __name__ == "__main__":
 		run_e()
 	if "f" in steps:
 		run_f()
+	if "g" in steps:
+		run_g()

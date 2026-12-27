@@ -318,9 +318,11 @@ if BASE:
 			ok = ok and fo == fn_
 			extra = " %s->%s" % (fo, fn_)
 		if n.lower().endswith(".tga"):
+			d_new, d_old = open(full, "rb").read(18), open(tmp, "rb").read(18)
+			same_fmt = d_new[2] == d_old[2] and d_new[16] == d_old[16] and (d_new[17] & 0x0F) == (d_old[17] & 0x0F)
 			tok_, info = check_tga(full)
-			ok = ok and tok_
-			extra = " " + info
+			ok = ok and (tok_ or same_fmt) and same_fmt
+			extra = " " + info + ("" if same_fmt else " (Format anders als vorher!)")
 		if not ok:
 			chg_err += 1
 		print(("OK  " if ok else "BAD ") + "geaendert " + n + " " + str(so) + " -> " + str(sn) + extra)

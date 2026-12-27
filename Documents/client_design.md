@@ -103,6 +103,7 @@
 | Schritt | Packs neu bauen | Was ansehen |
 |---|---|---|
 | `[C-DESIGN-b]` | `ETC`, `locale`, `root` | Inventar, Charakterfenster, Optionen, Handel, Lager: Rahmen ohne sichtbare Nähte bei verschiedenen Breiten/Höhen (Fenster mit Größenänderung, z. B. Chatprotokoll/Gildenfenster), rote Eckmarken nur links oben/rechts unten; Titelleiste mit rotem Strich, Schließen-Knopf sitzt in der Vertiefung; **Arabisch (`ae`)**: Knopf links, Strich gespiegelt; Tooltip (Gegenstand, Fertigkeit) dunkel und gut lesbar, Boni blau, Preise gold; Ziel-HP-Balken (`ui.Gauge`), Bildlauf-Griff, Eingabefelder (SlotBar) eingelassen; Auswahl in Listen rot statt blau; `syserr.txt` |
+| `[C-DESIGN-c]` | `ETC` | alle Dialoge mit Knöpfen (Optionen, Systemmenü, Frage-/Eingabe-Dialoge, Handel, Shop): Knöpfe dunkel, Über-Zustand mit rotem Strich, gedrückt dunkler, Beschriftung lesbar; Schließen-× (über: rot); Bildlauf-Pfeile/-Griffe; Inventar-/Lager-Slots quadratisch dunkel, Symbole darauf gut sichtbar; Schnellleiste: Deckel über Fertigkeiten (über: gold, gesperrt: abgedunkelt); Wertefelder im Charakterfenster; Gilden-Haken; Ziffern und Abklingzeit-Effekte **unverändert** |
 
 ---
 
@@ -145,7 +146,7 @@
 | Reichswahl/Erstellung | `introempire.dds` (512×1024), `intro/empire/*.sub`, `uiscript/selectempirewindow.py`, `createcharacterwindow.py` | DDS | Reichskarten in den Website-Reichsfarben |
 | Aufräumen | unbenutzte `intro/login/{metin2_logo_*,copyright,background_alpha}.sub`, `intrologin.dds`, `intro/loading/{00..23,gauge_*,loading}.sub`, `introloading.dds` | – | kleiner Pack |
 
-Werkzeuge: TGA mit Pillow (unkomprimiert, 32 Bit); DDS mit Pillow 13 (hier getestet: Schreiben `pixel_format="DXT1/DXT3/DXT5"`, BC7 nur lesen) – Atlas dekodieren, Rechtecke aus den `.sub`-Dateien gezielt neu zeichnen, wieder als DXT3 speichern. Vorher/Nachher immer über `tools/design/preview.py`-artige Simulation und unter Windows prüfen.
+Werkzeuge: TGA mit Pillow (unkomprimiert, 32 Bit); DDS: **nicht** mit Pillow 13 schreiben (DXT3-Alpha fehlerhaft, s. DONE `[C-DESIGN-c]`) – eigener Kodierer `gen_assets.write_dxt3` – Atlas dekodieren, Rechtecke aus den `.sub`-Dateien gezielt neu zeichnen, wieder als DXT3 speichern. Vorher/Nachher immer über `tools/design/preview.py`-artige Simulation und unter Windows prüfen.
 
 ### 4.4 Schritte (je ein Unterschritt, einzeln abnehmbar)
 
@@ -165,7 +166,8 @@ Werkzeuge: TGA mit Pillow (unkomprimiert, 32 Bit); DDS mit Pillow 13 (hier getes
 | Schritt | Stand | Commits | Vorschau (Simulation, nicht im Repo) |
 |---|---|---|---|
 | `[C-DESIGN-b]` | **erledigt 27.12.2026** – 36 Bilder in `pattern/` (+ `ae`-Titelleiste), `ui.py` (`HexColor`, ThinBoard-Fläche, Auswahl, SlotBar/Bar3D), `uitooltip.py`-Palette; Details DONE | `cl@a96cf76f`, `src@faeb0d6` | `/tmp/cdesign2/preview/b_*.png` |
-| `[C-DESIGN-c]` … `[C-DESIGN-g]` | offen | – | – |
+| `[C-DESIGN-c]` | **erledigt 27.12.2026** – `public.dds`: 66 von 118 Rechtecken neu (Knöpfe, Schließen/Minimieren, Bildlauf, Wertefelder, Slots, Haken), Geometrie unverändert, eigener DXT3-Kodierer | `cl@e7db0ce2`, `src@e900182` | `/tmp/cdesign2/preview/c_*.png` |
+| `[C-DESIGN-d]` … `[C-DESIGN-g]` | offen | – | – |
 
 Farbwahl Tooltip (Abweichung vom Plan 4.1): Boni (`POSITIVE_COLOR`) **blau `#9ccaf0`** statt Jade – so zeigt die Website die Boni in der Ausrüstungsliste (`.item-list ul`), Spiel und Website sehen damit gleich aus; Jade `#8fe0b6` für „Fertigkeit steigerbar“.
 

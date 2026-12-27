@@ -270,6 +270,12 @@ def render_loading(W, H, idx, pct=0.62):
 	gf = load(full["image"])
 	gf = gf.crop((0, 0, int(gf.width * pct), gf.height))
 	canvas.alpha_composite(gf, (gx + int(full["x"]), gy + int(full["y"])))
+	try:
+		head = find(gb["children"], "GageHead")  # [C-DESIGN-h]: Position wie introloading.__SetGage
+	except Exception:
+		head = None
+	if head:
+		paste_clip(canvas, load(head["image"]), gx + 70 + int(336 * pct) - 15, gy + int(head["y"]))
 	d = ImageDraw.Draw(canvas)
 	d.text((8, H - 18), "SIMULATION Ladebildschirm %d (%dx%d, %d %%) - kein echter Client" % (idx, W, H, pct * 100), fill=(255, 255, 0, 255), font=FONT)
 	out = "%s/loading%d_%dx%d.png" % (OUT, idx, W, H)
@@ -908,8 +914,87 @@ def run_g():
 	zoom("%s/b_fenster_neu_g_1280x720.png" % OUT, (20, 160, 280, 530), 2, "%s/g_charakter_zoom_neu.png" % OUT)
 
 
+PRE["h"] = "e1ed9251"  # cl-Stand vor [C-DESIGN-h]
+
+
+def scene_taskbar(tag, rev, over=False, W=1280, H=720):
+	"""Taskleiste links: Itemshop-Muenze (RampageGauge bzw. RampageGauge2 = Maus darueber)."""
+	c = world_bg(W, H, 9)
+	sim = Sim(rev)
+	tb = load_ui_script("uiscript/uiscript/taskbar.py", W, H, rev)
+	sim.window(c, tb, W, H, hide=("RampageGauge",) if over else ("RampageGauge2",))
+	return c
+
+
+def h_states(rev_old):
+	"""Zustandstafel 4x: Titelleiste links, roter Knopf (ueber), Muenze normal (16 Bilder) / ueber (8), Ladebalken-Kopf."""
+	sim_o, sim_n = Sim(rev_old), Sim(None)
+	c = Image.new("RGBA", (520, 250), (24, 22, 20, 255))
+	for row, sim in enumerate((sim_o, sim_n)):
+		y = 8 + row * 30
+		sim.titlebar(c, 8, y, 160)
+		comp(c, sim.img("d:/ymir work/ui/intro/login/sw2_btn_red_02.tga"), 180, y)
+		sim.text(c, 280, y + 4, ("vorher" if row == 0 else "neu"), (255, 255, 0))
+	tb = src_at("uiscript/uiscript/taskbar.py", None)
+	ani = re.findall(r'ROOT \+ "(mall/[^"]+)"', tb)
+	normal = [a for a in ani if not a.startswith("mall/sw2_over")]
+	overs = [a for a in ani if a.startswith("mall/sw2_over")]
+	old_frames = re.findall(r'ROOT \+ "(mall/[^"]+)"', src_at("uiscript/uiscript/taskbar.py", rev_old))[:16]
+	for i, a in enumerate(old_frames[::2]):
+		comp(c, sim_o.img("d:/ymir work/ui/game/" + a), 8 + i * 44, 72)
+	for i, a in enumerate(normal[::2]):
+		comp(c, sim_n.img("d:/ymir work/ui/game/" + a), 8 + i * 44, 116)
+	for i, a in enumerate(overs):
+		comp(c, sim_n.img("d:/ymir work/ui/game/" + a), 8 + i * 44, 160)
+	g = load("d:/ymir work/ui/intro/loading/sw2_gauge_full.tga").crop((0, 0, 200, 30))
+	comp(c, load("d:/ymir work/ui/intro/loading/sw2_gauge_empty.tga").crop((0, 0, 260, 30)), 8, 206)
+	comp(c, g, 8, 206)
+	comp(c, load("d:/ymir work/ui/intro/loading/sw2_gauge_star.tga"), 8 + 200 - 15, 206 + 14 - 10)
+	c = c.resize((c.width * 3, c.height * 3), Image.NEAREST)
+	d = ImageDraw.Draw(c)
+	for y, t in ((72, "Muenze vorher (jedes 2. Bild)"), (116, "Muenze neu, normal (jedes 2. Bild)"), (160, "Muenze neu, Maus darueber (8 Bilder)"), (206, "Ladebalken-Kopf (Stern)")):
+		d.text((1075, y * 3 + 50), t, fill=(255, 255, 0, 255), font=FONT_L)
+	mark(c, "SIMULATION [C-DESIGN-h] Zustaende 3x vergroessert - echte Bilddateien, kein echter Client")
+	out = "%s/h_zustaende.png" % OUT
+	c.convert("RGB").save(out)
+	print(out)
+
+
+def run_h():
+	rev = PRE["h"]
+	for tag, r in (("vorher", rev), ("neu", None)):
+		c = world_bg(1280, 720)
+		sim = Sim(r)
+		bx, by = 330, 40
+		sim.board(c, bx, by, 300, 120)
+		sim.titlebar(c, bx + 8, by + 7, 300 - 15)
+		sim.text_center(c, bx + 8, by + 10, 285, "Optionen", sim.title_rgb, sim.title_font)
+		sim.board(c, bx + 320, by, 240, 120)
+		sim.titlebar(c, bx + 328, by + 7, 240 - 15)
+		sim.text_center(c, bx + 328, by + 10, 225, "Lager", sim.title_rgb, sim.title_font)
+		mark(c, "SIMULATION %s [C-DESIGN-h] Titelleiste - kein echter Client" % tag)
+		c.crop((320, 30, 900, 180)).resize((1160, 300), Image.NEAREST).convert("RGB").save("%s/h_titel_%s_zoom.png" % (OUT, tag))
+		print("%s/h_titel_%s_zoom.png" % (OUT, tag))
+		for over in (False, True):
+			if tag == "vorher" and over:
+				continue
+			c = scene_taskbar(tag, r, over)
+			z = c.crop((0, 720 - 60, 240, 720)).resize((960, 240), Image.NEAREST)
+			mark(z, "SIMULATION %s%s Taskleiste links 4x - kein echter Client" % (tag, " (Maus darueber)" if over else ""), top=True)
+			fn = "%s/h_taskbar_%s%s_zoom.png" % (OUT, tag, "_over" if over else "")
+			z.convert("RGB").save(fn)
+			print(fn)
+		c = scene_taskbar(tag, r)
+		mark(c, "SIMULATION %s [C-DESIGN-h] Taskleiste 1280x720 - kein echter Client" % tag, top=True)
+		c.convert("RGB").save("%s/h_taskbar_%s_1280x720.png" % (OUT, tag))
+	render_loading(1920, 1080, 0, 0.62)
+	render_loading(1280, 720, 2, 0.35)
+	render_login(1280, 720, "login")
+	h_states(rev)
+
+
 if __name__ == "__main__":
-	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e", "f", "g"]
+	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e", "f", "g", "h"]
 	if "login" in steps:
 		for (W, H) in ((1920, 1080), (1280, 720)):
 			render_login(W, H, "server")
@@ -935,3 +1020,5 @@ if __name__ == "__main__":
 		run_f()
 	if "g" in steps:
 		run_g()
+	if "h" in steps:
+		run_h()

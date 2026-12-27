@@ -237,6 +237,9 @@ def button(w, h, kind, state):
     # Ecken leicht abrunden
     for (x, y) in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
         im.putpixel((x, y), (0, 0, 0, 0))
+    if kind == "red" and state == 2:
+        # [C-DESIGN-h] Glanzstern aus dem Logo auf der oberen Kante (nur Ueber-Zustand)
+        paste_star(im, w - 12, 2, logo_star(21, 11, 10.0, 5.0))
     return im
 
 
@@ -567,6 +570,8 @@ def titlebar_set():
             edge = y in (2, 19) or x in (64 + 13, 64 + 30)
             a[y, x, :3] = (0x2a, 0x25, 0x23) if edge else a[y, x, :3] * 0.55
     img = rgba(a)
+    # [C-DESIGN-h] Stern aus dem Logo: der Pinselstrich "zuendet" am Stern (wie die Flare-Linie unter dem Schriftzug)
+    paste_star(img, 9, 19, logo_star(25, 15, 12.0, 7.0))
     d = "ETC/ymir work/ui/pattern"
     parts = {"left": img.crop((0, 0, 32, 32)), "center": img.crop((32, 0, 64, 32)), "right": img.crop((64, 0, 96, 32))}
     for k, im in parts.items():
@@ -1485,6 +1490,187 @@ def step_g():
     print("windows.dds: %d Rechtecke neu von %d" % (n, len(rects)))
 
 
+# ---------------------------------------------------------------- [C-DESIGN-h] Stern und Drachen-Muenze aus dem Logo
+# Der Stern im "A" des Logos liegt auf der silbernen Schrift (Flare ueber den Buchstaben-Strichen) und laesst sich
+# nicht sauber freistellen -> hier nachgezeichnet: 4-Punkt-Stern, lange waagrechte Flare-Arme, kuerzere senkrechte,
+# weiss-gelber Kern, Gold -> Orange (Farben im Original gemessen: Kern #ffde66/#fff8de, Arme #ffd66e, Schein #f08610).
+STAR_CORE = (255, 248, 222)
+STAR_GOLD = (255, 214, 110)
+STAR_GLOW = (240, 134, 16)
+
+
+def logo_star(w, h, rx, ry, glow=1.0, S=8):
+    """Stern w x h (Mitte = Bildmitte), Armlaengen rx (waagrecht) / ry (senkrecht) in Pixeln."""
+    W, H = w * S, h * S
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    cx, cy = (W - 1) / 2.0, (H - 1) / 2.0
+    dx, dy = np.abs(xx - cx) / S, np.abs(yy - cy) / S
+    k = max(1.0, ry / 4.0)
+
+    def arm(along, across, length, width):
+        t = np.clip(along / length, 0, 1)
+        wid = width * (1 - t) ** 1.6 + 0.12
+        return np.exp(-(across / wid) ** 2) * (1 - t) ** 1.3
+
+    harm = arm(dx, dy, rx, 0.9 * k)
+    varm = arm(dy, dx, ry, 0.7 * k)
+    r = np.sqrt(dx ** 2 + dy ** 2)
+    core = np.exp(-(r / max(0.9, ry * 0.18)) ** 2)
+    halo = np.exp(-(r / max(1.5, ry * 0.55)) ** 2) * 0.55 * glow
+    arms = np.maximum(harm, varm)
+    inten = np.clip(np.maximum(arms, core) + halo * (1 - core), 0, 1)
+    hot = np.clip(np.maximum(core, arms ** 2.2), 0, 1)
+    col = np.array(STAR_GLOW, np.float32) * (1 - arms[..., None]) + np.array(STAR_GOLD, np.float32) * arms[..., None]
+    col = col * (1 - hot[..., None]) + np.array(STAR_CORE, np.float32) * hot[..., None]
+    a = np.zeros((H, W, 4), np.float32)
+    a[..., :3] = col
+    a[..., 3] = inten * 255
+    return rgba(a).resize((w, h), Image.LANCZOS)
+
+
+def paste_star(img, cx, cy, star, strength=1.0):
+    """Stern mit Mitte (cx, cy) auf img legen, Raender abgeschnitten."""
+    if strength < 1.0:
+        sa = np.asarray(star).astype(np.float32)
+        sa[..., 3] *= strength
+        star = rgba(sa)
+    x0, y0 = cx - star.width // 2, cy - star.height // 2
+    l, t = max(0, -x0), max(0, -y0)
+    r, b = min(star.width, img.width - x0), min(star.height, img.height - y0)
+    if r > l and b > t:
+        img.alpha_composite(star.crop((l, t, r, b)), (x0 + l, y0 + t))
+
+
+def gauge_star():
+    """Kopf des Ladebalkens (introloading.py setzt ihn an das Ende der Fuellung)."""
+    save_tga(logo_star(31, 21, 15.0, 8.0), p("ETC/ymir work/ui/intro/loading", "sw2_gauge_star.tga"))
+
+
+COIN_R = 18.6       # Muenze 40x40 in der Fassung von taskbar/gauge.sub (Innenradius 20)
+DRAGON_CROP = (150, 120, 560, 490)   # Kopf + Maehne aus _dragon_src.png (560x560)
+DRAGON_EYE = (416, 305)              # Auge im Quellbild
+
+
+def dragon_coin(over=False, S=8):
+    """Itemshop-Muenze: dunkle Scheibe mit Goldring (Licht von links oben), goldener Logo-Drache, dunkler Rand."""
+    w = 40
+    W, c, R = w * S, w * S / 2.0, COIN_R
+    yy, xx = np.mgrid[0:W, 0:W].astype(np.float32)
+    r = np.sqrt((xx - c + 0.5) ** 2 + (yy - c + 0.5) ** 2) / S
+    ang = np.arctan2(yy - c, xx - c)
+    a = np.zeros((W, W, 4), np.float32)
+    shadow = np.clip(R + 1.4 - r, 0, 1)
+    ring = np.clip(R - r, 0, 1) * np.clip(r - (R - 3.0), 0, 1)
+    inner = np.clip((R - 3.0) - r, 0, 1)
+    light = 0.5 + 0.5 * np.cos(ang + 2.3)
+    lo = np.array((0x6e, 0x4a, 0x16), np.float32)
+    hi = np.array(GOLD_HI if over else GOLD, np.float32)
+    ringcol = lo * (1 - light[..., None]) + hi * light[..., None]
+    # Fase: innen eine dunkle Kerbe, aussen eine helle Kante
+    ringcol *= np.where((r > R - 3.0) & (r < R - 2.2), 0.55, 1.0)[..., None]
+    t = np.clip(r / (R - 3.0), 0, 1)[..., None]
+    fc = np.array((0x30, 0x12, 0x0c), np.float32) * (1 - t) + np.array(INK, np.float32) * t
+    if over:
+        fc = fc + np.array((0x46, 0x16, 0x08), np.float32) * (1 - t) ** 2
+    col = fc * inner[..., None] + ringcol * ring[..., None]
+    a[..., :3] = col / np.maximum(inner + ring, 1e-3)[..., None]
+    a[..., 3] = np.maximum(shadow * 235, np.maximum(ring, inner) * 255)
+    a[..., :3] *= np.where(inner + ring > 0.01, 1.0, 0.0)[..., None]
+    coin = rgba(a)
+    # Drache
+    d = Image.open(os.path.join(SRC, "assets/_dragon_src.png")).convert("RGBA").crop(DRAGON_CROP)
+    dw = int((R - 3.0) * 2 * S * 1.04)
+    dh = int(round(d.height * dw / d.width))
+    sc = dw / d.width
+    d = d.resize((dw, dh), Image.LANCZOS)
+    da = np.asarray(d).astype(np.float32)
+    lum = da[..., :3].mean(-1, keepdims=True)
+    da[..., :3] = np.clip((da[..., :3] - lum) * 1.15 + lum * (1.22 if over else 1.12), 0, 255)
+    d = rgba(da)
+    sh = Image.new("RGBA", d.size, (8, 5, 3, 0))
+    sh.putalpha(d.split()[3].filter(ImageFilter.MaxFilter(2 * S - 1)).point(lambda v: int(v * 0.85)))
+    lay = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    pos = (int(c - dw / 2 + 0.6 * S), int(c - dh / 2 + 0.4 * S))
+    lay.alpha_composite(sh, pos)
+    lay.alpha_composite(d, pos)
+    # gluehendes Auge wie im Logo
+    ex = pos[0] + (DRAGON_EYE[0] - DRAGON_CROP[0]) * sc
+    ey = pos[1] + (DRAGON_EYE[1] - DRAGON_CROP[1]) * sc
+    eye = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    ImageDraw.Draw(eye).ellipse((ex - 1.3 * S, ey - 0.9 * S, ex + 1.3 * S, ey + 0.9 * S), fill=(255, 120, 30, 255))
+    lay.alpha_composite(eye.filter(ImageFilter.GaussianBlur(0.5 * S)))
+    mask = Image.new("L", (W, W), 0)
+    ImageDraw.Draw(mask).ellipse((c - (R - 2.6) * S, c - (R - 2.6) * S, c + (R - 2.6) * S, c + (R - 2.6) * S), fill=255)
+    la = np.asarray(lay).astype(np.float32)
+    la[..., 3] *= np.asarray(mask, np.float32) / 255.0
+    coin.alpha_composite(rgba(la))
+    return coin.resize((w, w), Image.LANCZOS)
+
+
+def coin_frame(base, sheen=None, star=0.0, star_img=None):
+    """sheen: Lage (-1..1) eines schraegen Glanzbands; star: Staerke des Glanzsterns auf dem Ring (rechts oben)."""
+    a = np.asarray(base).astype(np.float32)
+    if sheen is not None:
+        yy, xx = np.mgrid[0:40, 0:40].astype(np.float32)
+        u = ((xx - 20) + (yy - 20) * 0.6) / 24.0 - sheen
+        band = np.exp(-(u / 0.16) ** 2) * 0.45
+        lum = (a[..., :3] * np.array((0.299, 0.587, 0.114), np.float32)).sum(-1) / 255.0
+        f = (band * np.clip(lum * 1.6, 0, 1))[..., None]
+        a[..., :3] = a[..., :3] * (1 - f) + np.array(STAR_CORE, np.float32) * f
+    im = rgba(a)
+    if star > 0:
+        ang = math.radians(-50)
+        paste_star(im, int(round(20 + (COIN_R - 1.5) * math.cos(ang))), int(round(20 + (COIN_R - 1.5) * math.sin(ang))), star_img, star)
+    return im
+
+
+MALL_ANI = ("00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "11", "12", "13", "14", "15", "16")  # wie uiscript/taskbar.py
+MALL_OVER_N = 8
+MALL_OVER_TOP = 160   # freier Bereich in mall.tga (Zeilen 128..319 ungenutzt)
+
+
+def mall_coin():
+    """game/mall/mall.tga (256x320): die 17 Rechtecke 00..16 (RampageGauge, 16 Bilder, delay 6) und 8 neue
+    Rechtecke sw2_over_0..7 (RampageGauge2 = Maus darueber). Rest des Atlas bleibt byte-gleich."""
+    import io
+    raw = git_bytes("assets/ETC/ymir work/ui/game/mall/mall.tga")
+    atlas = np.asarray(Image.open(io.BytesIO(raw)).convert("RGBA")).copy()
+    rects = sub_rects("ETC/ymir work/ui/game/mall", "mall.tga")
+    base, base_over = dragon_coin(False), dragon_coin(True)
+    st = logo_star(21, 17, 10.0, 7.0)
+    frames = []
+    for k in range(len(MALL_ANI)):
+        sheen = -1.3 + k * 0.42 if k <= 6 else None            # Glanz laeuft einmal ueber die Muenze
+        star = math.sin(math.pi * (k - 7) / 5.0) if 7 <= k <= 11 else 0.0   # danach blitzt der Stern auf
+        frames.append(coin_frame(base, sheen, max(0.0, star), st))
+    seq = dict(zip(MALL_ANI, frames))
+    seq["10"] = seq["09"]   # 10.sub wird vom Layout nicht benutzt
+    for name, im in seq.items():
+        l, t, r, b = rects[name]
+        assert (r - l, b - t) == (40, 40), name
+        atlas[t:b, l:r] = np.asarray(im)
+    out_rects = []
+    for k in range(MALL_OVER_N):
+        pulse = 0.65 + 0.35 * math.sin(2 * math.pi * k / MALL_OVER_N)
+        im = coin_frame(base_over, None, pulse, st)
+        l, t = (k % 6) * 40, MALL_OVER_TOP + (k // 6) * 40
+        atlas[t:t + 40, l:l + 40] = np.asarray(im)
+        out_rects.append((l, t, l + 40, t + 40))
+    d = "ETC/ymir work/ui/game/mall"
+    Image.fromarray(atlas, "RGBA").save(p(d, "mall.tga"), format="TGA", compression=None)
+    for k, (l, t, r, b) in enumerate(out_rects):
+        with open(p(d, "sw2_over_%d.sub" % k), "w", newline="\n") as fh:
+            fh.write('title subImage\nversion 2.0\nimage "mall.tga"\nleft %d\ntop %d\nright %d\nbottom %d' % (l, t, r, b))
+    print("mall.tga: %d Bilder + %d Ueber-Bilder" % (len(seq), MALL_OVER_N))
+
+
+def step_h():
+    titlebar_set()     # Stern am Pinselstrich (auch RTL)
+    buttons()          # roter Knopf, Ueber-Zustand: Glanzstern
+    gauge_star()       # Kopf des Ladebalkens
+    mall_coin()        # Itemshop-Muenze mit Logo-Drache
+
+
 def step_a():
     print("logo", logo_textures())
     login_board()
@@ -1498,10 +1684,10 @@ def step_a():
     icon(p("src", "starworld2.ico"))
 
 
-STEPS = {"a": step_a, "b": step_b, "c": step_c, "d": step_d, "e": step_e, "f": step_f, "g": step_g}
+STEPS = {"a": step_a, "b": step_b, "c": step_c, "d": step_d, "e": step_e, "f": step_f, "g": step_g, "h": step_h}
 
 if __name__ == "__main__":
-    # Aufruf: gen_assets.py <ausgabe> [schritt ...]   (ohne Schritt: alle; a = Phase 1, b..g = Phase 2)
+    # Aufruf: gen_assets.py <ausgabe> [schritt ...]   (ohne Schritt: alle; a = Phase 1, b..g = Phase 2, h = Stern/Drachen-Muenze)
     os.makedirs(OUT, exist_ok=True)
     for s in (sys.argv[2:] or sorted(STEPS)):
         STEPS[s]()

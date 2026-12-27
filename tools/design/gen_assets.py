@@ -1006,6 +1006,153 @@ def step_c():
     print("public.dds: %d Rechtecke neu, %d Bestand" % (len(changed), len(rects) - len(changed)))
 
 
+# ---------------------------------------------------------------- [C-DESIGN-d] Charakterwahl/-erstellung, Reichswahl
+SELECT_STAGE_X = 0.57  # Figuren stehen in der Mitte des Viewports x 270..W (introselect.CharacterRenderer) -> 1920: 1095 px
+
+
+def select_background():
+    """1920x1080: Rauch, Pagode/Berge aus dem Logo des Inhabers, dunkler Steinboden in Perspektive, warmer Lichtkreis
+    unter den Figuren (weich, damit er bei 4:3 bis 21:9 passt), Glut."""
+    W, H = 1920, 1080
+    bg = smoky_background(W, H, 404, glow_at=(SELECT_STAGE_X, 0.05), red=0.35)
+    pag, pm = owner_crop((1080, 50, 1500, 305), (820, 498), alpha=0.70, feather=50)
+    lighten_paste(bg, pag, pm, (int(W * SELECT_STAGE_X) - 410, 70))
+    mnt, mm = owner_crop((0, 170, 380, 355), (760, 370), alpha=0.85, feather=50)
+    lighten_paste(bg, mnt, mm, (-40, 250))
+    mnt2, mm2 = owner_crop((0, 170, 380, 355), (700, 340), alpha=0.75, feather=50)
+    lighten_paste(bg, mnt2.transpose(Image.FLIP_LEFT_RIGHT), mm2.transpose(Image.FLIP_LEFT_RIGHT), (W - 660, 280))
+    a = np.asarray(bg).astype(np.float32)
+    horizon = int(H * 0.60)
+    vx, vy = W * SELECT_STAGE_X, H * 0.47
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    below = np.clip((yy - horizon + 30) / 110.0, 0, 1) ** 1.3
+    # Boden: Steinplatten aus Perspektivlinien (leicht unregelmaessig, wie von Hand gesetzt), weiche Flecken
+    fn = np.asarray(Image.fromarray(tile_noise(W // 4, H // 4, 4401, 14.0), "F").resize((W, H), Image.BICUBIC), np.float32)
+    floor = np.zeros((H, W, 3), np.float32) + np.array((24, 21, 18), np.float32) + fn[..., None] * 4.0
+    lines = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(lines)
+    rng = np.random.default_rng(4402)
+    for k in range(-14, 15):
+        x_bottom = vx + k * 300 + rng.uniform(-40, 40)
+        d.line((vx + (x_bottom - vx) * (horizon - vy) / (H - vy), horizon, x_bottom, H), fill=int(rng.uniform(150, 230)), width=3)
+    z = 1.0
+    while True:
+        y = vy + (H - vy) / z
+        if y < horizon + 6:
+            break
+        d.line((0, y + rng.uniform(-3, 3), W, y + rng.uniform(-3, 3)), fill=int(rng.uniform(140, 220)), width=3)
+        z += 0.5
+    lines = np.asarray(lines.filter(ImageFilter.GaussianBlur(1.4)), np.float32) / 255.0
+    depth = np.clip((yy - horizon) / (H - horizon), 0, 1)
+    fade = (0.25 + 0.75 * depth)
+    floor -= (lines * fade)[..., None] * 18.0
+    hl = np.roll(lines, 2, axis=0)
+    floor += (np.clip(hl - lines, 0, 1) * fade)[..., None] * np.array((0x4a, 0x44, 0x3e), np.float32)[None, None, :] * 0.22
+    # Lichtkreis unter den Figuren
+    glow = radial(W, H, vx, H * 0.80, W * 0.30, H * 0.22)
+    floor += glow[..., None] * np.array((150, 70, 40), np.float32)[None, None, :] * 0.55
+    floor += glow[..., None] ** 2 * np.array((240, 196, 106), np.float32)[None, None, :] * 0.10
+    # Dunst am Horizont
+    haze = np.exp(-((yy - horizon) / 45.0) ** 2)
+    a = a * (1 - below[..., None]) + floor * below[..., None]
+    a += haze[..., None] * np.array((60, 52, 46), np.float32)[None, None, :] * 0.35
+    vig = radial(W, H, W / 2, H / 2, W * 0.9, H * 1.0)
+    a *= (0.6 + 0.4 * vig)[..., None]
+    a += grain(W, H, 0.05)[..., None] * 30
+    out = embers(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB"), 13, 70, (0, H * 0.3, W, H))
+    out.save(p("ETC/ymir work/ui/intro/select", "sw2_select_bg.jpg"), quality=90)
+
+
+def brush_arrow(w, h, state, left):
+    """Pfeilknopf aus dem roten Pinselstrich (Website/Logo, brush-stroke.png) mit silbernem Winkel an der Spitze."""
+    src = Image.open(os.path.join(SRC, "assets/brush-stroke.png")).convert("RGBA")
+    src = src.crop(src.getbbox())
+    S = 4
+    im = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
+    br = src.resize((int(w * S * 0.96), int(h * S * 0.92)), Image.LANCZOS)
+    a = np.asarray(br).astype(np.float32)
+    f = {1: 0.78, 2: 1.0, 3: 0.55}[state]
+    a[..., :3] *= f
+    a[..., 3] *= {1: 0.92, 2: 1.0, 3: 0.95}[state]
+    br = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
+    dy = S if state == 3 else 0
+    im.alpha_composite(br, ((w * S - br.width) // 2, (h * S - br.height) // 2 + dy))
+    d = ImageDraw.Draw(im)
+    col = (0xf4, 0xf2, 0xee, 255) if state == 2 else SILVER + (255,)
+    cx, cy = w * S * 0.80, h * S * 0.40 + dy
+    r = h * S * 0.20
+    d.line((cx - r * 0.7, cy - r, cx + r * 0.3, cy, cx - r * 0.7, cy + r), fill=(0, 0, 0, 170), width=int(4.2 * S), joint="curve")
+    d.line((cx - r * 0.7, cy - r, cx + r * 0.3, cy, cx - r * 0.7, cy + r), fill=col, width=int(2.4 * S), joint="curve")
+    im = im.resize((w, h), Image.LANCZOS)
+    # Pinselstrich zeigt nach rechts oben -> fuer "links" spiegeln
+    return im.transpose(Image.FLIP_LEFT_RIGHT) if left else im
+
+
+def recolor(region, target, keep_outline=True):
+    """Einfaerben mit Erhalt der Helligkeit (Struktur bleibt), helle unbunte Umrisslinien werden Silber."""
+    a = region.astype(np.float32)
+    rgb = a[..., :3]
+    lum = (rgb * np.array((0.299, 0.587, 0.114), np.float32)).sum(-1) / 255.0
+    sat = (rgb.max(-1) - rgb.min(-1)) / np.maximum(rgb.max(-1), 1)
+    t = np.array(target, np.float32)
+    lo, hi = np.percentile(lum[a[..., 3] > 0], (5, 95)) if (a[..., 3] > 0).any() else (0, 1)
+    ln = np.clip((lum - lo) / max(1e-3, hi - lo), 0, 1)
+    new = t[None, None, :] * (0.30 + 0.85 * ln[..., None])
+    if keep_outline:
+        outline = (lum > 0.78) & (sat < 0.25)
+        new = np.where(outline[..., None], np.array(SILVER, np.float32) * np.clip(lum[..., None] * 1.05, 0, 1), new)
+    a[..., :3] = np.clip(new, 0, 255)
+    return a.astype(np.uint8)
+
+
+def empire_assets():
+    d = "ETC/ymir work/ui/intro/pattern"
+    # Hintergrund-Kachel 128 (vorher rotes Muster): rauchig dunkel mit leichtem Rot
+    n = tile_noise(128, 128, 4501, 10.0) * 0.7 + tile_noise(128, 128, 4502, 3.0) * 0.3
+    g = grain_tile(128, 128, 3, 77)
+    a = np.zeros((128, 128, 4), np.float32)
+    for i, (c, s) in enumerate(((26, 9.0), (17, 5.0), (15, 4.0))):
+        a[..., i] = c + n * s + g * 4.0
+    a[..., 3] = 255
+    save_tga(rgba(a), p(d, "background_pattern.tga"))
+    # Leiste oben/unten (64x64, Zeilen 0..45 deckend wie vorher, waagrecht einfarbig -> Kachelbreite egal)
+    a = np.zeros((64, 64, 4), np.float32)
+    a[:46, :, :3] = (9, 8, 7)
+    a[:46, :, :3] += grain_tile(64, 46, 9, 1)[..., None] * 3.0
+    a[:46, :, 3] = 255
+    a[0, :, :3] = a[44, :, :3] = RULE
+    a[45, :, :3] = (4, 4, 3)
+    a[1, :, :3] = a[1, :, :3] * 0.7 + np.array(GOLD, np.float32) * 0.3
+    a[43, :, :3] = a[43, :, :3] * 0.7 + np.array(GOLD, np.float32) * 0.3
+    save_tga(rgba(a), p(d, "line_pattern.tga"))
+    # introempire.dds: Karte und Reichsflaechen in den Website-Reichsfarben, Fahnen unveraendert
+    tpl = git_bytes("assets/ETC/ymir work/ui/introempire.dds")
+    atlas = read_dxt3(tpl).copy()
+    rects = sub_rects("ETC/ymir work/ui/intro/empire", "introempire.dds")
+    colors = {"atlas": (0x6a, 0x5a, 0x45), "empirearea_a": (0xc8, 0x23, 0x1b), "empirearea_b": (0xd9, 0xa6, 0x2a), "empirearea_c": (0x3d, 0x7f, 0xd0)}
+    for name, col in colors.items():
+        l, t, r, b = rects[name]
+        atlas[t:b, l:r] = recolor(atlas[t:b, l:r], col, keep_outline=(name != "atlas"))
+    write_dxt3(p("ETC/ymir work/ui", "introempire.dds"), atlas, tpl)
+    # introselect.dds: Pfeilknoepfe (Drachen-Pfeile der Charakterwahl, Pfeile der Reichswahl) aus dem Pinselstrich
+    tpl = git_bytes("assets/ETC/ymir work/ui/introselect.dds")
+    atlas = read_dxt3(tpl).copy()
+    rects = sub_rects("ETC/ymir work/ui/intro/select", "introselect.dds")
+    for name, (l, t, r, b) in rects.items():
+        import re
+        m = re.match(r"(dragon_)?(left|right)_button_0([123])$", name)
+        if not m:
+            continue  # background_alpha (Abdunklung) bleibt
+        atlas[t:b, l:r] = 0
+        atlas[t:b, l:r] = np.asarray(brush_arrow(r - l, b - t, int(m.group(3)), m.group(2) == "left"))
+    write_dxt3(p("ETC/ymir work/ui", "introselect.dds"), atlas, tpl)
+
+
+def step_d():
+    select_background()
+    empire_assets()
+
+
 def step_a():
     print("logo", logo_textures())
     login_board()
@@ -1019,7 +1166,7 @@ def step_a():
     icon(p("src", "starworld2.ico"))
 
 
-STEPS = {"a": step_a, "b": step_b, "c": step_c}
+STEPS = {"a": step_a, "b": step_b, "c": step_c, "d": step_d}
 
 if __name__ == "__main__":
     # Aufruf: gen_assets.py <ausgabe> [schritt ...]   (ohne Schritt: alle; a = Phase 1, b..g = Phase 2)

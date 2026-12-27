@@ -278,7 +278,7 @@ def render_loading(W, H, idx, pct=0.62):
 
 
 # ================================================================ Phase 2: allgemeiner uiscript-Nachbau
-PRE = {"b": "7922dc45", "c": "b9e8c603"}  # cl-Stand vor [C-DESIGN-b] (Vorher-Bilder)
+PRE = {"b": "7922dc45", "c": "b9e8c603", "d": "606b9f77"}  # cl-Stand vor [C-DESIGN-b] (Vorher-Bilder)
 FONT_S = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 11)
 FONT_B = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11)
 
@@ -504,6 +504,9 @@ class Sim:
 		elif t in ("image", "expanded_image", "ani_image"):
 			path = e.get("image") or e["images"][0]
 			im = self.img(path)
+			if "rect" in e:
+				l_, t_, r_, b_ = (float(v) for v in e["rect"])
+				im = tiled(im, im.width * (1 + r_ + l_), im.height * (1 + b_ + t_))
 			if "x_scale" in e:
 				im = im.resize((max(1, int(im.width * float(e["x_scale"]))), max(1, int(im.height * float(e["y_scale"])))), Image.BILINEAR)
 			comp(c, im, x, y)
@@ -777,8 +780,62 @@ def run_c():
 	zoom("%s/c_knoepfe_neu_1280x720.png" % OUT, (560, 20, 1010, 440), 2, "%s/c_knoepfe_neu_zoom.png" % OUT)
 
 
+def figure_placeholder(c, W, H):
+	"""Platzhalter fuer die 3D-Figur: Mitte des Viewports x 270..W (introselect.CharacterRenderer), Hoehe geschaetzt."""
+	cx = (W + 270) // 2
+	h = int(H * 0.42)
+	top = int(H * 0.80) - h
+	d = ImageDraw.Draw(c)
+	d.ellipse((cx - h * 0.09, top, cx + h * 0.09, top + h * 0.17), outline=(255, 255, 0, 160), width=2)
+	d.rectangle((cx - h * 0.14, top + h * 0.19, cx + h * 0.14, top + h * 0.62), outline=(255, 255, 0, 160), width=2)
+	d.rectangle((cx - h * 0.11, top + h * 0.62, cx + h * 0.11, top + h), outline=(255, 255, 0, 160), width=2)
+	d.text((cx - 60, top + h + 6), "3D-Figur (Lage geschaetzt)", fill=(255, 255, 0, 200), font=FONT)
+
+
+def scene_select(tag, rev, W, H, create=False):
+	c = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+	sim = Sim(rev)
+	if create:
+		win = load_ui_script("uiscript/uiscript/createcharacterwindow.py", W, H, rev)
+		hide = ("name_assassin", "name_sura", "name_shaman", "hth_button", "int_button", "str_button", "dex_button")
+		texts = {"character_name_value": "", "hth_value": "6", "int_value": "3", "str_value": "6", "dex_value": "3"}
+	else:
+		win = load_ui_script("uiscript/uiscript/selectcharacterwindow.py", W, H, rev)
+		hide = ("name_assassin", "name_sura", "name_shaman", "EmpireFlag_B", "EmpireFlag_C", "create_button")
+		texts = {"EmpireName": "Shinsoo", "GuildName": "Himmelsglut", "character_name_value": "Drachenherz", "character_level_value": "118",
+		         "character_play_time_value": "1260", "character_hth_value": "70", "character_int_value": "20", "character_str_value": "90", "character_dex_value": "50"}
+	sim.window(c, win, W, H, hide=hide, texts=texts)
+	figure_placeholder(c, W, H)
+	what = "Erstellung" if create else "Charakterwahl"
+	mark(c, "SIMULATION %s [C-DESIGN-d] %s %dx%d - uiscript + echte Bilder, 3D-Figur nur Platzhalter, kein echter Client" % (tag, what, W, H))
+	out = "%s/d_%s_%s_%dx%d.png" % (OUT, "erstellung" if create else "charakterwahl", tag, W, H)
+	c.convert("RGB").save(out)
+	print(out)
+
+
+def scene_empire(tag, rev, W, H):
+	c = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+	sim = Sim(rev)
+	win = load_ui_script("uiscript/uiscript/selectempirewindow.py", W, H, rev)
+	sim.window(c, win, W, H, hide=("EmpireArea_B", "EmpireArea_C", "EmpireAreaFlag_B", "EmpireAreaFlag_C", "EmpireFlag_B", "EmpireFlag_C"))
+	mark(c, "SIMULATION %s [C-DESIGN-d] Reichswahl %dx%d (Shinsoo gewaehlt) - kein echter Client" % (tag, W, H))
+	out = "%s/d_reichswahl_%s_%dx%d.png" % (OUT, tag, W, H)
+	c.convert("RGB").save(out)
+	print(out)
+
+
+def run_d():
+	scene_select("vorher", PRE["d"], 1920, 1080)
+	for (W, H) in ((1920, 1080), (1280, 720), (1024, 768), (2560, 1080)):
+		scene_select("neu", None, W, H)
+	scene_select("neu", None, 1280, 720, create=True)
+	scene_empire("vorher", PRE["d"], 1920, 1080)
+	scene_empire("neu", None, 1920, 1080)
+	scene_empire("neu", None, 1280, 720)
+
+
 if __name__ == "__main__":
-	steps = sys.argv[1:] or ["login", "loading", "b", "c"]
+	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d"]
 	if "login" in steps:
 		for (W, H) in ((1920, 1080), (1280, 720)):
 			render_login(W, H, "server")
@@ -796,3 +853,5 @@ if __name__ == "__main__":
 		run_b()
 	if "c" in steps:
 		run_c()
+	if "d" in steps:
+		run_d()

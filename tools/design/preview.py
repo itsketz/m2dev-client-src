@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""cl:[C-DESIGN-a] SIMULATION des Login-/Ladebildschirms (kein echter Client!).
-Liest die Positionen aus uiscript/loginwindow.py bzw. loadingwindow.py (exec wie der PythonScriptLoader)
-und setzt die echten Bilddateien aus dem Repo zusammen. Schrift: DejaVu Sans statt Tahoma."""
+"""cl:[C-DESIGN-a]/[C-DESIGN-b..g] SIMULATION von Client-Bildschirmen (kein echter Client!).
+Liest die Positionen aus den uiscript-Dateien (exec wie der PythonScriptLoader) und setzt die echten
+Bilddateien aus dem Repo zusammen (Board/ThinBoard/TitleBar/Gauge wie in root/ui.py gekachelt).
+Schrift: DejaVu Sans statt Tahoma. Aufruf: preview.py [login|loading|b|c|d|e|f|g ...] (ohne: alles)."""
 import os
 import re
 import subprocess
@@ -13,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 CL = os.environ.get("M2DEV_CLIENT", "/home/claude/m2dev-client")
 A = CL + "/assets"
 UI = A + "/ETC/ymir work/ui/"
-OUT = os.environ.get("SW2_PREVIEW_OUT", "/tmp/cdesign/preview")
+OUT = os.environ.get("SW2_PREVIEW_OUT", "/tmp/cdesign2/preview")
 os.makedirs(OUT, exist_ok=True)
 
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 11)
@@ -27,33 +28,67 @@ for fn in ("locale_interface.txt", "locale_game.txt"):
 			DE[parts[0]] = parts[1]
 
 
+_RES = {}
+_IDX = {}
+
+
+def _index(git_rev):
+	"""klein geschriebener Pfad (wie PackMaker) -> echter Pfad unter assets/ (Platte oder git-Revision)."""
+	if git_rev not in _IDX:
+		idx = {}
+		if git_rev:
+			out = subprocess.run(["git", "-C", CL, "ls-tree", "-r", "--name-only", git_rev, "assets/"], capture_output=True, text=True).stdout
+			names = [n[len("assets/"):] for n in out.splitlines()]
+		else:
+			names = []
+			for dp, _, fns in os.walk(A):
+				for fn in fns:
+					names.append(os.path.relpath(os.path.join(dp, fn), A).replace(os.sep, "/"))
+		for n in sorted(names):
+			pack, _, rel = n.partition("/")
+			idx.setdefault(rel.lower(), n)
+		_IDX[git_rev] = idx
+	return _IDX[git_rev]
+
+
 def resolve(path, git_rev=None):
-	"""d:/ymir work/... -> Datei im Repo (aktueller Stand oder git-Revision)."""
-	p = path.lower()
-	if p.startswith("d:/ymir work/"):
-		rel = "ymir work/" + p[len("d:/ymir work/"):]
-		for pack in os.listdir(A):
-			cand = os.path.join(A, pack, rel)
-			if git_rev:
-				r = subprocess.run(["git", "-C", CL, "show", "%s:assets/%s/%s" % (git_rev, pack, rel)], capture_output=True)
-				if r.returncode == 0:
-					tmp = "/tmp/sw2_old_" + re.sub(r"[^a-z0-9.]", "_", rel)
-					open(tmp, "wb").write(r.stdout)
-					return tmp
-			elif os.path.exists(cand):
-				return cand
-	raise FileNotFoundError(path)
+	"""d:/ymir work/... bzw. locale/... -> Datei im Repo (aktueller Stand oder git-Revision)."""
+	key = (path.lower(), git_rev)
+	if key in _RES:
+		return _RES[key]
+	p = path.lower().replace("\\", "/")
+	rel = "ymir work/" + p[len("d:/ymir work/"):] if p.startswith("d:/ymir work/") else p
+	n = _index(git_rev).get(rel)
+	if n is None:
+		raise FileNotFoundError(path)
+	if git_rev:
+		data = subprocess.run(["git", "-C", CL, "show", "%s:assets/%s" % (git_rev, n)], capture_output=True).stdout
+		f = "/tmp/sw2_old_%s_" % re.sub(r"[^a-z0-9]", "_", git_rev.lower()) + re.sub(r"[^a-z0-9.]", "_", rel)
+		open(f, "wb").write(data)
+	else:
+		f = os.path.join(A, n)
+	_RES[key] = f
+	return f
+
+
+_IMG = {}
 
 
 def load(path, git_rev=None):
 	"""Bild laden; .sub wird wie CGraphicSubImage aufgeloest (Rechteck aus dem Atlas)."""
+	key = (path.lower(), git_rev)
+	if key in _IMG:
+		return _IMG[key]
 	f = resolve(path, git_rev)
 	if f.endswith(".sub"):
-		tok = dict(re.findall(r'^(\w+)\s+"?([^"\n]+?)"?\s*$', open(f).read(), re.M))
+		tok = {k.lower(): v for k, v in re.findall(r'^(\w+)\s+"?([^"\n]+?)"?\s*$', open(f, errors="replace").read(), re.M)}
 		base = os.path.dirname(path) + "/" if tok["version"] == "2.0" else "d:/ymir work/ui/"
 		img = load(base + tok["image"].lower(), git_rev)
-		return img.crop((int(tok["left"]), int(tok["top"]), int(tok["right"]), int(tok["bottom"])))
-	return Image.open(f).convert("RGBA")
+		img = img.crop((int(tok["left"]), int(tok["top"]), int(tok["right"]), int(tok["bottom"])))
+	else:
+		img = Image.open(f).convert("RGBA")
+	_IMG[key] = img
+	return img
 
 
 def exec_script(path, w, h, source=None):
@@ -242,15 +277,471 @@ def render_loading(W, H, idx, pct=0.62):
 	print(out)
 
 
-if __name__ == "__main__":
+# ================================================================ Phase 2: allgemeiner uiscript-Nachbau
+PRE = {"b": "7922dc45"}  # cl-Stand vor [C-DESIGN-b] (Vorher-Bilder)
+FONT_S = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 11)
+FONT_B = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11)
+
+
+def src_at(rel, rev):
+	"""Quelltext einer Datei unter assets/ (aktuell oder git-Revision)."""
+	if rev:
+		return subprocess.run(["git", "-C", CL, "show", "%s:assets/%s" % (rev, rel)], capture_output=True, text=True).stdout
+	return open(os.path.join(A, rel), encoding="utf-8", errors="replace").read()
+
+
+def gen_color(r, g, b, a=1.0):
+	"""wie CGraphicBase::GetColor: (BYTE)(255*f) - abgeschnitten."""
+	return tuple(int(255.0 * v) for v in (r, g, b, a))
+
+
+def hexcolor(rgb, alpha=1.0):
+	return gen_color((((rgb >> 16) & 255) + 0.5) / 255.0, (((rgb >> 8) & 255) + 0.5) / 255.0, ((rgb & 255) + 0.5) / 255.0, alpha)
+
+
+def py_colors(source):
+	"""NAME = grp.GenerateColor(...)/ui.HexColor(...)/HexColor(...)/0xAARRGGBB/ANDERER_NAME -> RGBA."""
+	out = {}
+	for m in re.finditer(r"^\s*(\w+)\s*=\s*(.+?)\s*(?:#.*)?$", source, re.M):
+		name, val = m.group(1), m.group(2)
+		g = re.match(r"grp\.GenerateColor\(([^)]*)\)", val)
+		h = re.match(r"(?:ui\.)?HexColor\((0x[0-9a-fA-F]+)(?:,\s*([\d.]+))?\)", val)
+		if g:
+			out[name] = gen_color(*[float(x) for x in g.group(1).split(",")])
+		elif h:
+			out[name] = hexcolor(int(h.group(1), 16), float(h.group(2) or 1.0))
+		elif re.match(r"0x[0-9a-fA-F]{8}$", val):
+			v = int(val, 16)
+			out[name] = ((v >> 16) & 255, (v >> 8) & 255, v & 255, (v >> 24) & 255)
+		elif val in out:
+			out[name] = out[val]
+	return out
+
+
+def comp(canvas, im, x, y):
+	"""alpha_composite mit Beschneiden an allen Raendern."""
+	x, y = int(x), int(y)
+	if x >= canvas.width or y >= canvas.height or x + im.width <= 0 or y + im.height <= 0:
+		return
+	cx0, cy0 = max(0, -x), max(0, -y)
+	crop = im.crop((cx0, cy0, min(im.width, canvas.width - x), min(im.height, canvas.height - y)))
+	canvas.alpha_composite(crop, (max(0, x), max(0, y)))
+
+
+def tiled(im, w, h):
+	"""ExpandedImageBox.SetRenderingRect > 0: Textur wird wiederholt (Wrap)."""
+	w, h = max(0, int(w)), max(0, int(h))
+	t = Image.new("RGBA", (max(1, w), max(1, h)), (0, 0, 0, 0))
+	for yy in range(0, h, im.height):
+		for xx in range(0, w, im.width):
+			t.paste(im, (xx, yy))
+	return t.crop((0, 0, max(1, w), max(1, h)))
+
+
+def fill(canvas, x, y, w, h, rgba):
+	if w > 0 and h > 0:
+		comp(canvas, Image.new("RGBA", (int(w), int(h)), tuple(rgba)), x, y)
+
+
+class Sim:
+	"""Zeichnet uiscript-Fenster wie root/ui.py (Board, ThinBoard, TitleBar, HorizontalBar, Gauge, Slots ...)."""
+
+	def __init__(self, rev=None, rtl=False):
+		self.rev = rev
+		self.rtl = rtl
+		ui_src = src_at("root/ui.py", rev)
+		self.uicol = py_colors(ui_src)
+		m = re.search(r"BOARD_COLOR = grp\.GenerateColor\(([^)]*)\)", ui_src)
+		self.thin_color = gen_color(*[float(v) for v in m.group(1).split(",")])
+		self.slot3d = (self.uicol.get("SLOT3D_DARK_COLOR", gen_color(0.2, 0.2, 0.2)), self.uicol.get("SLOT3D_LIGHT_COLOR", gen_color(0.7, 0.7, 0.7)), self.uicol.get("SLOT3D_FILL_COLOR", gen_color(0, 0, 0)))
+
+	def img(self, path):
+		return load(path, self.rev)
+
+	# --- Basisklassen aus ui.py
+	def board(self, c, x, y, w, h):
+		P = "d:/ymir work/ui/pattern/board_"
+		w, h = max(64, w), max(64, h)
+		comp(c, tiled(self.img(P + "base.tga"), w - 64, h - 64), x + 32, y + 32)
+		comp(c, tiled(self.img(P + "line_top.tga"), w - 64, 32), x + 32, y)
+		comp(c, tiled(self.img(P + "line_bottom.tga"), w - 64, 32), x + 32, y + h - 32)
+		comp(c, tiled(self.img(P + "line_left.tga"), 32, h - 64), x, y + 32)
+		comp(c, tiled(self.img(P + "line_right.tga"), 32, h - 64), x + w - 32, y + 32)
+		comp(c, self.img(P + "corner_lefttop.tga"), x, y)
+		comp(c, self.img(P + "corner_righttop.tga"), x + w - 32, y)
+		comp(c, self.img(P + "corner_leftbottom.tga"), x, y + h - 32)
+		comp(c, self.img(P + "corner_rightbottom.tga"), x + w - 32, y + h - 32)
+
+	def thinboard(self, c, x, y, w, h):
+		P = "d:/ymir work/ui/pattern/thinboard_"
+		w, h = max(32, w), max(32, h)
+		fill(c, x + 16, y + 16, w - 32, h - 32, self.thin_color)
+		comp(c, tiled(self.img(P + "line_top.tga"), w - 32, 16), x + 16, y)
+		comp(c, tiled(self.img(P + "line_bottom.tga"), w - 32, 16), x + 16, y + h - 16)
+		comp(c, tiled(self.img(P + "line_left.tga"), 16, h - 32), x, y + 16)
+		comp(c, tiled(self.img(P + "line_right.tga"), 16, h - 32), x + w - 16, y + 16)
+		comp(c, self.img(P + "corner_lefttop.tga"), x, y)
+		comp(c, self.img(P + "corner_righttop.tga"), x + w - 16, y)
+		comp(c, self.img(P + "corner_leftbottom.tga"), x, y + h - 16)
+		comp(c, self.img(P + "corner_rightbottom.tga"), x + w - 16, y + h - 16)
+
+	def titlebar(self, c, x, y, w):
+		w = max(64, w)
+		P = "locale/ae/ui/pattern/titlebar_" if self.rtl else "d:/ymir work/ui/pattern/titlebar_"
+		comp(c, self.img(P + "left.tga"), x, y)
+		comp(c, tiled(self.img(P + "center.tga"), w - 64, 32), x + 32, y)
+		comp(c, self.img(P + "right.tga"), x + w - 32, y)
+		btn = self.img("d:/ymir work/ui/public/close_button_01.sub")
+		comp(c, btn, x + 3 if self.rtl else x + w - btn.width - 3, y + 3)
+
+	def hbar(self, c, x, y, w):
+		w = max(96, w)
+		P = "d:/ymir work/ui/pattern/horizontalbar_"
+		comp(c, self.img(P + "left.tga"), x, y)
+		comp(c, tiled(self.img(P + "center.tga"), w - 64, 32), x + 32, y)
+		comp(c, self.img(P + "right.tga"), x + w - 32, y)
+
+	def gauge(self, c, x, y, w, color, pct=0.7):
+		P = "d:/ymir work/ui/pattern/gauge_"
+		comp(c, self.img(P + "slot_left.tga"), x, y)
+		comp(c, tiled(self.img(P + "slot_center.tga"), w - 32, 8), x + 16, y)
+		comp(c, self.img(P + "slot_right.tga"), x + w - 16, y)
+		gw = int((w - 24) * pct)
+		if gw > 0:
+			comp(c, tiled(self.img(P + color + ".tga"), gw, 8), x + 12, y)
+
+	def bar3d(self, c, x, y, w, h):
+		d = ImageDraw.Draw(c)
+		dark, light, center = self.slot3d
+		fill(c, x, y, w, h, center)
+		d.line((x, y, x + w, y), fill=tuple(dark))
+		d.line((x, y, x, y + h), fill=tuple(dark))
+		d.line((x, y + h, x + w, y + h), fill=tuple(light))
+		d.line((x + w, y, x + w, y + h), fill=tuple(light))
+
+	def scrollbar(self, c, x, y, h, kind="scrollbar"):
+		pre = {"scrollbar": "scrollbar_", "thin_scrollbar": "scrollbar_thin_"}.get(kind, "scrollbar_")
+		up = self.img("d:/ymir work/ui/public/%sup_button_01.sub" % pre)
+		dn = self.img("d:/ymir work/ui/public/%sdown_button_01.sub" % pre)
+		if kind == "scrollbar":
+			self.bar3d(c, x, y + 17, 15, h - 17 * 2 - 2)
+			P = "d:/ymir work/ui/pattern/scrollbar_"
+			th = 40
+			comp(c, self.img(P + "top.tga"), x + 3, y + 17 + 3)
+			comp(c, tiled(self.img(P + "middle.tga"), 16, th - 8), x + 3, y + 17 + 7)
+			comp(c, self.img(P + "bottom.tga"), x + 3, y + 17 + 3 + th - 4)
+		else:
+			comp(c, self.img("d:/ymir work/ui/public/scrollbar_thin_middle_button_01.sub"), x, y + up.height + 2)
+		comp(c, up, x, y)
+		comp(c, dn, x, y + h - dn.height)
+
+	def text(self, c, x, y, s, rgb, font=FONT_S, outline=False):
+		d = ImageDraw.Draw(c)
+		if outline:
+			for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+				d.text((x + ox, y + oy), s, fill=(0, 0, 0, 255), font=font)
+		d.text((x, y), s, fill=tuple(rgb[:3]) + (255,), font=font)
+
+	# --- uiscript-Baum
+	def size_of(self, e):
+		t = e.get("type", "window")
+		if t in ("image", "expanded_image", "ani_image"):
+			path = e.get("image") or (e.get("images") or [None])[0]
+			try:
+				im = self.img(path)
+				return im.width, im.height
+			except Exception:
+				return 0, 0
+		if t in ("button", "radio_button", "toggle_button", "drag_button"):
+			try:
+				im = self.img(e["default_image"])
+				return im.width, im.height
+			except Exception:
+				return int(e.get("width", 0)), int(e.get("height", 0))
+		if t == "titlebar":
+			return max(64, int(e.get("width", 0))), 23
+		if t == "horizontalbar":
+			return max(96, int(e.get("width", 0))), 17
+		if t == "text":
+			return 0, 0
+		return int(e.get("width", 0)), int(e.get("height", 0))
+
+	def place(self, e, px, py, pw, ph):
+		w, h = self.size_of(e)
+		x, y = int(e.get("x", 0)), int(e.get("y", 0))
+		if e.get("all_align") and e.get("type") != "text":
+			return px + (pw - w) // 2 + x, py + (ph - h) // 2 + y, w, h
+		ha, va = e.get("horizontal_align"), e.get("vertical_align")
+		ax = px + (pw - w) // 2 + x if ha == "center" else (px + pw - x if ha == "right" else px + x)
+		ay = py + (ph - h) // 2 + y if va == "center" else (py + ph - y if va == "bottom" else py + y)
+		return ax, ay, w, h
+
+	def draw(self, c, e, px, py, pw, ph, hide=(), texts=None):
+		if e.get("name") in hide:
+			return
+		t = e.get("type", "window")
+		x, y, w, h = self.place(e, px, py, pw, ph)
+		texts = texts or {}
+		if t == "board":
+			self.board(c, x, y, w, h)
+		elif t == "board_with_titlebar":
+			self.board(c, x, y, w, h)
+			self.titlebar(c, x + 8, y + 7, w - 15)
+			if e.get("title"):
+				self.text_center(c, x + 8, y + 7 + 4 - 1, w - 15, e["title"], (255, 255, 255))
+		elif t == "thinboard":
+			self.thinboard(c, x, y, w, h)
+		elif t == "titlebar":
+			self.titlebar(c, x, y, w)
+		elif t == "horizontalbar":
+			self.hbar(c, x, y, w)
+		elif t == "gauge":
+			self.gauge(c, x, y, w, e.get("color", "red"))
+		elif t in ("slotbar",):
+			self.bar3d(c, x, y, w, h)
+		elif t in ("scrollbar", "thin_scrollbar", "small_thin_scrollbar"):
+			self.scrollbar(c, x, y, int(e.get("size", h or 100)), t)
+		elif t in ("image", "expanded_image", "ani_image"):
+			path = e.get("image") or e["images"][0]
+			im = self.img(path)
+			if "x_scale" in e:
+				im = im.resize((max(1, int(im.width * float(e["x_scale"]))), max(1, int(im.height * float(e["y_scale"])))), Image.BILINEAR)
+			comp(c, im, x, y)
+		elif t in ("button", "radio_button", "toggle_button", "drag_button"):
+			if "default_image" not in e:
+				for ch in e.get("children", ()):
+					self.draw(c, ch, x, y, w, h, hide, texts)
+				return
+			im = self.img(e["default_image"])
+			comp(c, im, x, y)
+			if e.get("text"):
+				col = e.get("text_color")
+				rgb = (col >> 16 & 255, col >> 8 & 255, col & 255) if isinstance(col, int) else (255, 255, 255)
+				self.text_center(c, x, y + (im.height - 12) // 2 - 1, im.width, e["text"], rgb)
+		elif t == "grid_table":
+			if e.get("image"):
+				im = self.img(e["image"])
+				for j in range(int(e["y_count"])):
+					for i in range(int(e["x_count"])):
+						comp(c, im, x + i * int(e["x_step"]) + i * int(e.get("x_blank", 0)), y + j * int(e["y_step"]) + j * int(e.get("y_blank", 0)))
+		elif t == "slot":
+			if e.get("image"):
+				im = self.img(e["image"])
+				for sl in e["slot"]:
+					comp(c, im, x + int(sl["x"]), y + int(sl["y"]))
+		elif t == "bar":
+			col = e.get("color", 0)
+			fill(c, x, y, w, h, ((col >> 16) & 255, (col >> 8) & 255, col & 255, (col >> 24) & 255 or 255))
+		elif t == "line":
+			col = e.get("color", 0xffffffff)
+			ImageDraw.Draw(c).line((x, y, x + w, y + h), fill=((col >> 16) & 255, (col >> 8) & 255, col & 255, 255))
+		elif t == "text":
+			s = texts.get(e.get("name"), e.get("text", ""))
+			if s:
+				rgb = (int(e["r"] * 255), int(e["g"] * 255), int(e["b"] * 255)) if "r" in e else (218, 218, 218)
+				font = FONT_L if e.get("fontsize") == "LARGE" else FONT_S
+				d = ImageDraw.Draw(c)
+				bb = d.textbbox((0, 0), s, font=font)
+				tw = bb[2] - bb[0]
+				tx, ty = x, y
+				if e.get("all_align"):
+					tx, ty = px + (pw - tw) // 2 + int(e.get("x", 0)), py + (ph - 12) // 2 + int(e.get("y", 0))
+				elif e.get("text_horizontal_align") == "center":
+					tx = x - tw // 2
+				elif e.get("text_horizontal_align") == "right":
+					tx = x - tw
+				if e.get("text_vertical_align") == "center":
+					ty = y - 6
+				self.text(c, tx, ty, s, rgb, font, outline=bool(e.get("outline")))
+		for ch in e.get("children", ()):
+			self.draw(c, ch, x, y, w, h, hide, texts)
+
+	def text_center(self, c, x, y, w, s, rgb, font=FONT_S):
+		d = ImageDraw.Draw(c)
+		bb = d.textbbox((0, 0), s, font=font)
+		self.text(c, x + (w - (bb[2] - bb[0])) // 2, y, s, rgb, font)
+
+	def window(self, c, win, W, H, x=None, y=None, hide=(), texts=None):
+		w, h = int(win.get("width", 0)), int(win.get("height", 0))
+		wx = int(win["x"]) if x is None else x
+		wy = int(win["y"]) if y is None else y
+		for ch in win.get("children", ()):
+			self.draw(c, ch, wx, wy, w, h, hide, texts)
+		return wx, wy, w, h
+
+
+class _Zero(int):
+	def __call__(self, *a, **k):
+		return _Zero(0)
+
+	def __getattr__(self, name):
+		return _Zero(0)
+
+
+def load_ui_script(rel, W, H, rev=None, locale_dir="de"):
+	"""uiscript ausfuehren wie PythonScriptLoader (SCREEN_WIDTH/HEIGHT, uiScriptLocale/localeInfo -> de-Texte)."""
+	class Loc(types.ModuleType):
+		def __getattr__(self, name):
+			if name.endswith("_PATH"):
+				sub = {"LOCALE_UISCRIPT_PATH": "", "WINDOWS_PATH": "windows/", "SELECT_PATH": "select/", "EMPIRE_PATH": "empire/",
+				       "LOGIN_PATH": "login/", "GUILD_PATH": "guild/", "MAPNAME_PATH": "mapname/"}.get(name, "")
+				return "locale/%s/ui/%s" % (locale_dir, sub)
+			return DE.get(name, name)
+
+	class Mod(types.ModuleType):
+		def __getattr__(self, name):
+			return _Zero(0)
+	for m in ("uiScriptLocale", "localeInfo"):
+		sys.modules[m] = Loc(m)
+	for m in ("app", "item", "player", "grp", "chr", "constInfo", "net", "wndMgr", "skill"):
+		sys.modules[m] = Mod(m)
+	g = {"SCREEN_WIDTH": W, "SCREEN_HEIGHT": H}
+	exec(compile(src_at(rel, rev), rel, "exec"), g)
+	return g["window"]
+
+
+def world_bg(W, H, seed=5):
+	"""Neutraler Platzhalter fuer die 3D-Spielwelt (gedaempftes Gruen/Braun), damit Transparenz sichtbar wird."""
+	import numpy as np
+	rng = np.random.default_rng(seed)
+	small = rng.random((9, 16, 3)).astype("float32")
+	im = Image.fromarray((small * 255).astype("uint8"), "RGB").resize((W, H), Image.BICUBIC)
+	a = np.asarray(im).astype("float32") / 255.0
+	base = np.array((70, 86, 58), "float32")
+	out = base * (0.6 + 0.6 * a)
+	yy = np.linspace(0, 1, H, dtype="float32")[:, None, None]
+	out = out * (0.75 + 0.35 * yy) + np.array((40, 50, 70), "float32") * (1 - yy) * 0.4
+	return Image.fromarray(out.clip(0, 255).astype("uint8"), "RGB").convert("RGBA")
+
+
+def tooltip_sim(c, x, y, rev, sim):
+	"""Nachbau ItemToolTip (uitooltip.py): ThinBoard 190 breit, Zeilen 17 px, Farben aus der Datei (rev)."""
+	col = py_colors(src_at("root/uitooltip.py", rev))
+	line_cols = re.findall(r"horizontalLine\.SetColor\((.*)\)\s*$", src_at("root/uitooltip.py", rev), re.M)
+	def lc(v):
+		h = re.match(r"ui\.HexColor\((0x[0-9a-fA-F]+)\)", v)
+		if h:
+			return hexcolor(int(h.group(1), 16))
+		n = int(v, 16)
+		return ((n >> 16) & 255, (n >> 8) & 255, n & 255, 255)
+	rows = [("Halbmondschwert +9", "TITLE_COLOR"), ("space", 5), ("Ab Stufe: 75", "NORMAL_COLOR"),
+	        ("Angriffswert 197 - 231", "NORMAL_COLOR"), ("Magischer Angriffswert 75 - 95", "NORMAL_COLOR"),
+	        ("Angriffsgeschwindigkeit +10%", "POSITIVE_COLOR"), ("line", 0),
+	        ("Zaubergeschwindigkeit +20%", "POSITIVE_COLOR"), ("Kritischer Treffer +10%", "POSITIVE_COLOR"),
+	        ("Durchbohrender Treffer +10%", "POSITIVE_COLOR"), ("Stark gegen Teufel +20%", "SPECIAL_POSITIVE_COLOR"),
+	        ("space", 5), ("Freier Steinplatz", "CONDITION_COLOR"), ("Krieger, Sura", "NORMAL_COLOR"),
+	        ("Ninja, Schamane: nicht tragbar", "NEGATIVE_COLOR"), ("space", 5), ("Verkaufspreis: 120.000 Yang", "PRICE_COLOR")]
+	hgt = 12
+	layout = []
+	for r in rows:
+		if r[0] == "space":
+			hgt += r[1]
+		elif r[0] == "line":
+			layout.append(("line", hgt))
+			hgt += 11
+		else:
+			layout.append((r, hgt))
+			hgt += 17
+	W = 190
+	sim.thinboard(c, x, y, W, 10 + hgt)
+	d = ImageDraw.Draw(c)
+	for item_, yy in layout:
+		if item_ == "line":
+			for i, v in enumerate(line_cols[:2]):
+				d.line((x + (W - 150) // 2, y + yy + 3 + i, x + (W - 150) // 2 + 150, y + yy + 3 + i), fill=lc(v))
+			continue
+		s, cname = item_
+		rgb = col.get(cname, (255, 255, 255, 255))
+		bb = d.textbbox((0, 0), s, font=FONT_S)
+		sim.text(c, x + (W - (bb[2] - bb[0])) // 2, y + yy, s, rgb, outline=True)
+	return W, 10 + hgt
+
+
+def mark(c, label):
+	d = ImageDraw.Draw(c)
+	d.rectangle((0, c.height - 22, c.width, c.height), fill=(0, 0, 0, 200))
+	d.text((8, c.height - 18), label, fill=(255, 255, 0, 255), font=FONT)
+
+
+def scene_b(tag, rev, W=1280, H=720):
+	"""Inventar + Charakterfenster + Item-Tooltip + Bildlauf/Leisten auf Spielwelt-Platzhalter."""
+	c = world_bg(W, H)
+	sim = Sim(rev)
+	inv = load_ui_script("uiscript/uiscript/inventorywindow.py", W, H, rev)
+	sim.window(c, inv, W, H)
+	chw = load_ui_script("uiscript/uiscript/characterwindow.py", W, H, rev)
+	sim.window(c, chw, W, H, hide=("Skill_TitleBar", "Emoticon_TitleBar", "Quest_TitleBar", "Skill_Page", "Emoticon_Page", "Quest_Page"),
+	           texts={"Character_Name": "Drachenherz", "Guild_Name": "Himmelsglut", "Level_Value": "118", "Exp_Value": "721126064", "RestExp_Value": "1768873936"})
+	tooltip_sim(c, W - 176 - 200, H - 37 - 565 + 120, rev, sim)
+	# Fenster mit Titel (BoardWithTitleBar) + Gauge + Eingabefeld + Bildlauf (ui.py-Klassen direkt)
+	bx, by = 330, 40
+	sim.board(c, bx, by, 300, 210)
+	sim.titlebar(c, bx + 8, by + 7, 300 - 15)
+	sim.text_center(c, bx + 8, by + 10, 285, "Optionen (BoardWithTitleBar)", (255, 255, 255))
+	sim.hbar(c, bx + 12, by + 38, 260)
+	sim.text(c, bx + 20, by + 40, "HorizontalBar", (255, 255, 255))
+	for i, colr in enumerate(("red", "pink", "purple", "blue")):
+		sim.gauge(c, bx + 20, by + 70 + i * 16, 200, colr, 0.35 + 0.15 * i)
+		sim.text(c, bx + 228, by + 66 + i * 16, colr, (218, 218, 218))
+	sim.bar3d(c, bx + 20, by + 140, 180, 18)
+	sim.text(c, bx + 25, by + 142, "SlotBar (Eingabe)", (228, 221, 210))
+	sim.scrollbar(c, bx + 270, by + 36, 160)
+	sim.thinboard(c, bx, by + 230, 300, 60)
+	sim.text(c, bx + 16, by + 252, "ThinBoard (Dialog, Sprachleiste, Tooltip)", (218, 214, 208))
+	mark(c, "SIMULATION %s [C-DESIGN-b] %dx%d - Pillow-Nachbau aus uiscript + root/ui.py, Spielwelt = Platzhalter, kein echter Client" % (tag, W, H))
+	out = "%s/b_fenster_%s_%dx%d.png" % (OUT, tag, W, H)
+	c.convert("RGB").save(out)
+	print(out)
+
+
+def scene_b_rtl(rev, tag):
+	W, H = 420, 120
+	c = world_bg(W, H)
+	for i, rtl in enumerate((False, True)):
+		sim = Sim(rev, rtl)
+		sim.board(c, 10 + i * 205, 10, 195, 100)
+		sim.titlebar(c, 18 + i * 205, 17, 180)
+		sim.text_center(c, 18 + i * 205, 20, 180, "LTR" if not rtl else "RTL (ae)", (255, 255, 255))
+	mark(c, "SIMULATION %s TitleBar LTR/RTL" % tag)
+	out = "%s/b_titlebar_rtl_%s.png" % (OUT, tag)
+	c.convert("RGB").save(out)
+	print(out)
+
+
+def zoom(src, box, factor, out):
+	im = Image.open(src).crop(box)
+	im.resize((im.width * factor, im.height * factor), Image.NEAREST).save(out)
+	print(out)
+
+
+def main_login_loading():
 	for (W, H) in ((1920, 1080), (1280, 720)):
 		render_login(W, H, "server")
 		render_login(W, H, "login")
-	render_login(2560, 1440, "login")
-	render_login(1024, 768, "login")
-	# Vorher-Ansicht (Stand vor [C-DESIGN-a]) zum Vergleich
-	old = subprocess.run(["git", "-C", CL, "show", "2664f2fb~1:assets/uiscript/uiscript/loginwindow.py"], capture_output=True).stdout
-	render_login(1920, 1080, "login", rev="2664f2fb~1", source=old, tag="vorher")
-	render_loading(1920, 1080, 0)
-	render_loading(1920, 1080, 1, 0.35)
-	render_loading(1280, 720, 2, 0.85)
+
+
+def run_b():
+	scene_b("vorher", PRE["b"])
+	scene_b("neu", None)
+	scene_b("neu", None, 1920, 1080)
+	scene_b_rtl(None, "neu")
+	zoom("%s/b_fenster_neu_1280x720.png" % OUT, (330, 30, 650, 330), 3, "%s/b_fenster_neu_zoom.png" % OUT)
+
+
+if __name__ == "__main__":
+	steps = sys.argv[1:] or ["login", "loading", "b"]
+	if "login" in steps:
+		for (W, H) in ((1920, 1080), (1280, 720)):
+			render_login(W, H, "server")
+			render_login(W, H, "login")
+		render_login(2560, 1440, "login")
+		render_login(1024, 768, "login")
+		# Vorher-Ansicht (Stand vor [C-DESIGN-a]) zum Vergleich
+		old = subprocess.run(["git", "-C", CL, "show", "2664f2fb~1:assets/uiscript/uiscript/loginwindow.py"], capture_output=True).stdout
+		render_login(1920, 1080, "login", rev="2664f2fb~1", source=old, tag="vorher")
+	if "loading" in steps:
+		render_loading(1920, 1080, 0)
+		render_loading(1920, 1080, 1, 0.35)
+		render_loading(1280, 720, 2, 0.85)
+	if "b" in steps:
+		run_b()

@@ -420,8 +420,289 @@ def vkeys():
             save_tga(im, p("ETC/ymir work/ui/intro/login/vkey", "key_%s%s.tga" % (name, suffix)))
 
 
-if __name__ == "__main__":
-    os.makedirs(OUT, exist_ok=True)
+# ================================================================ Phase 2
+# Gemeinsame Helfer: kachelbare (periodische) Rauch-Noise per FFT, Koernung aus grain.png (weisses
+# Rauschen -> jeder Ausschnitt ist kachelbar). Alle Seeds fest -> deterministisch.
+def tile_noise(w, h, seed, scale):
+    """Periodisches, weiches Rauschen (Periode w x h), Mittel 0, Std 1."""
+    rng = np.random.default_rng(seed)
+    n = rng.standard_normal((h, w))
+    fy = np.fft.fftfreq(h)[:, None]
+    fx = np.fft.fftfreq(w)[None, :]
+    filt = np.exp(-((fx * fx + fy * fy) * (scale * scale)))
+    filt[0, 0] = 0.0
+    out = np.real(np.fft.ifft2(np.fft.fft2(n) * filt))
+    return (out / max(1e-6, out.std())).astype(np.float32)
+
+
+def grain_tile(w, h, x0=0, y0=0):
+    g = np.asarray(Image.open(os.path.join(SRC, "assets/grain.png")).convert("L"), np.float32)
+    ys = (np.arange(h) + y0) % g.shape[0]
+    xs = (np.arange(w) + x0) % g.shape[1]
+    return (g[ys][:, xs] - 128.0) / 128.0
+
+
+def rgba(arr):
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA")
+
+
+def over(dst, x, y, col, a):
+    """Einen Pixel mit Farbe col und Deckkraft a (0..1) ueber dst (float-Array HxWx4) legen."""
+    if 0 <= y < dst.shape[0] and 0 <= x < dst.shape[1]:
+        da = dst[y, x, 3] / 255.0
+        na = a + da * (1 - a)
+        if na > 0:
+            dst[y, x, :3] = (np.array(col[:3], np.float32) * a + dst[y, x, :3] * da * (1 - a)) / na
+        dst[y, x, 3] = na * 255.0
+
+
+# ---------------------------------------------------------------- [C-DESIGN-b] Rahmen
+BOARD_FILL = (19, 17, 15)  # entspricht .panel rgba(22,20,19,.72) auf --ink
+
+
+def board_fill(size=128):
+    """Kachelbare Fensterflaeche: fast schwarz, leichter Rauch + Koernung (Periode 128)."""
+    smoke = tile_noise(size, size, 4101, 9.0) * 0.65 + tile_noise(size, size, 4102, 3.5) * 0.35
+    g = grain_tile(size, size, 37, 11)
+    a = np.zeros((size, size, 4), np.float32)
+    for i, c in enumerate(BOARD_FILL):
+        a[..., i] = c + smoke * (3.2 + i * -0.4) + g * 4.0
+    a[..., 3] = 255
+    return a
+
+
+def board_set():
+    """ui.Board: 32er Ecken, 128er Linien/Flaeche. Ein 192x192-Gesamtbild wird gezeichnet und zerschnitten,
+    damit Ecken, Linien und Flaeche nahtlos aneinander passen (Flaeche mit Periode 128)."""
+    F = board_fill()
+    S = 192
+    a = np.zeros((S, S, 4), np.float32)
+    ys, xs = np.mgrid[0:S, 0:S]
+    a[...] = F[ys % 128, xs % 128]
+    dark = (6, 5, 5)
+    hl = (0x4a, 0x44, 0x3e)
+    for i in range(S):
+        for (x, y, edge) in ((i, 0, "t"), (i, S - 1, "b"), (0, i, "l"), (S - 1, i, "r")):
+            a[y, x, :3] = dark
+        # Linie 1: --rule
+        for (x, y) in ((i, 1), (i, S - 2), (1, i), (S - 2, i)):
+            if 1 <= x <= S - 2 and 1 <= y <= S - 2:
+                a[y, x, :3] = RULE
+        # Linie 2: innen Lichtkante oben/links, Schatten unten/rechts
+        if 2 <= i <= S - 3:
+            over(a, i, 2, hl, 0.45)
+            over(a, 2, i, hl, 0.30)
+            over(a, i, S - 3, (0, 0, 0), 0.45)
+            over(a, S - 3, i, (0, 0, 0), 0.45)
+            over(a, i, 3, (0, 0, 0), 0.22)
+            over(a, 3, i, (0, 0, 0), 0.22)
+    # abgerundete Aussenecken
+    for (x, y) in ((0, 0), (S - 1, 0), (0, S - 1), (S - 1, S - 1)):
+        a[y, x, 3] = 0
+    for (x, y) in ((1, 0), (0, 1), (S - 2, 0), (S - 1, 1), (0, S - 2), (1, S - 1), (S - 1, S - 2), (S - 2, S - 1)):
+        a[y, x, 3] = 150
+    # rote Eckmarken (links oben, rechts unten) wie die Phase-1-Tafeln, bewusst ungleich lang
+    for k in range(1, 14):
+        a[1, k, :3] = RED
+        a[2, k, :3] = (0x8f, 0x19, 0x12) if k < 12 else a[2, k, :3]
+    for k in range(1, 10):
+        a[k, 1, :3] = RED
+        a[k, 2, :3] = (0x8f, 0x19, 0x12) if k < 8 else a[k, 2, :3]
+    for k in range(1, 14):
+        a[S - 2, S - 1 - k, :3] = RED
+    for k in range(1, 10):
+        a[S - 1 - k, S - 2, :3] = RED
+    img = rgba(a)
+    d = "ETC/ymir work/ui/pattern"
+    cuts = {"board_corner_lefttop": (0, 0, 32, 32), "board_line_top": (32, 0, 160, 32),
+            "board_corner_righttop": (160, 0, 192, 32), "board_line_left": (0, 32, 32, 160),
+            "board_base": (32, 32, 160, 160), "board_line_right": (160, 32, 192, 160),
+            "board_corner_leftbottom": (0, 160, 32, 192), "board_line_bottom": (32, 160, 160, 192),
+            "board_corner_rightbottom": (160, 160, 192, 192)}
+    for name, box in cuts.items():
+        save_tga(img.crop(box), p(d, name + ".tga"))
+
+
+def titlebar_set():
+    """ui.TitleBar (32x32-Teile, genutzt 23 px hoch): dunkle Leiste, Haarlinien, roter Pinselstrich unten
+    (Anfang links, kachelbar in der Mitte, Ende rechts), Vertiefung fuer den Schliessen-Knopf (15x15 bei x=B-18, y=3).
+    RTL (locale/ae): gespiegelt (Knopf links)."""
+    W, H = 96, 32
+    a = np.zeros((H, W, 4), np.float32)
+    g = grain_tile(W, 23, 5, 3)
+    t = np.linspace(0, 1, 23, dtype=np.float32)[:, None]
+    top, bot = np.array((0x1f, 0x1c, 0x19), np.float32), np.array((0x13, 0x11, 0x0f), np.float32)
+    for i in range(3):
+        a[:23, :, i] = top[i] * (1 - t) + bot[i] * t + g * 3.5
+    a[:23, :, 3] = 255
+    a[0, :, :3] = RULE
+    a[22, :, :3] = (6, 5, 5)
+    a[21, :, :3] = RULE
+    a[1, :, :3] = a[1, :, :3] * 0.6 + np.array((0x4a, 0x44, 0x3e)) * 0.4
+    a[:23, 0, :3] = RULE
+    a[:23, W - 1, :3] = RULE
+    a[0, 0, 3] = a[0, W - 1, 3] = a[22, 0, 3] = a[22, W - 1, 3] = 0
+    # Pinselstrich: Zeilen 18..20, Dicke schwankt mit Periode 32 (Mitte kachelbar), Fasern aus Koernung
+    fib = grain_tile(32, 4, 91, 7)
+    for x in range(3, W - 3):
+        if x < 32:
+            th = min(1.0, (x - 3) / 22.0) ** 0.8          # Anfang: duenn -> voll
+        elif x >= 64:
+            th = max(0.0, 1.0 - (x - 64) / 9.0) ** 1.2    # Ende vor der Knopf-Vertiefung
+        else:
+            th = 1.0
+        ph = (x % 32) / 32.0 * 2 * math.pi
+        thick = th * (2.2 + 0.55 * math.sin(ph) + 0.25 * math.sin(3 * ph + 1.3))
+        for k in range(4):
+            y = 20 - k
+            cov = np.clip(thick - k, 0, 1)
+            if cov <= 0:
+                continue
+            f = fib[k, x % 32]
+            col = (np.clip(RED[0] + f * 30 + (12 if k == 1 else 0), 0, 255), RED[1] + f * 8, RED[2] + f * 6)
+            over(a, x, y, col, float(cov) * (0.92 if k < 3 else 0.6))
+    # Vertiefung unter dem Schliessen-Knopf (rechtes Teil x 13..30, y 2..19)
+    for y in range(2, 20):
+        for x in range(64 + 13, 64 + 31):
+            edge = y in (2, 19) or x in (64 + 13, 64 + 30)
+            a[y, x, :3] = (0x2a, 0x25, 0x23) if edge else a[y, x, :3] * 0.55
+    img = rgba(a)
+    d = "ETC/ymir work/ui/pattern"
+    parts = {"left": img.crop((0, 0, 32, 32)), "center": img.crop((32, 0, 64, 32)), "right": img.crop((64, 0, 96, 32))}
+    for k, im in parts.items():
+        save_tga(im, p(d, "titlebar_%s.tga" % k))
+    mir = img.transpose(Image.FLIP_LEFT_RIGHT)
+    for k, box in (("left", (0, 0, 32, 32)), ("center", (32, 0, 64, 32)), ("right", (64, 0, 96, 32))):
+        save_tga(mir.crop(box), p("locale/locale/ae/ui/pattern", "titlebar_%s.tga" % k))
+
+
+THINBOARD_FILL = (11, 10, 9, 219)  # = ui.ThinBoard.BOARD_COLOR GenerateColor(0.0435, 0.0395, 0.0355, 0.86) (Abschneiden wie GrpBase::GetColor)
+
+
+def thinboard_set():
+    """ui.ThinBoard (16er Teile + einfarbige Bar): Flaeche exakt BOARD_COLOR, Rand --rule, Lichtkante,
+    kurze rote Eckmarken links oben / rechts unten."""
+    S = 48
+    a = np.zeros((S, S, 4), np.float32)
+    a[...] = THINBOARD_FILL
+    for i in range(S):
+        for (x, y) in ((i, 0), (i, S - 1), (0, i), (S - 1, i)):
+            a[y, x] = RULE + (255,)
+    for i in range(1, S - 1):
+        over(a, i, 1, (0x4a, 0x44, 0x3e), 0.35)
+        over(a, 1, i, (0x4a, 0x44, 0x3e), 0.20)
+    for (x, y) in ((0, 0), (S - 1, 0), (0, S - 1), (S - 1, S - 1)):
+        a[y, x, 3] = 0
+    for k in range(1, 8):
+        a[0, k] = RED + (255,)
+    for k in range(1, 6):
+        a[k, 0] = RED + (255,)
+    for k in range(1, 8):
+        a[S - 1, S - 1 - k] = RED + (255,)
+    for k in range(1, 6):
+        a[S - 1 - k, S - 1] = RED + (255,)
+    img = rgba(a)
+    d = "ETC/ymir work/ui/pattern"
+    cuts = {"thinboard_corner_lefttop": (0, 0, 16, 16), "thinboard_line_top": (16, 0, 32, 16),
+            "thinboard_corner_righttop": (32, 0, 48, 16), "thinboard_line_left": (0, 16, 16, 32),
+            "thinboard_line_right": (32, 16, 48, 32), "thinboard_corner_leftbottom": (0, 32, 16, 48),
+            "thinboard_line_bottom": (16, 32, 32, 48), "thinboard_corner_rightbottom": (32, 32, 48, 48)}
+    for name, box in cuts.items():
+        save_tga(img.crop(box), p(d, name + ".tga"))
+
+
+def horizontalbar_set():
+    """ui.HorizontalBar (32er Teile, 17 px): dunkles Band mit Haarlinien, links roter Randstrich (wie .flash/.notice)."""
+    W = 96
+    a = np.zeros((32, W, 4), np.float32)
+    g = grain_tile(W, 17, 61, 2)
+    t = np.linspace(0, 1, 17, dtype=np.float32)[:, None]
+    for i, (c0, c1) in enumerate(zip((0x22, 0x1e, 0x1b), (0x15, 0x13, 0x11))):
+        a[:17, :, i] = c0 * (1 - t) + c1 * t + g * 3.0
+    a[:17, :, 3] = 255
+    a[0, :, :3] = (0x3a, 0x35, 0x32)
+    a[16, :, :3] = (0x0a, 0x09, 0x08)
+    a[15, :, :3] = RULE
+    a[:17, W - 1, :3] = RULE
+    a[:17, 0, :3] = RED
+    a[1:16, 1, :3] = (0x8f, 0x19, 0x12)
+    a[0, W - 1, 3] = a[16, W - 1, 3] = 0
+    img = rgba(a)
+    d = "ETC/ymir work/ui/pattern"
+    for k, box in (("left", (0, 0, 32, 32)), ("center", (32, 0, 64, 32)), ("right", (64, 0, 96, 32))):
+        save_tga(img.crop(box), p(d, "horizontalbar_%s.tga" % k))
+
+
+GAUGE_COLORS = {"red": ((0xe8, 0x47, 0x3a), (0x8a, 0x1a, 0x13)), "blue": ((0x6a, 0xa0, 0xe4), (0x24, 0x52, 0x94)),
+                "pink": ((0xe0, 0x7a, 0x92), (0x8c, 0x34, 0x4c)), "purple": ((0xa4, 0x84, 0xd8), (0x56, 0x3a, 0x86))}
+
+
+def gauge_set():
+    """ui.Gauge (16x8, genutzt 7 px): Rinne dunkel mit --rule-Rand, Fuellung senkrechter Verlauf (waagrecht kachelbar)."""
+    d = "ETC/ymir work/ui/pattern"
+    trough = (0x0f, 0x0d, 0x0c)
+    edge = (0x2a, 0x25, 0x23)
+    for part in ("left", "center", "right"):
+        a = np.zeros((8, 16, 4), np.float32)
+        a[0:7, :, :3] = trough
+        a[0:7, :, 3] = 255
+        a[0, :, :3] = edge
+        a[6, :, :3] = (0x3a, 0x35, 0x32)
+        a[1, :, :3] = (0, 0, 0)
+        if part == "left":
+            a[0:7, 0, :3] = edge
+            a[0, 0, 3] = a[6, 0, 3] = 0
+        if part == "right":
+            a[0:7, 15, :3] = (0x3a, 0x35, 0x32)
+            a[0, 15, 3] = a[6, 15, 3] = 0
+        save_tga(rgba(a), p(d, "gauge_slot_%s.tga" % part))
+    for name, (hi, lo) in GAUGE_COLORS.items():
+        a = np.zeros((8, 16, 4), np.float32)
+        rows = {0: None, 1: 1.18, 2: 1.0, 3: 0.82, 4: 0.68, 5: 0.55, 6: None}
+        for y, f in rows.items():
+            if f is None:
+                a[y, :, :3] = (0x0a, 0x09, 0x08)
+            else:
+                tt = (y - 1) / 4.0
+                c = np.array(hi, np.float32) * (1 - tt) + np.array(lo, np.float32) * tt
+                a[y, :, :3] = np.clip(c * (1.12 if y == 1 else 1.0), 0, 255)
+        a[0:7, :, 3] = 255
+        save_tga(rgba(a), p(d, "gauge_%s.tga" % name))
+
+
+def scrollbar_thumb_set():
+    """ui.ScrollBar.MiddleBar (10 px breit aus 16x4-Teilen): Silber-grauer Griff mit --rule-Rand, Enden gerundet."""
+    d = "ETC/ymir work/ui/pattern"
+    base = np.array((0x3a, 0x35, 0x31), np.float32)
+    hi = np.array((0x5a, 0x53, 0x4c), np.float32)
+    for part in ("top", "middle", "bottom"):
+        a = np.zeros((4, 16, 4), np.float32)
+        for x in range(10):
+            tt = x / 9.0
+            c = hi * (1 - tt) + base * tt
+            a[:, x, :3] = c
+            a[:, x, 3] = 255
+        a[:, 0, :3] = (0x6a, 0x62, 0x59)
+        a[:, 9, :3] = (0x1a, 0x17, 0x15)
+        if part == "top":
+            a[0, :10, :3] = (0x6a, 0x62, 0x59)
+            a[0, 0, 3] = a[0, 9, 3] = 0
+        if part == "bottom":
+            a[3, :10, :3] = (0x1a, 0x17, 0x15)
+            a[3, 0, 3] = a[3, 9, 3] = 0
+        save_tga(rgba(a), p(d, "scrollbar_%s.tga" % part))
+
+
+def step_b():
+    board_set()
+    titlebar_set()
+    thinboard_set()
+    horizontalbar_set()
+    gauge_set()
+    scrollbar_thumb_set()
+
+
+def step_a():
     print("logo", logo_textures())
     login_board()
     buttons()
@@ -432,4 +713,14 @@ if __name__ == "__main__":
     login_background()
     loading_screens()
     icon(p("src", "starworld2.ico"))
+
+
+STEPS = {"a": step_a, "b": step_b}
+
+if __name__ == "__main__":
+    # Aufruf: gen_assets.py <ausgabe> [schritt ...]   (ohne Schritt: alle; a = Phase 1, b..g = Phase 2)
+    os.makedirs(OUT, exist_ok=True)
+    for s in (sys.argv[2:] or sorted(STEPS)):
+        STEPS[s]()
+        print("schritt", s, "ok")
     print("ok")

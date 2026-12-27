@@ -2,7 +2,7 @@
 
 > Schritt `cl:[C-DESIGN-a]` (27.12.2026). Auftrag Projektinhaber (27.12.2026 01:02): „Ich möchte das Design des Clients an die homepage anpassen, bitte bereite dies vor/setzte um wenn du kannst“.
 > Vorbild: die StarWorld-2-Website (nicht im Repo; Stylesheet `public/assets/css/style.css`). Abkürzungen: `cl:` = `m2dev-client`, `src:` = `m2dev-client-src`.
-> Phase 1 ist umgesetzt (Login, Ladebildschirm, Fenstertitel, Programmsymbol). Phase 2 läuft schrittweise (Stand: Kap. 4.5); Auftrag Projektinhaber 27.12.2026 03:40 „erst die Sicherheitfixes, anschließend Phase 2 des Designs starten“.
+> Phase 1 ist umgesetzt (Login, Ladebildschirm, Fenstertitel, Programmsymbol). Phase 2 ist umgesetzt (`[C-DESIGN-b]`…`[C-DESIGN-g]`, Stand: Kap. 4.5; Windows-Prüfung Kap. 3.2); Auftrag Projektinhaber 27.12.2026 03:40 „erst die Sicherheitfixes, anschließend Phase 2 des Designs starten“.
 
 ## Inhalt
 1. Bestandsaufnahme – woher der Client sein Aussehen bekommt
@@ -107,6 +107,7 @@
 | `[C-DESIGN-d]` | `ETC`, `uiscript`, `locale` | Charakterwahl bei 1280×720, 1920×1080, 1024×768 (und 21:9, falls vorhanden): Hintergrund unverzerrt, **Figuren stehen im warmen Lichtkreis** auf dem Steinboden, Pfeile (roter Pinselstrich) links/rechts unter der Figur, Über/Gedrückt sichtbar; Charaktererstellung gleich; Reichswahl: Titel nicht gestreckt, Karte erdfarben, gewähltes Reich in Rot/Gold/Blau mit Silberrand, Pfeile, Leisten oben/unten; `ae` einmal ansehen |
 | `[C-DESIGN-e]` | `ETC`, `root` | Taskleiste bei 1280×720 und 1920×1080: Grund durchgehend ohne Naht, Leisten-Tafel links (Kugel sitzt in der Fassung, HP rot/SP blau/Ausdauer gold liegen genau in den Rinnen, Glanz läuft), EXP-Kugeln füllen sich, Maus-/Menü-Knöpfe silbern mit sichtbarem Über/Gedrückt, Schnellleiste und F-Tasten-Ziffern; Chat: Ziehleiste mit roten Rauten (ziehen ändert die Höhe wie bisher), Hintergrund dunkel-warm, Chatprotokoll-Fenster (Kopf, Schließen-×, Größe ändern) |
 | `[C-DESIGN-f]` | `root`, `locale` + Ordner **`fonts/`** neben der `Metin2.exe` | Fenstertitel (Inventar, Charakter, Optionen, Handel, Lager, Gilde …) in Cinzel, silbern, mittig, nicht abgeschnitten; lange Titel (z. B. „Privaten Laden einrichten“) in Tahoma; Sprachen `ru`/`gr`/`ae` Tahoma; **Gegenprobe:** `fonts/` kurz umbenennen → Titel erscheinen in Tahoma (kein leerer Titel); `syserr.txt` ohne `FT_New_Face failed` |
+| `[C-DESIGN-g]` | `ETC`, `metin2_patch_w21_etc`, `metin2_patch_dss_box` | Inventar: Ausrüstungs-Puppe dunkel mit silbernem Umriss, Gegenstände darauf gut sichtbar; Reiter I/II (aktiv: roter Strich); Charakterfenster: Statuspunkte-Plus rot, Minus silbern, Gesichtsrahmen; Fertigkeitsfenster-Reiter; Ausrüstung eines anderen Spielers ansehen; Login/Laden/Charakterwahl laufen weiter ohne `syserr`-Fehler (35 alte Dateien entfernt) |
 
 ---
 
@@ -173,7 +174,7 @@ Werkzeuge: TGA mit Pillow (unkomprimiert, 32 Bit); DDS: **nicht** mit Pillow 13 
 | `[C-DESIGN-d]` | **erledigt 27.12.2026** – Charakterwahl/-erstellung: neuer Hintergrund 1920×1080 seitentreu; Reichswahl: Titel unverzerrt, Kachel/Leisten neu, Reichsfarben der Website, Pinselstrich-Pfeile | `cl@b7f29369`, `src@b50cc98` | `/tmp/cdesign2/preview/d_*.png` |
 | `[C-DESIGN-e]` | **erledigt 27.12.2026** – Taskleiste (Grund, Leisten-/EXP-Tafel, silberne Knöpfe), HP/SP/Ausdauer-Animationen, Chat-Ziehleiste, Chatprotokoll-Kopf, Chat-Hintergrund | `cl@8b005220`, `src@3643502` | `/tmp/cdesign2/preview/e_*.png` |
 | `[C-DESIGN-f]` | **erledigt 27.12.2026** – `fonts/cinzel.ttf` (OFL, Stärke 700) + `fonts/OFL.txt`, Schlüssel `UI_TITLE_FONT` (17 Sprachen), Fenstertitel in Cinzel/Silber mit Rückfall auf Tahoma | `cl@d3a2c9f8`, `src@29af574` | `/tmp/cdesign2/preview/f_*.png`, `*_f_*.png` |
-| `[C-DESIGN-g]` | offen | – | – |
+| `[C-DESIGN-g]` | **erledigt 27.12.2026** – Ausrüstungs-Puppe, Reiter (aktiv mit rotem Strich), Gesichtsrahmen, Plus/Minus, Schieberegler; 35 unbenutzte Intro-Dateien entfernt | `cl@ecb9c9ae`, `cl@26508b5d`, `src@3439b0f` | `/tmp/cdesign2/preview/g_*.png`, `*_g_*.png` |
 
 Farbwahl Tooltip (Abweichung vom Plan 4.1): Boni (`POSITIVE_COLOR`) **blau `#9ccaf0`** statt Jade – so zeigt die Website die Boni in der Ausrüstungsliste (`.item-list ul`), Spiel und Website sehen damit gleich aus; Jade `#8fe0b6` für „Fertigkeit steigerbar“.
 

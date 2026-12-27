@@ -2,7 +2,7 @@
 
 > Schritt `cl:[C-DESIGN-a]` (27.12.2026). Auftrag Projektinhaber (27.12.2026 01:02): „Ich möchte das Design des Clients an die homepage anpassen, bitte bereite dies vor/setzte um wenn du kannst“.
 > Vorbild: die StarWorld-2-Website (nicht im Repo; Stylesheet `public/assets/css/style.css`). Abkürzungen: `cl:` = `m2dev-client`, `src:` = `m2dev-client-src`.
-> Phase 1 ist umgesetzt (Login, Ladebildschirm, Fenstertitel, Programmsymbol). Phase 2+ ist hier geplant, aber **nicht** umgesetzt.
+> Phase 1 ist umgesetzt (Login, Ladebildschirm, Fenstertitel, Programmsymbol). Phase 2 läuft schrittweise (Stand: Kap. 4.5); Auftrag Projektinhaber 27.12.2026 03:40 „erst die Sicherheitfixes, anschließend Phase 2 des Designs starten“.
 
 ## Inhalt
 1. Bestandsaufnahme – woher der Client sein Aussehen bekommt
@@ -98,6 +98,12 @@
    - `syserr.txt`: keine `CreateFromMemoryFile`- oder `LoadScriptFile`-Fehler, keine `OverflowError`/`SystemError`.
 4. Bei Abweichungen: Positionen im Kopf von `uiscript/loginwindow.py` (`SW2_LOGO_TOP`, Faktor `0.40`, Tafel-y `SCREEN_HEIGHT - 434`) anpassen.
 
+### 3.2 Phase 2 – je Schritt (zusätzlich zu Punkt 1–4 oben)
+
+| Schritt | Packs neu bauen | Was ansehen |
+|---|---|---|
+| `[C-DESIGN-b]` | `ETC`, `locale`, `root` | Inventar, Charakterfenster, Optionen, Handel, Lager: Rahmen ohne sichtbare Nähte bei verschiedenen Breiten/Höhen (Fenster mit Größenänderung, z. B. Chatprotokoll/Gildenfenster), rote Eckmarken nur links oben/rechts unten; Titelleiste mit rotem Strich, Schließen-Knopf sitzt in der Vertiefung; **Arabisch (`ae`)**: Knopf links, Strich gespiegelt; Tooltip (Gegenstand, Fertigkeit) dunkel und gut lesbar, Boni blau, Preise gold; Ziel-HP-Balken (`ui.Gauge`), Bildlauf-Griff, Eingabefelder (SlotBar) eingelassen; Auswahl in Listen rot statt blau; `syserr.txt` |
+
 ---
 
 ## 4. Phase 2+ – Plan
@@ -154,9 +160,19 @@ Werkzeuge: TGA mit Pillow (unkomprimiert, 32 Bit); DDS mit Pillow 13 (hier getes
 
 \* Schätzung inkl. Simulation; jeder Schritt braucht danach einen Windows-Sichttest.
 
+### 4.5 Stand Phase 2
+
+| Schritt | Stand | Commits | Vorschau (Simulation, nicht im Repo) |
+|---|---|---|---|
+| `[C-DESIGN-b]` | **erledigt 27.12.2026** – 36 Bilder in `pattern/` (+ `ae`-Titelleiste), `ui.py` (`HexColor`, ThinBoard-Fläche, Auswahl, SlotBar/Bar3D), `uitooltip.py`-Palette; Details DONE | `cl@a96cf76f`, `src@faeb0d6` | `/tmp/cdesign2/preview/b_*.png` |
+| `[C-DESIGN-c]` … `[C-DESIGN-g]` | offen | – | – |
+
+Farbwahl Tooltip (Abweichung vom Plan 4.1): Boni (`POSITIVE_COLOR`) **blau `#9ccaf0`** statt Jade – so zeigt die Website die Boni in der Ausrüstungsliste (`.item-list ul`), Spiel und Website sehen damit gleich aus; Jade `#8fe0b6` für „Fertigkeit steigerbar“.
+
 ---
 
 ## 5. Werkzeuge (`src:tools/design/`)
+- Seit Phase 2: `gen_assets.py <ausgabe> [a|b|…]` (Schritt wählbar, ohne Angabe alle; `b` braucht nur `assets/grain.png`), `check_assets.py <cl/assets> [ico] [--base <rev>]` (zusätzlich alle 98 Layouts + `root/*.py`, alle `.sub`-Rechtecke im Atlas, geänderte Bilder gleiche Größe/Format seit `<rev>`, nur **neu** fehlende Pfade zählen als Fehler), `preview.py [login|loading|b|…]` (allgemeiner uiscript-Nachbau `Sim` mit der Kachelung aus `root/ui.py`, Ausgabe `/tmp/cdesign2/preview`, „vorher“ aus der git-Revision vor dem Schritt).
 - `gen_assets.py` – erzeugt **alle** Phase-1-Bilder deterministisch (feste Seeds) aus dem Website-Build (`SW2_DESIGN_SRC`, Standard `/tmp/w01`: `input/starworld2_logo_original.png`, `assets/_logo_full_src.png`, `_logo_word_src.png`, `_dragon_src.png`, `icon-512.png`, `grain.png`; diese Quellen liegen **nicht** im Repo). Ausgabe nach `cl:assets/ETC/`, `cl:assets/uiloading/` bzw. `src/starworld2.ico` kopieren.
 - `check_assets.py <cl/assets> [ico]` – führt die Layouts für 6 Auflösungen aus, prüft alle Bildpfade gegen die Pack-Ordner und die Datei-Köpfe (TGA/JPG/ICO).
 - `preview.py` – Simulation des Login-/Ladebildschirms als PNG (`M2DEV_CLIENT`, `SW2_PREVIEW_OUT`); „vorher“ aus der git-Revision vor `[C-DESIGN-a]`.

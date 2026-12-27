@@ -38,7 +38,7 @@ const DWORD c_FileName_Max_Length = 128;
 const DWORD c_Short_Name_Max_Length = 32;
 
 const DWORD c_Inventory_Page_Size = 5*9; // x*y
-const DWORD c_Inventory_Page_Count = 2;
+const DWORD c_Inventory_Page_Count = 4;	// [F-16] vorher 2 - muss zu src/common/length.h INVENTORY_PAGE_COUNT im Server passen
 const DWORD c_ItemSlot_Count = c_Inventory_Page_Size * c_Inventory_Page_Count;
 const DWORD c_Equipment_Count = 12;
 
@@ -118,7 +118,8 @@ const DWORD c_DragonSoul_Equip_Slot_Max = 6;
 const DWORD c_DragonSoul_Equip_End = c_DragonSoul_Equip_Start + c_DragonSoul_Equip_Slot_Max * DS_DECK_MAX_NUM;
 
 // NOTE: 2013년 2월 5일 현재... 용혼석 데크는 2개가 존재하는데, 향후 확장 가능성이 있어서 3개 데크 여유분을 할당 해 둠. 그 뒤 공간은 벨트 인벤토리로 사용
-const DWORD c_DragonSoul_Equip_Reserved_Count = c_DragonSoul_Equip_Slot_Max * 3;		
+// [F-16] Reserve fuer weitere Decks gestrichen (Server: DRAGON_SOUL_DECK_RESERVED_MAX_NUM 0), damit alle Felder < 255 bleiben.
+const DWORD c_DragonSoul_Equip_Reserved_Count = c_DragonSoul_Equip_Slot_Max * 0;
 
 #ifdef ENABLE_NEW_EQUIPMENT_SYSTEM
 	// 벨트 아이템이 제공하는 인벤토리
@@ -132,6 +133,14 @@ const DWORD c_DragonSoul_Equip_Reserved_Count = c_DragonSoul_Equip_Slot_Max * 3;
 #else
 	const DWORD c_Inventory_Count	= c_DragonSoul_Equip_End;
 #endif
+
+// [F-16] Feldaufteilung wie im Server (length.h): Inventar 0..179, Ausruestung 180..211, Drachenstein 212..223,
+// Guertel 224..239. Schnellleiste und Paketfelder fuehren die Nummer teils als BYTE -> alles < 255.
+static_assert(c_ItemSlot_Count == 180 && c_Equipment_Start == 180 && c_DragonSoul_Equip_Start == 212, "[F-16] Feldaufteilung muss zum Server passen");
+#ifdef ENABLE_NEW_EQUIPMENT_SYSTEM
+static_assert(c_Belt_Inventory_Slot_Start == 224 && c_Inventory_Count == 240, "[F-16] Guertel 224..239 wie im Server");
+#endif
+static_assert(c_Inventory_Count < 255, "[F-16] Feldnummern muessen < 255 bleiben");
 
 // 용혼석 전용 인벤토리
 const DWORD c_DragonSoul_Inventory_Start = 0;

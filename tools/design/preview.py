@@ -278,7 +278,7 @@ def render_loading(W, H, idx, pct=0.62):
 
 
 # ================================================================ Phase 2: allgemeiner uiscript-Nachbau
-PRE = {"b": "7922dc45"}  # cl-Stand vor [C-DESIGN-b] (Vorher-Bilder)
+PRE = {"b": "7922dc45", "c": "b9e8c603"}  # cl-Stand vor [C-DESIGN-b] (Vorher-Bilder)
 FONT_S = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 11)
 FONT_B = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11)
 
@@ -728,8 +728,57 @@ def run_b():
 	zoom("%s/b_fenster_neu_1280x720.png" % OUT, (330, 30, 650, 330), 3, "%s/b_fenster_neu_zoom.png" % OUT)
 
 
+def scene_c(tag, rev, W=1280, H=720):
+	"""Knoepfe/Slots aus public.dds: Optionen, Systemmenue, Frage-Dialog, Inventar, Zustandstafel der Knoepfe."""
+	c = world_bg(W, H, 7)
+	sim = Sim(rev)
+	opt = load_ui_script("uiscript/uiscript/gameoptiondialog.py", W, H, rev)
+	sim.window(c, opt, W, H, x=20, y=20)
+	sysd = load_ui_script("uiscript/uiscript/systemdialog.py", W, H, rev)
+	sim.window(c, sysd, W, H, x=340, y=20)
+	q = load_ui_script("uiscript/uiscript/questiondialog.py", W, H, rev)
+	sim.window(c, q, W, H, x=340, y=330, texts={"message": "Gegenstand wirklich verkaufen?"})
+	inv = load_ui_script("uiscript/uiscript/inventorywindow.py", W, H, rev)
+	sim.window(c, inv, W, H)
+	# Zustandstafel: normal / ueber / gedrueckt fuer jede Knopfgroesse
+	x0, y0 = 580, 40
+	sim.thinboard(c, x0 - 14, y0 - 14, 440, 400)
+	rows = ["xlarge_button", "large_button", "middle_button", "small_button", "xsmall_button", "small_thin_button", "xlarge_thin_button",
+	        "big_button", "close_button", "minimize_button", "scrollbar_up_button", "scrollbar_down_button", "scrollbar_thin_up_button", "scrollbar_small_thin_up_button"]
+	y = y0
+	for r in rows:
+		x = x0
+		hmax = 0
+		for st in (1, 2, 3):
+			im = sim.img("d:/ymir work/ui/public/%s_0%d.sub" % (r, st))
+			comp(c, im, x, y)
+			if r.endswith(("xlarge_button", "large_button", "middle_button", "small_button", "xsmall_button", "thin_button")) and "scrollbar" not in r:
+				sim.text_center(c, x, y + (im.height - 12) // 2 - 1, im.width, ("Normal", "Ueber", "Gedr.")[st - 1], (255, 255, 255))
+			x += im.width + 8
+			hmax = max(hmax, im.height)
+		sim.text(c, x + 6, y + (hmax - 12) // 2, r, (163, 154, 140))
+		y += hmax + 4
+	x = x0
+	for n in ("slot_base", "slot_cover_button_01", "slot_cover_button_02", "slot_cover_button_03", "slot_cover_button_04", "slot_toggle", "check_image", "parameter_slot_01"):
+		if n.startswith("slot_cover"):
+			comp(c, sim.img("d:/ymir work/ui/public/slot_base.sub"), x, y)
+		im = sim.img("d:/ymir work/ui/public/%s.sub" % n)
+		comp(c, im, x, y)
+		x += im.width + 8
+	mark(c, "SIMULATION %s [C-DESIGN-c] %dx%d - Knoepfe/Slots aus public.dds, Pillow-Nachbau, kein echter Client" % (tag, W, H))
+	out = "%s/c_knoepfe_%s_%dx%d.png" % (OUT, tag, W, H)
+	c.convert("RGB").save(out)
+	print(out)
+
+
+def run_c():
+	scene_c("vorher", PRE["c"])
+	scene_c("neu", None)
+	zoom("%s/c_knoepfe_neu_1280x720.png" % OUT, (560, 20, 1010, 440), 2, "%s/c_knoepfe_neu_zoom.png" % OUT)
+
+
 if __name__ == "__main__":
-	steps = sys.argv[1:] or ["login", "loading", "b"]
+	steps = sys.argv[1:] or ["login", "loading", "b", "c"]
 	if "login" in steps:
 		for (W, H) in ((1920, 1080), (1280, 720)):
 			render_login(W, H, "server")
@@ -745,3 +794,5 @@ if __name__ == "__main__":
 		render_loading(1280, 720, 2, 0.85)
 	if "b" in steps:
 		run_b()
+	if "c" in steps:
+		run_c()

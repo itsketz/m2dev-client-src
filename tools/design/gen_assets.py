@@ -702,6 +702,310 @@ def step_b():
     scrollbar_thumb_set()
 
 
+# ---------------------------------------------------------------- DXT3 (eigener Kodierer)
+# Pillow 13 schreibt DXT3 mit vertauschten Alpha-Nibbles (getestet: Pixel 2 bekommt den Alpha-Wert von Pixel 3)
+# und einer falschen Linear-Size im Kopf -> eigener, exakter Kodierer. Bloecke, deren Pixel sich nicht aendern,
+# werden byte-gleich aus der Vorlage uebernommen.
+def _to565(c):
+    c = np.clip(np.rint(c), 0, 255).astype(np.int32)
+    return ((c[..., 0] >> 3) << 11) | ((c[..., 1] >> 2) << 5) | (c[..., 2] >> 3)
+
+
+def _from565(v):
+    r, g, b = (v >> 11) & 31, (v >> 5) & 63, v & 31
+    return np.stack([(r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2)], -1).astype(np.float32)
+
+
+def dxt3_decode(data, w, h):
+    n = (w // 4) * (h // 4)
+    b = np.frombuffer(data, np.uint8, n * 16).reshape(n, 16)
+    alpha = b[:, 0:8].copy().view("<u8").reshape(n)
+    c0 = b[:, 8:10].copy().view("<u2").reshape(n).astype(np.int32)
+    c1 = b[:, 10:12].copy().view("<u2").reshape(n).astype(np.int32)
+    bits = b[:, 12:16].copy().view("<u4").reshape(n).astype(np.uint64)
+    p0, p1 = _from565(c0), _from565(c1)
+    pal = np.stack([p0, p1, (2 * p0 + p1) / 3.0, (p0 + 2 * p1) / 3.0], 1)
+    px = np.zeros((n, 16, 4), np.float32)
+    for i in range(16):
+        k = ((bits >> np.uint64(2 * i)) & np.uint64(3)).astype(np.int64)
+        px[:, i, :3] = pal[np.arange(n), k]
+        px[:, i, 3] = ((alpha >> np.uint64(4 * i)) & np.uint64(15)).astype(np.float32) * 17
+    img = px.reshape(h // 4, w // 4, 4, 4, 4).transpose(0, 2, 1, 3, 4).reshape(h, w, 4)
+    return np.clip(np.rint(img), 0, 255).astype(np.uint8)
+
+
+def dxt3_encode(rgba):
+    h, w = rgba.shape[:2]
+    bl = rgba.reshape(h // 4, 4, w // 4, 4, 4).transpose(0, 2, 1, 3, 4).reshape(-1, 16, 4).astype(np.float32)
+    n = bl.shape[0]
+    a4 = np.clip(np.rint(bl[..., 3] / 17.0), 0, 15).astype(np.uint64)
+    alpha = np.zeros(n, np.uint64)
+    for i in range(16):
+        alpha |= a4[:, i] << np.uint64(4 * i)
+    col = bl[..., :3]
+    wgt = (bl[..., 3] > 0).astype(np.float32) + 1e-3
+    mean = (col * wgt[..., None]).sum(1) / wgt.sum(1)[:, None]
+    d = col - mean[:, None, :]
+    cov = np.einsum("nki,nkj,nk->nij", d, d, wgt)
+    axis = np.ones((n, 3), np.float32)
+    for _ in range(8):
+        axis = np.einsum("nij,nj->ni", cov, axis)
+        axis /= np.maximum(np.linalg.norm(axis, axis=1, keepdims=True), 1e-6)
+    proj = np.einsum("nki,ni->nk", d, axis)
+    pmin = np.where(wgt > 0.5, proj, 1e9).min(1)
+    pmax = np.where(wgt > 0.5, proj, -1e9).max(1)
+    empty = pmin > pmax
+    pmin, pmax = np.where(empty, 0, pmin), np.where(empty, 0, pmax)
+    c0 = _to565(mean + axis * pmax[:, None])
+    c1 = _to565(mean + axis * pmin[:, None])
+    c0, c1 = np.maximum(c0, c1), np.minimum(c0, c1)
+    p0, p1 = _from565(c0), _from565(c1)
+    pal = np.stack([p0, p1, (2 * p0 + p1) / 3.0, (p0 + 2 * p1) / 3.0], 1)
+    idx = ((col[:, :, None, :] - pal[:, None, :, :]) ** 2).sum(-1).argmin(-1).astype(np.uint64)
+    idx = np.where((c0 == c1)[:, None], 0, idx)
+    bits = np.zeros(n, np.uint64)
+    for i in range(16):
+        bits |= idx[:, i] << np.uint64(2 * i)
+    out = np.zeros((n, 16), np.uint8)
+    out[:, 0:8] = alpha.astype("<u8").view(np.uint8).reshape(n, 8)
+    out[:, 8:10] = c0.astype("<u2").view(np.uint8).reshape(n, 2)
+    out[:, 10:12] = c1.astype("<u2").view(np.uint8).reshape(n, 2)
+    out[:, 12:16] = bits.astype("<u4").view(np.uint8).reshape(n, 4)
+    return out
+
+
+def read_dxt3(data):
+    import struct
+    h, w = struct.unpack("<II", data[12:20])
+    assert data[84:88] == b"DXT3", data[84:88]
+    return dxt3_decode(data[128:], w, h)
+
+
+def write_dxt3(path, rgba, template=None):
+    """DXT3 ohne Mipmaps, Kopf wie die Gameforge-Dateien (Flags 0x81007, Linear-Size = Datenlaenge).
+    template: Bytes der Vorlage - unveraenderte 4x4-Bloecke werden daraus byte-gleich uebernommen."""
+    import struct
+    h, w = rgba.shape[:2]
+    blocks = dxt3_encode(rgba)
+    if template is not None:
+        old = np.frombuffer(template[128:], np.uint8, blocks.size).reshape(-1, 16)
+        olddec = dxt3_decode(template[128:], w, h)
+        same = (olddec.reshape(h // 4, 4, w // 4, 4, 4).transpose(0, 2, 1, 3, 4).reshape(-1, 64)
+                == rgba.reshape(h // 4, 4, w // 4, 4, 4).transpose(0, 2, 1, 3, 4).reshape(-1, 64)).all(1)
+        blocks[same] = old[same]
+    body = blocks.tobytes()
+    hdr = struct.pack("<4sIIIIIII44s", b"DDS ", 124, 0x81007, h, w, len(body), 0, 0, b"\0" * 44)
+    pf = struct.pack("<II4sIIIII", 32, 4, b"DXT3", 0, 0, 0, 0, 0)
+    caps = struct.pack("<IIIII", 0x1000, 0, 0, 0, 0)
+    with open(path, "wb") as f:
+        f.write(hdr + pf + caps + body)
+
+
+# ---------------------------------------------------------------- [C-DESIGN-c] Knoepfe/Slots in public.dds
+CL_REPO = os.environ.get("M2DEV_CLIENT", "/home/claude/m2dev-client")
+PRE_DESIGN_REV = "7922dc45"  # cl-Stand vor Phase 2: Vorlage fuer public.dds (Ziffern, Effekte, IME-Tafel bleiben)
+
+
+def git_bytes(rel, rev=PRE_DESIGN_REV):
+    import subprocess
+    return subprocess.run(["git", "-C", CL_REPO, "show", "%s:%s" % (rev, rel)], capture_output=True, check=True).stdout
+
+
+def sub_rects(folder, atlas):
+    """Alle .sub unter cl:assets/<folder> mit image == atlas -> {name: (l, t, r, b)} (Geometrie bleibt exakt)."""
+    import glob
+    import re
+    out = {}
+    root = os.path.join(CL_REPO, "assets", folder)
+    for f in sorted(glob.glob(os.path.join(root, "**/*.sub"), recursive=True)):
+        tok = {k.lower(): v for k, v in re.findall(r'^\s*(\w+)\s+"?([^"\r\n]+?)"?\s*$', open(f, errors="replace").read(), re.M)}
+        if tok.get("image", "").lower() == atlas:
+            out[os.path.relpath(f, root).replace(os.sep, "/").lower()[:-4]] = tuple(int(tok[k]) for k in ("left", "top", "right", "bottom"))
+    return out
+
+
+def ss_draw(w, h, fn, S=4):
+    """Supersampling: fn(draw, S) zeichnet auf w*S x h*S, Ergebnis LANCZOS verkleinert."""
+    im = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
+    fn(ImageDraw.Draw(im), S)
+    return im.resize((w, h), Image.LANCZOS)
+
+
+def small_square(w, h, state, red_over=False):
+    """Kleiner dunkler Knopf (Schliessen, Pfeile): Zustand 1 dunkel, 2 hell/rot, 3 gedrueckt."""
+    a = np.zeros((h, w, 4), np.float32)
+    if red_over and state == 2:
+        top, bot, edge = (0xd2, 0x2a, 0x20), (0xa8, 0x1c, 0x15), (0xe8, 0x47, 0x3a)
+    elif red_over and state == 3:
+        top, bot, edge = (0x8f, 0x19, 0x12), (0x7a, 0x15, 0x0f), (0x6e, 0x14, 0x10)
+    else:
+        top, bot = {1: ((0x26, 0x22, 0x1f), (0x16, 0x14, 0x12)), 2: ((0x33, 0x2e, 0x2a), (0x1e, 0x1b, 0x18)),
+                    3: ((0x10, 0x0f, 0x0e), (0x18, 0x16, 0x14))}[state]
+        edge = {1: (0x4a, 0x44, 0x3e), 2: MUTED, 3: (0x3a, 0x35, 0x30)}[state]
+    t = np.linspace(0, 1, h, dtype=np.float32)[:, None]
+    for i in range(3):
+        a[..., i] = top[i] * (1 - t) + bot[i] * t
+    a[..., 3] = 255
+    a[0, :, :3] = a[-1, :, :3] = edge
+    a[:, 0, :3] = a[:, -1, :3] = edge
+    if state != 3:
+        a[1, 1:-1, :3] = a[1, 1:-1, :3] * 0.8 + 255 * 0.2 * 0.5
+    for (x, y) in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+        a[y, x, 3] = 0
+    return rgba(a)
+
+
+def glyph(w, h, kind, col, dy=0):
+    def fn(d, S):
+        cx, cy = w * S / 2, h * S / 2 + dy * S
+        r = min(w, h) * S * 0.24
+        if kind == "x":
+            d.line((cx - r, cy - r, cx + r, cy + r), fill=col, width=int(1.7 * S))
+            d.line((cx - r, cy + r, cx + r, cy - r), fill=col, width=int(1.7 * S))
+        elif kind == "min":
+            d.line((cx - r, cy + r * 0.6, cx + r, cy + r * 0.6), fill=col, width=int(1.8 * S))
+        elif kind in ("up", "down"):
+            k = -1 if kind == "up" else 1
+            rr = r * 1.15
+            d.polygon([(cx - rr, cy - k * rr * 0.55), (cx + rr, cy - k * rr * 0.55), (cx, cy + k * rr * 0.75)], fill=col)
+        elif kind == "grip":
+            for i in (-1, 0, 1):
+                yy = cy + i * 2.2 * S
+                d.line((cx - r, yy, cx + r, yy), fill=col, width=S)
+    return ss_draw(w, h, fn)
+
+
+def grip_button(w, h, state):
+    """Bildlauf-Griff (Mittelknopf): silbergrau, Lichtkante links, Rillen in der Mitte."""
+    base = np.array({1: (0x3a, 0x35, 0x31), 2: (0x48, 0x42, 0x3c), 3: (0x2c, 0x28, 0x25)}[state], np.float32)
+    hi = base + 32
+    a = np.zeros((h, w, 4), np.float32)
+    for x in range(w):
+        tt = x / max(1, w - 1)
+        a[:, x, :3] = hi * (1 - tt) + base * tt
+    a[..., 3] = 255
+    a[0, :, :3] = a[:, 0, :3] = (0x6a, 0x62, 0x59)
+    a[-1, :, :3] = a[:, -1, :3] = (0x1a, 0x17, 0x15)
+    for (x, y) in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+        a[y, x, 3] = 0
+    im = rgba(a)
+    if h >= 9:
+        im.alpha_composite(glyph(w, h, "grip", (0x9a, 0x91, 0x86, 255)))
+    return im
+
+
+def field_rect(w, h):
+    """Wertefeld (parameter_slot_*): wie die Website-Eingabefelder (#0f0d0c, Unterkante #4a4440)."""
+    a = np.zeros((h, w, 4), np.float32)
+    a[..., :3] = (0x0f, 0x0d, 0x0c)
+    a[..., 3] = 255
+    a[..., :3] += grain_tile(w, h, 13, 5)[..., None] * 2.0
+    a[0, :, :3] = a[:, 0, :3] = (0x08, 0x07, 0x06)
+    a[:, -1, :3] = (0x2a, 0x25, 0x23)
+    a[-1, :, :3] = (0x4a, 0x44, 0x40)
+    return rgba(a)
+
+
+def slot_base_img():
+    """32x32 Slot wie .slot der Website: #141110, Rand #2c2725, leichte Innenvertiefung, Ecken abgeschraegt."""
+    a = np.zeros((32, 32, 4), np.float32)
+    yy, xx = np.mgrid[0:32, 0:32].astype(np.float32)
+    dist = np.sqrt((xx - 15.5) ** 2 + (yy - 13.5) ** 2) / 22.0
+    for i, c in enumerate((0x16, 0x13, 0x11)):
+        a[..., i] = c * (1.15 - 0.35 * np.clip(dist, 0, 1)) + grain_tile(32, 32, 71, 9) * 2.5
+    a[..., 3] = 255
+    a[0, :, :3] = a[:, 0, :3] = (0x0a, 0x09, 0x08)
+    a[1, 1:, :3] = a[1:, 1, :3] = (0x2c, 0x27, 0x25)
+    a[-1, :, :3] = a[:, -1, :3] = (0x2c, 0x27, 0x25)
+    for (x, y) in ((0, 0), (1, 0), (0, 1), (31, 0), (30, 0), (31, 1), (0, 31), (0, 30), (1, 31), (31, 31), (30, 31), (31, 30)):
+        a[y, x, 3] = 0
+    return rgba(a)
+
+
+def slot_cover(state):
+    """Deckel ueber Schnellleisten-/Fertigkeitsslots: Mitte durchsichtig, 1 Rand fein, 2 gold (wie .slot.filled),
+    3 rot gedrueckt, 4 abgedunkelt (gesperrt)."""
+    a = np.zeros((32, 32, 4), np.float32)
+    if state == 3:
+        a[2:30, 2:30] = (0, 0, 0, 64)
+    if state == 4:
+        a[1:31, 1:31] = (0x0b, 0x0a, 0x09, 150)
+    edge = {1: (0x3a, 0x35, 0x32, 255), 2: (0x6b, 0x55, 0x31, 255), 3: (0xc8, 0x23, 0x1b, 255), 4: (0x2a, 0x25, 0x23, 255)}[state]
+    for k in range(32):
+        for (x, y) in ((k, 0), (k, 31), (0, k), (31, k)):
+            a[y, x] = edge
+    if state == 2:
+        for k in range(1, 31):
+            for (x, y) in ((k, 1), (k, 30), (1, k), (30, k)):
+                a[y, x] = GOLD + (150,)
+            for (x, y) in ((k, 2), (k, 29), (2, k), (29, k)):
+                if a[y, x, 3] < 60:
+                    a[y, x] = GOLD_HI + (50,)
+    for (x, y) in ((0, 0), (31, 0), (0, 31), (31, 31)):
+        a[y, x, 3] = 0
+    return rgba(a)
+
+
+def check_img(w, h):
+    def fn(d, S):
+        pts = [(4 * S, 8.5 * S), (9 * S, 13 * S), (20 * S, 2.5 * S)]
+        d.line(pts, fill=(0, 0, 0, 160), width=int(3.6 * S), joint="curve")
+        d.line(pts, fill=GOLD_HI + (255,), width=int(2.2 * S), joint="curve")
+    return ss_draw(w, h, fn)
+
+
+def public_part(name, w, h):
+    """Bild fuer ein public/*.sub-Rechteck oder None (= Bestand behalten)."""
+    import re
+    m = re.match(r"(large|middle|small|xsmall|xlarge|big|xlarge_thin|small_thin)_button_0([123])$", name)
+    if m:
+        return button(w, h, "dark", int(m.group(2)))
+    m = re.match(r"(close|minimize)_button_0([123])$", name)
+    if m:
+        st = int(m.group(2))
+        im = small_square(w, h, st, red_over=True)
+        im.alpha_composite(glyph(w, h, "x" if m.group(1) == "close" else "min", (255, 255, 255, 255) if st > 1 else SILVER + (255,), 1 if st == 3 else 0))
+        return im
+    m = re.match(r"scrollbar(_thin|_small_thin)?_(up|down)_button_0([123])$", name)
+    if m:
+        st = int(m.group(3))
+        im = small_square(w, h, st)
+        im.alpha_composite(glyph(w, h, m.group(2), ((0xf4, 0xf2, 0xee, 255) if st == 2 else SILVER + (255,)), 1 if st == 3 else 0))
+        if st == 2:
+            ImageDraw.Draw(im).line((2, h - 2, w - 3, h - 2), fill=RED + (255,))
+        return im
+    m = re.match(r"scrollbar(_thin|_small_thin)?_middle_button_0([123])$", name)
+    if m:
+        return grip_button(w, h, int(m.group(2)))
+    if name.startswith("parameter_slot_"):
+        return field_rect(w, h)
+    if name == "slot_base":
+        return slot_base_img()
+    m = re.match(r"slot_cover_button_0([1234])$", name)
+    if m:
+        return slot_cover(int(m.group(1)))
+    if name == "check_image":
+        return check_img(w, h)
+    return None  # Ziffern, Slot-Effekte, IME-Kandidatentafel, slot_toggle: Bestand
+
+
+def step_c():
+    tpl = git_bytes("assets/ETC/ymir work/ui/public.dds")
+    atlas = read_dxt3(tpl).copy()
+    rects = sub_rects("ETC/ymir work/ui", "public.dds")
+    changed = []
+    for name, (l, t, r, b) in sorted(rects.items()):
+        short = name.split("/")[-1]
+        im = public_part(short, r - l, b - t)
+        if im is None:
+            continue
+        atlas[t:b, l:r] = 0
+        atlas[t:b, l:r] = np.asarray(im.convert("RGBA"))
+        changed.append(name)
+    write_dxt3(p("ETC/ymir work/ui", "public.dds"), atlas, tpl)
+    print("public.dds: %d Rechtecke neu, %d Bestand" % (len(changed), len(rects) - len(changed)))
+
+
 def step_a():
     print("logo", logo_textures())
     login_board()
@@ -715,7 +1019,7 @@ def step_a():
     icon(p("src", "starworld2.ico"))
 
 
-STEPS = {"a": step_a, "b": step_b}
+STEPS = {"a": step_a, "b": step_b, "c": step_c}
 
 if __name__ == "__main__":
     # Aufruf: gen_assets.py <ausgabe> [schritt ...]   (ohne Schritt: alle; a = Phase 1, b..g = Phase 2)

@@ -2,7 +2,7 @@
 """cl:[C-DESIGN-a]/[C-DESIGN-b..g] SIMULATION von Client-Bildschirmen (kein echter Client!).
 Liest die Positionen aus den uiscript-Dateien (exec wie der PythonScriptLoader) und setzt die echten
 Bilddateien aus dem Repo zusammen (Board/ThinBoard/TitleBar/Gauge wie in root/ui.py gekachelt).
-Schrift: DejaVu Sans statt Tahoma. Aufruf: preview.py [login|loading|b|c|d|e|f|g|h|won ...] (ohne: alles)."""
+Schrift: DejaVu Sans statt Tahoma. Aufruf: preview.py [login|loading|b|c|d|e|f|g|h|won|inv4 ...] (ohne: alles)."""
 import os
 import re
 import subprocess
@@ -1045,8 +1045,49 @@ def run_won():
 	zoom(out, (30, 30, 560, 420), 2, "%s/won_dialoge_neu_zoom.png" % OUT)
 
 
+PRE["inv4"] = "e14d52a8"  # cl-Stand vor [F-16] (2 Inventarseiten)
+
+
+def _find(e, name):
+	if e.get("name") == name:
+		return e
+	for ch in e.get("children", ()):
+		r = _find(ch, name)
+		if r:
+			return r
+	return None
+
+
+def scene_inv4(tag, rev, page, W=1280, H=720):
+	"""[F-16] Inventar mit 4 Seiten: Reiter I-IV unter der Ausruestung, aktiver Reiter (down-Bild, roter Strich)."""
+	c = world_bg(W, H, 16)
+	sim = Sim(rev)
+	inv = load_ui_script("uiscript/uiscript/inventorywindow.py", W, H, rev)
+	tab = _find(inv, "Inventory_Tab_%02d" % page)
+	if tab:
+		tab["default_image"] = tab["down_image"]
+	wx, wy, w, h = sim.window(c, inv, W, H, texts={"Money": "12.345.678 Yang", "Won": "1.234 Won"})
+	mark(c, "SIMULATION %s [F-16] %dx%d Seite %d aktiv - Pillow-Nachbau aus uiscript + root/ui.py, kein echter Client" % (tag, W, H, page))
+	out = "%s/inv4_%s_%dx%d_seite%d.png" % (OUT, tag, W, H, page)
+	c.convert("RGB").save(out)
+	print(out, "Fenster", (wx, wy, w, h), "passt" if wx >= 0 and wy >= 0 and wx + w <= W and wy + h <= H else "PASST NICHT")
+	return out, (wx, wy, w, h)
+
+
+def run_inv4():
+	scene_inv4("vorher", PRE["inv4"], 1)
+	for (W, H) in ((1280, 720), (1024, 768), (1920, 1080)):
+		for page in (1, 3, 4):
+			out, (wx, wy, w, h) = scene_inv4("neu", None, page, W, H)
+			if page == 3:
+				zoom(out, (wx - 4, wy + 200, wx + w + 4, wy + 300), 4, "%s/inv4_reiter_neu_%dx%d_zoom.png" % (OUT, W, H))
+	out = "%s/inv4_vorher_1280x720_seite1.png" % OUT
+	wx, wy = 1280 - 176, 720 - 37 - 587
+	zoom(out, (wx - 4, wy + 200, wx + 180, wy + 300), 4, "%s/inv4_reiter_vorher_zoom.png" % OUT)
+
+
 if __name__ == "__main__":
-	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e", "f", "g", "h", "won"]
+	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e", "f", "g", "h", "won", "inv4"]
 	if "login" in steps:
 		for (W, H) in ((1920, 1080), (1280, 720)):
 			render_login(W, H, "server")
@@ -1076,3 +1117,5 @@ if __name__ == "__main__":
 		run_h()
 	if "won" in steps:
 		run_won()
+	if "inv4" in steps:
+		run_inv4()

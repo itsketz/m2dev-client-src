@@ -173,6 +173,7 @@ class CPythonNetworkStream : public CNetworkStream, public CSingleton<CPythonNet
 		bool SendExchangeStartPacket(DWORD vid);
 		bool SendExchangeItemAddPacket(TItemPos ItemPos, BYTE byDisplayPos);
 		bool SendExchangeElkAddPacket(DWORD elk);
+		bool SendExchangeWonAddPacket(DWORD won);	// [F-15]
 		bool SendExchangeItemDelPacket(BYTE pos);
 		bool SendExchangeAcceptPacket();
 		bool SendExchangeExitPacket();
@@ -457,6 +458,7 @@ class CPythonNetworkStream : public CNetworkStream, public CSingleton<CPythonNet
 		bool RecvShopSub_UpdatePrice(const std::vector<char>& buf);
 		bool RecvShopSub_NotEnoughMoney(const std::vector<char>& buf);
 		bool RecvShopSub_NotEnoughMoneyEx(const std::vector<char>& buf);
+		bool RecvShopSub_NotEnoughWon(const std::vector<char>& buf);	// [F-15]
 		bool RecvShopSub_Soldout(const std::vector<char>& buf);
 		bool RecvShopSub_InventoryFull(const std::vector<char>& buf);
 		bool RecvShopSub_InvalidPos(const std::vector<char>& buf);
@@ -473,6 +475,8 @@ class CPythonNetworkStream : public CNetworkStream, public CSingleton<CPythonNet
 		bool RecvExchangeSub_End(const TPacketGCExchange& pack);
 		bool RecvExchangeSub_Already(const TPacketGCExchange& pack);
 		bool RecvExchangeSub_LessElk(const TPacketGCExchange& pack);
+		bool RecvExchangeSub_WonAdd(const TPacketGCExchange& pack);	// [F-15]
+		bool RecvExchangeSub_LessWon(const TPacketGCExchange& pack);	// [F-15]
 
 		// Quest
 		bool RecvScriptPacket();

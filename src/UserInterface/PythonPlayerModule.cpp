@@ -533,6 +533,12 @@ PyObject * playerGetElk(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildValue("i", CPythonPlayer::Instance().GetStatus(POINT_GOLD));
 }
 
+// [F-15] Won (zweite Geldboerse)
+PyObject * playerGetWon(PyObject* poSelf, PyObject* poArgs)
+{
+	return Py_BuildValue("i", CPythonPlayer::Instance().GetStatus(POINT_WON));
+}
+
 PyObject * playerGetGuildID(PyObject* poSelf, PyObject* poArgs)
 {
 	CInstanceBase * pInstance = CPythonPlayer::Instance().NEW_GetMainActorPtr();
@@ -1939,6 +1945,7 @@ void initPlayer()
 		{ "GetStatus",					playerGetStatus,					METH_VARARGS },
 		{ "GetElk",						playerGetElk,						METH_VARARGS },
 		{ "GetMoney",					playerGetElk,						METH_VARARGS },
+		{ "GetWon",						playerGetWon,						METH_VARARGS },	// [F-15]
 		{ "GetGuildID",					playerGetGuildID,					METH_VARARGS },
 		{ "GetGuildName",				playerGetGuildName,					METH_VARARGS },
 		{ "GetAlignmentData",			playerGetAlignmentData,				METH_VARARGS },
@@ -2011,6 +2018,8 @@ void initPlayer()
 	PyObject* poModule = Py_InitModule("player", s_methods);
     PyModule_AddIntConstant(poModule, "LEVEL",					POINT_LEVEL);
     PyModule_AddIntConstant(poModule, "EXP",					POINT_EXP);
+    PyModule_AddIntConstant(poModule, "WON",					POINT_WON);	// [F-15]
+    PyModule_AddIntConstant(poModule, "WON_MAX",				999999);	// [F-15] wie WON_MAX im Server (length.h)
     PyModule_AddIntConstant(poModule, "NEXT_EXP",				POINT_NEXT_EXP);
     PyModule_AddIntConstant(poModule, "HP",						POINT_HP);
     PyModule_AddIntConstant(poModule, "MAX_HP",					POINT_MAX_HP);

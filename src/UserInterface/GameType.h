@@ -335,6 +335,7 @@ typedef struct packet_shop_item
 	uint8_t		display_pos;
 	int32_t		alSockets[ITEM_SOCKET_SLOT_MAX_NUM];
     TPlayerItemAttribute aAttr[ITEM_ATTRIBUTE_SLOT_MAX_NUM];
+    uint32_t       won_price;	// [F-15] Privatladen: Won-Anteil des Preises
 } TShopItemData;
 
 #pragma pack(pop)

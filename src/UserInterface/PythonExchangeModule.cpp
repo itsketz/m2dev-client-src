@@ -12,6 +12,17 @@ PyObject * exchangeGetElkFromSelf(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("i", CPythonExchange::Instance().GetElkFromSelf());
 }
 
+// [F-15]
+PyObject * exchangeGetWonFromSelf(PyObject * poSelf, PyObject * poArgs)
+{
+	return Py_BuildValue("i", CPythonExchange::Instance().GetWonFromSelf());
+}
+
+PyObject * exchangeGetWonFromTarget(PyObject * poSelf, PyObject * poArgs)
+{
+	return Py_BuildValue("i", CPythonExchange::Instance().GetWonFromTarget());
+}
+
 PyObject * exchangeGetElkFromTarget(PyObject * poSelf, PyObject * poArgs)
 {
 	return Py_BuildValue("i", CPythonExchange::Instance().GetElkFromTarget());
@@ -134,6 +145,8 @@ void initTrade()
 
 		{"GetElkFromSelf",				exchangeGetElkFromSelf,				METH_VARARGS},
 		{"GetElkFromTarget",			exchangeGetElkFromTarget,			METH_VARARGS},
+		{"GetWonFromSelf",				exchangeGetWonFromSelf,				METH_VARARGS},	// [F-15]
+		{"GetWonFromTarget",			exchangeGetWonFromTarget,			METH_VARARGS},	// [F-15]
 
 		{"GetItemVnumFromSelf",			exchangeGetItemVnumFromSelf,		METH_VARARGS},
 		{"GetItemVnumFromTarget",		exchangeGetItemVnumFromTarget,		METH_VARARGS},

@@ -365,6 +365,7 @@ namespace ShopSub {
         SOLD_OUT,
         START_EX,
         NOT_ENOUGH_MONEY_EX,
+        NOT_ENOUGH_WON,     // [F-15] Privatladen: zu wenig Won
     }; }
 }
 
@@ -376,6 +377,7 @@ namespace ExchangeSub {
         ELK_ADD,
         ACCEPT,
         CANCEL,
+        WON_ADD,        // [F-15] arg1 == Won
     }; }
     namespace GC { enum : uint8_t {
         START,
@@ -386,6 +388,8 @@ namespace ExchangeSub {
         END,
         ALREADY,
         LESS_ELK,
+        WON_ADD,        // [F-15] arg1 == Won
+        LESS_WON,       // [F-15]
     }; }
 }
 
@@ -1087,6 +1091,7 @@ typedef struct SShopItemTable
     TItemPos	pos;			// PC 상점에만 이용
     uint32_t		price;			// PC 상점에만 이용
     uint8_t		display_pos;	//	PC 상점에만 이용, 보일 위치.
+    uint32_t		won_price;		// [F-15] Won-Anteil des Preises (0..999.999)
 } TShopItemTable;
 
 typedef struct SPacketCGMyShop
@@ -1703,6 +1708,8 @@ enum EPointTypes
 
 	POINT_RESIST_CRITICAL = 136,		// 크리티컬 저항	: 상대의 크리티컬 확률을 감소
 	POINT_RESIST_PENETRATE = 137,		// 관통타격 저항	: 상대의 관통타격 확률을 감소
+
+	POINT_WON = 138,					// [F-15] Won (zweite Geldboerse), Server: CHARACTER_POINT::won
 	// MR-10: -- END OF -- Added missing POINT_* values
 
 	// 클라이언트 포인트

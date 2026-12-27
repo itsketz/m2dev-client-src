@@ -1358,6 +1358,7 @@ bool CPythonNetworkStream::RecvShopPacket()
 		{ ShopSub::GC::UPDATE_PRICE,       &CPythonNetworkStream::RecvShopSub_UpdatePrice },
 		{ ShopSub::GC::NOT_ENOUGH_MONEY,   &CPythonNetworkStream::RecvShopSub_NotEnoughMoney },
 		{ ShopSub::GC::NOT_ENOUGH_MONEY_EX,&CPythonNetworkStream::RecvShopSub_NotEnoughMoneyEx },
+		{ ShopSub::GC::NOT_ENOUGH_WON,     &CPythonNetworkStream::RecvShopSub_NotEnoughWon },	// [F-15]
 		{ ShopSub::GC::SOLDOUT,            &CPythonNetworkStream::RecvShopSub_Soldout },
 		{ ShopSub::GC::INVENTORY_FULL,     &CPythonNetworkStream::RecvShopSub_InventoryFull },
 		{ ShopSub::GC::INVALID_POS,        &CPythonNetworkStream::RecvShopSub_InvalidPos },
@@ -1492,6 +1493,12 @@ bool CPythonNetworkStream::RecvShopSub_NotEnoughMoney(const std::vector<char>& b
 	return true;
 }
 
+bool CPythonNetworkStream::RecvShopSub_NotEnoughWon(const std::vector<char>& buf)	// [F-15]
+{
+	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "OnShopError", Py_BuildValue("(s)", "NOT_ENOUGH_WON"));
+	return true;
+}
+
 bool CPythonNetworkStream::RecvShopSub_NotEnoughMoneyEx(const std::vector<char>& buf)
 {
 	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "OnShopError", Py_BuildValue("(s)", "NOT_ENOUGH_MONEY_EX"));
@@ -1532,6 +1539,8 @@ bool CPythonNetworkStream::RecvExchangePacket()
 		{ ExchangeSub::GC::END,      &CPythonNetworkStream::RecvExchangeSub_End },
 		{ ExchangeSub::GC::ALREADY,  &CPythonNetworkStream::RecvExchangeSub_Already },
 		{ ExchangeSub::GC::LESS_ELK, &CPythonNetworkStream::RecvExchangeSub_LessElk },
+		{ ExchangeSub::GC::WON_ADD,  &CPythonNetworkStream::RecvExchangeSub_WonAdd },	// [F-15]
+		{ ExchangeSub::GC::LESS_WON, &CPythonNetworkStream::RecvExchangeSub_LessWon },	// [F-15]
 	};
 
 	auto it = handlers.find(exchange_packet.subheader);
@@ -1643,6 +1652,24 @@ bool CPythonNetworkStream::RecvExchangeSub_Already(const TPacketGCExchange& pack
 bool CPythonNetworkStream::RecvExchangeSub_LessElk(const TPacketGCExchange& pack)
 {
 	Tracef("trade_less_elk");
+	return true;
+}
+
+// [F-15] Won im Handelsfenster
+bool CPythonNetworkStream::RecvExchangeSub_WonAdd(const TPacketGCExchange& pack)
+{
+	if (pack.is_me)
+		CPythonExchange::Instance().SetWonToSelf(pack.arg1);
+	else
+		CPythonExchange::Instance().SetWonToTarget(pack.arg1);
+
+	__RefreshExchangeWindow();
+	return true;
+}
+
+bool CPythonNetworkStream::RecvExchangeSub_LessWon(const TPacketGCExchange& pack)
+{
+	Tracef("trade_less_won");
 	return true;
 }
 
@@ -1860,6 +1887,28 @@ bool CPythonNetworkStream::SendExchangeElkAddPacket(DWORD elk)
 	if (!Send(sizeof(packet), &packet))
 	{
 		Tracef("send_trade_elk_add_packet Error\n");
+		return false;
+	}
+
+	return true;
+}
+
+// [F-15]
+bool CPythonNetworkStream::SendExchangeWonAddPacket(DWORD won)
+{
+	if (!__CanActMainInstance())
+		return true;
+
+	TPacketCGExchange	packet;
+
+	packet.header		= CG::EXCHANGE;
+	packet.length = sizeof(packet);
+	packet.subheader	= ExchangeSub::CG::WON_ADD;
+	packet.arg1			= won;
+
+	if (!Send(sizeof(packet), &packet))
+	{
+		Tracef("send_trade_won_add_packet Error\n");
 		return false;
 	}
 

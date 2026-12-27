@@ -24,6 +24,7 @@ class CPythonExchange : public CSingleton<CPythonExchange>
 
 			BYTE					accept;
 			DWORD					elk;
+			DWORD					won;	// [F-15]
 		} TExchangeData;
 
 	public:
@@ -48,6 +49,12 @@ class CPythonExchange : public CSingleton<CPythonExchange>
 
 		DWORD			GetElkFromTarget();
 		DWORD			GetElkFromSelf();
+
+		// [F-15] Won im Handel
+		void			SetWonToTarget(DWORD won)	{ m_victim.won = won; }
+		void			SetWonToSelf(DWORD won)		{ m_self.won = won; }
+		DWORD			GetWonFromTarget()			{ return m_victim.won; }
+		DWORD			GetWonFromSelf()			{ return m_self.won; }
 
 		void			SetItemToTarget(DWORD pos, DWORD vnum, BYTE count);
 		void			SetItemToSelf(DWORD pos, DWORD vnum, BYTE count);

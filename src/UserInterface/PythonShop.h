@@ -50,9 +50,10 @@ class CPythonShop : public CSingleton<CPythonShop>
 		BOOL IsMainPlayerPrivateShop();
 
 		void ClearPrivateShopStock();
-		void AddPrivateShopItemStock(TItemPos ItemPos, uint8_t byDisplayPos, DWORD dwPrice);
+		void AddPrivateShopItemStock(TItemPos ItemPos, uint8_t byDisplayPos, DWORD dwPrice, DWORD dwWonPrice = 0);	// [F-15] Won-Anteil
 		void DelPrivateShopItemStock(TItemPos ItemPos);
 		int GetPrivateShopItemPrice(TItemPos ItemPos);
+		int GetPrivateShopItemWonPrice(TItemPos ItemPos);	// [F-15]
 		void BuildPrivateShop(const char * c_szName);
 
 	protected:

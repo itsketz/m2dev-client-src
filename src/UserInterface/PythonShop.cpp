@@ -106,7 +106,7 @@ void CPythonShop::ClearPrivateShopStock()
 {
 	m_PrivateShopItemStock.clear();
 }
-void CPythonShop::AddPrivateShopItemStock(TItemPos ItemPos, uint8_t dwDisplayPos, DWORD dwPrice)
+void CPythonShop::AddPrivateShopItemStock(TItemPos ItemPos, uint8_t dwDisplayPos, DWORD dwPrice, DWORD dwWonPrice)
 {
 	DelPrivateShopItemStock(ItemPos);
 
@@ -116,6 +116,7 @@ void CPythonShop::AddPrivateShopItemStock(TItemPos ItemPos, uint8_t dwDisplayPos
 	SellingItem.pos = ItemPos;
 	SellingItem.price = dwPrice;
 	SellingItem.display_pos = dwDisplayPos;
+	SellingItem.won_price = dwWonPrice;	// [F-15]
 	m_PrivateShopItemStock.insert(std::make_pair(ItemPos, SellingItem));
 }
 void CPythonShop::DelPrivateShopItemStock(TItemPos ItemPos)
@@ -134,6 +135,15 @@ int CPythonShop::GetPrivateShopItemPrice(TItemPos ItemPos)
 
 	TShopItemTable & rShopItemTable = itor->second;
 	return rShopItemTable.price;
+}
+int CPythonShop::GetPrivateShopItemWonPrice(TItemPos ItemPos)	// [F-15]
+{
+	TPrivateShopItemStock::iterator itor = m_PrivateShopItemStock.find(ItemPos);
+
+	if (m_PrivateShopItemStock.end() == itor)
+		return 0;
+
+	return itor->second.won_price;
 }
 struct ItemStockSortFunc
 {
@@ -284,6 +294,20 @@ PyObject * shopGetItemPrice(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("i", 0);
 }
 
+// [F-15] Won-Anteil des Preises (Privatladen), 0 = nur Yang
+PyObject * shopGetItemWonPrice(PyObject * poSelf, PyObject * poArgs)
+{
+	int iIndex;
+	if (!PyTuple_GetInteger(poArgs, 0, &iIndex))
+		return Py_BuildException();
+
+	const TShopItemData * c_pItemData;
+	if (CPythonShop::Instance().GetItemData(iIndex, &c_pItemData))
+		return Py_BuildValue("i", c_pItemData->won_price);
+
+	return Py_BuildValue("i", 0);
+}
+
 PyObject * shopGetItemMetinSocket(PyObject * poSelf, PyObject * poArgs)
 {
 	int iIndex;
@@ -338,8 +362,14 @@ PyObject * shopAddPrivateShopItemStock(PyObject * poSelf, PyObject * poArgs)
 	int iPrice;
 	if (!PyTuple_GetInteger(poArgs, 3, &iPrice))
 		return Py_BuildException();
+	// [F-15] optional 5. Argument: Won-Anteil (0..999.999)
+	int iWonPrice = 0;
+	if (PyTuple_Size(poArgs) > 4 && !PyTuple_GetInteger(poArgs, 4, &iWonPrice))
+		return Py_BuildException();
+	if (iWonPrice < 0)
+		iWonPrice = 0;
 
-	CPythonShop::Instance().AddPrivateShopItemStock(TItemPos(bItemWindowType, wItemSlotIndex), iDisplaySlotIndex, iPrice);
+	CPythonShop::Instance().AddPrivateShopItemStock(TItemPos(bItemWindowType, wItemSlotIndex), iDisplaySlotIndex, iPrice, iWonPrice);
 	return Py_BuildNone();
 }
 PyObject * shopDelPrivateShopItemStock(PyObject * poSelf, PyObject * poArgs)
@@ -365,6 +395,17 @@ PyObject * shopGetPrivateShopItemPrice(PyObject * poSelf, PyObject * poArgs)
 
 	int iValue = CPythonShop::Instance().GetPrivateShopItemPrice(TItemPos(bItemWindowType, wItemSlotIndex));
 	return Py_BuildValue("i", iValue);
+}
+PyObject * shopGetPrivateShopItemWonPrice(PyObject * poSelf, PyObject * poArgs)	// [F-15]
+{
+	uint8_t bItemWindowType;
+	if (!PyTuple_GetInteger(poArgs, 0, &bItemWindowType))
+		return Py_BuildException();
+	WORD wItemSlotIndex;
+	if (!PyTuple_GetInteger(poArgs, 1, &wItemSlotIndex))
+		return Py_BuildException();
+
+	return Py_BuildValue("i", CPythonShop::Instance().GetPrivateShopItemWonPrice(TItemPos(bItemWindowType, wItemSlotIndex)));
 }
 PyObject * shopBuildPrivateShop(PyObject * poSelf, PyObject * poArgs)
 {
@@ -412,6 +453,7 @@ void initshop()
 		{ "GetItemID",					shopGetItemID,					METH_VARARGS },
 		{ "GetItemCount",				shopGetItemCount,				METH_VARARGS },
 		{ "GetItemPrice",				shopGetItemPrice,				METH_VARARGS },
+		{ "GetItemWonPrice",			shopGetItemWonPrice,			METH_VARARGS },	// [F-15]
 		{ "GetItemMetinSocket",			shopGetItemMetinSocket,			METH_VARARGS },
 		{ "GetItemAttribute",			shopGetItemAttribute,			METH_VARARGS },
 		{ "GetTabCount",				shopGetTabCount,				METH_VARARGS },
@@ -423,6 +465,7 @@ void initshop()
 		{ "AddPrivateShopItemStock",	shopAddPrivateShopItemStock,	METH_VARARGS },
 		{ "DelPrivateShopItemStock",	shopDelPrivateShopItemStock,	METH_VARARGS },
 		{ "GetPrivateShopItemPrice",	shopGetPrivateShopItemPrice,	METH_VARARGS },
+		{ "GetPrivateShopItemWonPrice",	shopGetPrivateShopItemWonPrice,	METH_VARARGS },	// [F-15]
 		{ "BuildPrivateShop",			shopBuildPrivateShop,			METH_VARARGS },
 		{ NULL,							NULL,							NULL },
 	};

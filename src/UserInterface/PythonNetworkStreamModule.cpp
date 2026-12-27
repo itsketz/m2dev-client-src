@@ -776,6 +776,21 @@ PyObject* netSendExchangeElkAddPacket(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildNone();
 }
 
+// [F-15] Won im Handel anbieten (1..999.999, Pruefung im Server)
+PyObject* netSendExchangeWonAddPacket(PyObject* poSelf, PyObject* poArgs)
+{
+	int iWon;
+	if (!PyTuple_GetInteger(poArgs, 0, &iWon))
+		return Py_BuildException();
+
+	if (iWon <= 0)
+		return Py_BuildNone();
+
+	CPythonNetworkStream& rkNetStream=CPythonNetworkStream::Instance();
+	rkNetStream.SendExchangeWonAddPacket(iWon);
+	return Py_BuildNone();
+}
+
 PyObject* netSendExchangeItemAddPacket(PyObject* poSelf, PyObject* poArgs)
 {
 	int bWindowType;
@@ -1520,6 +1535,7 @@ void initnet()
 		{ "SendExchangeStartPacket",			netSendExchangeStartPacket,				METH_VARARGS },
 		{ "SendExchangeItemAddPacket",			netSendExchangeItemAddPacket,			METH_VARARGS },
 		{ "SendExchangeElkAddPacket",			netSendExchangeElkAddPacket,			METH_VARARGS },
+		{ "SendExchangeWonAddPacket",			netSendExchangeWonAddPacket,			METH_VARARGS },	// [F-15]
 		{ "SendExchangeAcceptPacket",			netSendExchangeAcceptPacket,			METH_VARARGS },
 		{ "SendExchangeExitPacket",				netSendExchangeExitPacket,				METH_VARARGS },
 

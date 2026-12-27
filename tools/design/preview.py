@@ -2,7 +2,7 @@
 """cl:[C-DESIGN-a]/[C-DESIGN-b..g] SIMULATION von Client-Bildschirmen (kein echter Client!).
 Liest die Positionen aus den uiscript-Dateien (exec wie der PythonScriptLoader) und setzt die echten
 Bilddateien aus dem Repo zusammen (Board/ThinBoard/TitleBar/Gauge wie in root/ui.py gekachelt).
-Schrift: DejaVu Sans statt Tahoma. Aufruf: preview.py [login|loading|b|c|d|e|f|g ...] (ohne: alles)."""
+Schrift: DejaVu Sans statt Tahoma. Aufruf: preview.py [login|loading|b|c|d|e|f|g|h|won ...] (ohne: alles)."""
 import os
 import re
 import subprocess
@@ -993,8 +993,60 @@ def run_h():
 	h_states(rev)
 
 
+# ---------------------------------------------------------------- [F-15] Won (zweite Geldboerse)
+PRE["won"] = "b917b858"  # cl-Stand vor [F-15]
+
+
+def won_tooltip(c, x, y, rev, sim, price_text):
+	"""Ausschnitt Item-Tooltip mit Kaufpreis (Farbe HIGH_PRICE_COLOR/PRICE_COLOR aus uitooltip.py)."""
+	col = py_colors(src_at("root/uitooltip.py", rev))
+	rows = [("Trank (rot, gross)", col.get("TITLE_COLOR", (255, 255, 255, 255))), ("Stellt 1500 TP wieder her.", col.get("NORMAL_COLOR", (218, 218, 218, 255))),
+	        ("", None), (price_text, col.get("PRICE_COLOR", (240, 196, 106, 255)))]
+	W = 210
+	sim.thinboard(c, x, y, W, 12 + 17 * len(rows))
+	d = ImageDraw.Draw(c)
+	for i, (s_, rgb) in enumerate(rows):
+		if not s_:
+			continue
+		bb = d.textbbox((0, 0), s_, font=FONT_S)
+		sim.text(c, x + (W - (bb[2] - bb[0])) // 2, y + 8 + 17 * i, s_, rgb, outline=True)
+
+
+def scene_won(tag, rev, W=1280, H=720):
+	"""Inventar (Yang + Won), Handelsfenster (Yang + Won je Seite), Preisdialog Privatladen, Tooltip-Preis."""
+	c = world_bg(W, H, 11)
+	sim = Sim(rev)
+	inv = load_ui_script("uiscript/uiscript/inventorywindow.py", W, H, rev)
+	sim.window(c, inv, W, H, texts={"Money": "12.345.678 Yang", "Won": "1.234 Won"})
+	ex = load_ui_script("uiscript/uiscript/exchangedialog.py", W, H, rev)
+	sim.window(c, ex, W, H, x=40, y=40, texts={"TitleName": "Handel mit Drachenherz", "Owner_Money_Value": "5.000.000", "Owner_Won_Value": "10",
+	                                           "Target_Money_Value": "0", "Target_Won_Value": "2"})
+	if rev is None:
+		pd = load_ui_script("uiscript/uiscript/priceinputdialog.py", W, H, rev)
+		sim.window(c, pd, W, H, x=40, y=260, texts={"board": "Verkaufspreis eingeben", "WonValue": "10", "YangValue": "5000000", "WonUnit": "Won", "YangUnit": "Yang",
+		                                           "PriceText": "Verkaufspreis: 10 Won 5.000.000 Yang"})
+		won_tooltip(c, 340, 260, rev, sim, "Kaufpreis: 10 Won 5.000.000 Yang")
+		won_tooltip(c, 340, 360, rev, sim, "Kaufpreis: 3 Won")
+	else:
+		won_tooltip(c, 340, 260, rev, sim, "Kaufpreis: 5.000.000 Yang")
+	mark(c, "SIMULATION %s [F-15] %dx%d - Pillow-Nachbau aus uiscript + root/ui.py, Spielwelt = Platzhalter, kein echter Client" % (tag, W, H))
+	out = "%s/won_%s_%dx%d.png" % (OUT, tag, W, H)
+	c.convert("RGB").save(out)
+	print(out)
+	return out
+
+
+def run_won():
+	scene_won("vorher", PRE["won"])
+	out = scene_won("neu", None)
+	scene_won("neu", None, 1920, 1080)
+	zoom(out, (1280 - 190, 720 - 37 - 600, 1280, 720 - 30), 3, "%s/won_inventar_neu_zoom.png" % OUT)
+	zoom("%s/won_vorher_1280x720.png" % OUT, (1280 - 190, 720 - 37 - 600, 1280, 720 - 30), 3, "%s/won_inventar_vorher_zoom.png" % OUT)
+	zoom(out, (30, 30, 560, 420), 2, "%s/won_dialoge_neu_zoom.png" % OUT)
+
+
 if __name__ == "__main__":
-	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e", "f", "g", "h"]
+	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e", "f", "g", "h", "won"]
 	if "login" in steps:
 		for (W, H) in ((1920, 1080), (1280, 720)):
 			render_login(W, H, "server")
@@ -1022,3 +1074,5 @@ if __name__ == "__main__":
 		run_g()
 	if "h" in steps:
 		run_h()
+	if "won" in steps:
+		run_won()

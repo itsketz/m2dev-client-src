@@ -278,7 +278,7 @@ def render_loading(W, H, idx, pct=0.62):
 
 
 # ================================================================ Phase 2: allgemeiner uiscript-Nachbau
-PRE = {"b": "7922dc45", "c": "b9e8c603", "d": "606b9f77"}  # cl-Stand vor [C-DESIGN-b] (Vorher-Bilder)
+PRE = {"b": "7922dc45", "c": "b9e8c603", "d": "606b9f77", "e": "a6063827"}  # cl-Stand vor [C-DESIGN-b] (Vorher-Bilder)
 FONT_S = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 11)
 FONT_B = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11)
 
@@ -660,10 +660,11 @@ def tooltip_sim(c, x, y, rev, sim):
 	return W, 10 + hgt
 
 
-def mark(c, label):
+def mark(c, label, top=False):
 	d = ImageDraw.Draw(c)
-	d.rectangle((0, c.height - 22, c.width, c.height), fill=(0, 0, 0, 200))
-	d.text((8, c.height - 18), label, fill=(255, 255, 0, 255), font=FONT)
+	y0 = 0 if top else c.height - 22
+	d.rectangle((0, y0, c.width, y0 + 22), fill=(0, 0, 0, 200))
+	d.text((8, y0 + 4), label, fill=(255, 255, 0, 255), font=FONT)
 
 
 def scene_b(tag, rev, W=1280, H=720):
@@ -834,8 +835,51 @@ def run_d():
 	scene_empire("neu", None, 1280, 720)
 
 
+def scene_e(tag, rev, W=1280, H=720):
+	"""Taskleiste (uiscript/taskbar.py), Chat-Ziehleiste und Chat-Hintergrund (uichat.py), Chatprotokoll-Kopf."""
+	c = world_bg(W, H, 9)
+	sim = Sim(rev)
+	# Chat (Bearbeitungsmodus): Hintergrund-Balken in BOARD_MIDDLE_COLOR, Ziehleiste darueber
+	chatcol = py_colors(src_at("root/uichat.py", rev)).get("BOARD_MIDDLE_COLOR", (0, 0, 0, 127))
+	cx, cy, cw = 10, H - 37 - 25 - 150, 600
+	fill(c, cx, cy + 22, cw, 150, chatcol)
+	for i, (s_, col) in enumerate((("[Krieger] Drachenherz: Wer kommt mit in den Turm?", (255, 255, 255)), ("Du hast 1.200 Yang erhalten.", (255, 230, 186)),
+	                               ("[Gruppe] Mondklinge: bin gleich da", (84, 230, 255)), ("Wochenend-Event: Doppelter Drop - Feldbosse", (255, 200, 120)))):
+		sim.text(c, cx + 10, cy + 40 + i * 18, s_, col, outline=True)
+	P = "d:/ymir work/ui/pattern/chat_bar_"
+	comp(c, sim.img(P + "left.tga"), cx, cy)
+	comp(c, tiled(sim.img(P + "middle.tga"), cw - 128, 32), cx + 64, cy)
+	comp(c, sim.img(P + "right.tga"), cx + cw - 64, cy)
+	# Chatprotokoll-Kopf (LTR, 45 px)
+	lx, ly, lw = 660, 40, 420
+	sim.board(c, lx, ly, lw, 220)
+	P = "d:/ymir work/ui/pattern/chatlogwindow_titlebar_"
+	comp(c, sim.img(P + "left.tga"), lx, ly)
+	comp(c, tiled(sim.img(P + "middle.tga"), lw - 64, 64), lx + 32, ly)
+	comp(c, sim.img(P + "right.tga"), lx + lw - 32, ly)
+	btn = sim.img("d:/ymir work/ui/public/close_button_01.sub")
+	comp(c, btn, lx + lw - 32 + 13, ly + 6)
+	sim.text(c, lx + 20, ly + 6, "Chatprotokoll", (255, 255, 255))
+	tb = load_ui_script("uiscript/uiscript/taskbar.py", W, H, rev)
+	sim.window(c, tb, W, H, hide=("RampageGauge2",))
+	mark(c, "SIMULATION %s [C-DESIGN-e] Taskleiste/Chat/HUD %dx%d - Pillow-Nachbau, kein echter Client" % (tag, W, H), top=True)
+	out = "%s/e_hud_%s_%dx%d.png" % (OUT, tag, W, H)
+	c.convert("RGB").save(out)
+	print(out)
+
+
+def run_e():
+	scene_e("vorher", PRE["e"])
+	scene_e("neu", None)
+	scene_e("neu", None, 1920, 1080)
+	zoom("%s/e_hud_neu_1280x720.png" % OUT, (0, 660, 640, 720), 2, "%s/e_hud_neu_zoom_links.png" % OUT)
+	zoom("%s/e_hud_neu_1280x720.png" % OUT, (640, 660, 1280, 720), 2, "%s/e_hud_neu_zoom_rechts.png" % OUT)
+	zoom("%s/e_hud_vorher_1280x720.png" % OUT, (0, 660, 640, 720), 2, "%s/e_hud_vorher_zoom_links.png" % OUT)
+	zoom("%s/e_hud_vorher_1280x720.png" % OUT, (640, 660, 1280, 720), 2, "%s/e_hud_vorher_zoom_rechts.png" % OUT)
+
+
 if __name__ == "__main__":
-	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d"]
+	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e"]
 	if "login" in steps:
 		for (W, H) in ((1920, 1080), (1280, 720)):
 			render_login(W, H, "server")
@@ -855,3 +899,5 @@ if __name__ == "__main__":
 		run_c()
 	if "d" in steps:
 		run_d()
+	if "e" in steps:
+		run_e()

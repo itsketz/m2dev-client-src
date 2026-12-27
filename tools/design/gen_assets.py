@@ -1153,6 +1153,246 @@ def step_d():
     empire_assets()
 
 
+# ---------------------------------------------------------------- [C-DESIGN-e] Taskleiste, Chat, HUD-Leisten
+def silver_remap(region, lift=0.0):
+    """Symbole/Knoepfe: Helligkeit bleibt (Form und Zustandsunterschiede), Farbe wird dunkel -> Silber."""
+    a = region.astype(np.float32)
+    lum = (a[..., :3] * np.array((0.299, 0.587, 0.114), np.float32)).sum(-1) / 255.0
+    t = np.clip(lum * (1.0 + lift), 0, 1) ** 0.95
+    lo = np.array((0x0e, 0x0c, 0x0b), np.float32)
+    hi = np.array((0xf4, 0xf2, 0xee), np.float32)
+    a[..., :3] = lo * (1 - t[..., None]) + hi * t[..., None]
+    return np.clip(a, 0, 255).astype(np.uint8)
+
+
+def taskbar_base_img():
+    W, H = 256, 37
+    n = tile_noise(W, 64, 4601, 8.0)[:H]
+    a = np.zeros((H, W, 4), np.float32)
+    for i, c in enumerate((0x10, 0x0e, 0x0c)):
+        a[..., i] = c + n * 2.5 + grain_tile(W, H, 21, 4) * 3.0
+    a[..., 3] = 255
+    a[0, :, :3] = RULE
+    a[1, :, :3] = a[1, :, :3] * 0.7 + np.array(GOLD, np.float32) * 0.3
+    a[2, :, :3] = a[2, :, :3] * 0.85 + 255 * 0.15 * 0.4
+    return rgba(a)
+
+
+def plate(w, h, x0=0, y0=0):
+    a = np.zeros((h, w, 4), np.float32)
+    for i, c in enumerate((0x14, 0x12, 0x10)):
+        a[..., i] = c + grain_tile(w, h, 50 + x0, 7 + y0) * 3.0
+    a[..., 3] = 255
+    return a
+
+
+def trough(a, x0, y0, w, h):
+    a[y0:y0 + h, x0:x0 + w, :3] = (0x07, 0x06, 0x06)
+    a[y0:y0 + h, x0:x0 + w, 3] = 255
+    a[y0, x0:x0 + w, :3] = (0x02, 0x02, 0x02)
+    a[y0 + h - 1, x0:x0 + w, :3] = (0x3a, 0x35, 0x32)
+    a[y0:y0 + h, x0, :3] = (0x02, 0x02, 0x02)
+    a[y0:y0 + h, x0 + w - 1, :3] = (0x3a, 0x35, 0x32)
+
+
+def socket_ring(img, cx, cy, r, S=4):
+    """Runde Fassung (Rand --rule, Lichtkante oben, dunkles Innen) per Supersampling auf ein RGBA-Bild."""
+    w, h = img.size
+    ov = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    X, Y, R = cx * S, cy * S, r * S
+    d.ellipse((X - R - 2 * S, Y - R - 2 * S, X + R + 2 * S, Y + R + 2 * S), fill=(6, 5, 5, 255))
+    d.ellipse((X - R - 1 * S, Y - R - 1 * S, X + R + 1 * S, Y + R + 1 * S), fill=RULE + (255,))
+    d.ellipse((X - R, Y - R, X + R, Y + R), fill=(0x09, 0x08, 0x07, 255))
+    d.arc((X - R - 1 * S, Y - R - 1 * S, X + R + 1 * S, Y + R + 1 * S), 200, 340, fill=(0x6a, 0x62, 0x59, 255), width=S)
+    img.alpha_composite(ov.resize((w, h), Image.LANCZOS))
+
+
+def hud_gauge_panel():
+    """taskbar/gauge.sub (158x47): Fassung fuer die Kugel (RampageGauge 40x40 bei 8,4), Platte mit Rinnen fuer
+    HP (59,14 95x11), SP (59,24 95x11), Ausdauer (59,38 95x6). Zeilen 0..9 ragen ueber die Taskleiste."""
+    W, H = 158, 47
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    a = plate(W - 46, H - 10, 3, 1)
+    a[0, :, :3] = RULE
+    a[1, :, :3] = a[1, :, :3] * 0.7 + np.array(GOLD, np.float32) * 0.3
+    a[:, -1, :3] = RULE
+    trough(a, 58 - 46, 13 - 10, 97, 23)
+    a[24 - 10, 58 - 46 + 1:58 - 46 + 96, :3] = (0x1c, 0x19, 0x17)
+    trough(a, 58 - 46, 37 - 10, 97, 8)
+    a[0, -1, 3] = 0
+    im.alpha_composite(rgba(a), (46, 10))
+    socket_ring(im, 28, 24, 20)
+    # roter Pinsel-Akzent unter der Kugel
+    d = ImageDraw.Draw(im)
+    d.line((14, 45, 42, 45), fill=RED + (230,))
+    d.line((18, 46, 38, 46), fill=(0x8f, 0x19, 0x12, 200))
+    return im
+
+
+def hud_exp_panel():
+    """taskbar/exp_gauge.sub (105x37): Platte mit 4 runden Fassungen fuer EXP_Gauge_Point (19x19 bei x 5/30/55/80, y 9)."""
+    W, H = 105, 37
+    im = rgba(plate(W, H, 9, 2))
+    a = np.asarray(im).astype(np.float32)
+    a[0, :, :3] = RULE
+    a[1, :, :3] = a[1, :, :3] * 0.7 + np.array(GOLD, np.float32) * 0.3
+    a[:, 0, :3] = RULE
+    a[:, -1, :3] = RULE
+    im = rgba(a)
+    for x in (5, 30, 55, 80):
+        socket_ring(im, x + 9.5, 9 + 9.5, 9.5)
+    return im
+
+
+def hud_exp_point():
+    """EXP-Kugel 19x19: Glut von Dunkelrot zu Rot/Gold (wie progress.exp der Website), Glanzpunkt."""
+    S = 8
+    w = 19
+    im = Image.new("RGBA", (w * S, w * S), (0, 0, 0, 0))
+    yy, xx = np.mgrid[0:w * S, 0:w * S].astype(np.float32)
+    c = w * S / 2
+    r = np.sqrt((xx - c) ** 2 + (yy - c) ** 2) / (w * S / 2 - S)
+    inside = r <= 1.0
+    t = np.clip(1 - r, 0, 1)
+    col = np.array((0x8a, 0x1a, 0x13), np.float32) * (1 - t[..., None]) + np.array((0xe8, 0x47, 0x3a), np.float32) * t[..., None]
+    core = np.clip(1 - np.sqrt((xx - c) ** 2 + (yy - c * 1.1) ** 2) / (w * S * 0.28), 0, 1) ** 2
+    col = col * (1 - core[..., None] * 0.6) + np.array(GOLD_HI, np.float32) * core[..., None] * 0.6
+    a = np.zeros((w * S, w * S, 4), np.float32)
+    a[..., :3] = col
+    a[..., 3] = np.where(inside, 255, 0)
+    im = rgba(a)
+    d = ImageDraw.Draw(im)
+    d.ellipse((c - 3.2 * S, c - 6.2 * S, c - 0.6 * S, c - 3.8 * S), fill=(255, 240, 220, 170))
+    return im.resize((w, w), Image.LANCZOS)
+
+
+HUD_BARS = {"hpgauge": ((0xf0, 0x5a, 0x4a), (0xc8, 0x23, 0x1b), (0x6e, 0x14, 0x10)),
+            "spgauge": ((0x7a, 0xb0, 0xf0), (0x3d, 0x7f, 0xd0), (0x1c, 0x3c, 0x70)),
+            "stgauge": ((0xf6, 0xd4, 0x86), (0xd7, 0xa6, 0x4a), (0x7a, 0x56, 0x1c))}
+
+
+def hud_bar_frames(name, w, h):
+    """7 Bilder (Animation 'delay 6'): senkrechter Verlauf, Glanzband wandert von links nach rechts."""
+    hi, mid, lo = (np.array(c, np.float32) for c in HUD_BARS[name])
+    out = []
+    for f in range(7):
+        a = np.zeros((h, w, 4), np.float32)
+        for y in range(h):
+            t = y / max(1, h - 1)
+            c = hi * (1 - t * 2) + mid * (t * 2) if t < 0.5 else mid * (1 - (t - 0.5) * 2) + lo * ((t - 0.5) * 2)
+            a[y, :, :3] = c
+        a[..., 3] = 255
+        a[0, :, 3] = a[h - 1, :, 3] = 245
+        xs = np.arange(w, dtype=np.float32)
+        center = (f / 7.0) * (w + 40) - 20
+        band = np.exp(-((xs - center) / 9.0) ** 2) * 0.35
+        a[..., :3] = a[..., :3] * (1 - band[None, :, None]) + 255 * band[None, :, None]
+        a[..., :3] += grain_tile(w, h, 7 * f, 3)[..., None] * 6.0
+        out.append(rgba(a))
+    return out
+
+
+def chat_bar_set():
+    """Chat-Ziehleiste (64x32-Teile, links/rechts Zeilen 0..21, Mitte 5..19): dunkle Schiene, Endkappen mit
+    rotem Rautenknopf, Mitte waagrecht kachelbar."""
+    d = "ETC/ymir work/ui/pattern"
+    W = 192
+    a = np.zeros((32, W, 4), np.float32)
+    for y in range(8, 17):
+        t = (y - 8) / 8.0
+        a[y, 6:W - 6, :3] = np.array((0x2a, 0x26, 0x22), np.float32) * (1 - t) + np.array((0x0e, 0x0c, 0x0b), np.float32) * t
+        a[y, 6:W - 6, 3] = 255
+    a[8, 6:W - 6, :3] = (0x5a, 0x53, 0x4c)
+    a[16, 6:W - 6, :3] = (0x05, 0x04, 0x04)
+    img = rgba(a)
+    dr = ImageDraw.Draw(img)
+    for cx in (12, W - 13):
+        S = 4
+        ov = Image.new("RGBA", (24 * S, 24 * S), (0, 0, 0, 0))
+        od = ImageDraw.Draw(ov)
+        od.polygon([(12 * S, 2 * S), (22 * S, 12 * S), (12 * S, 22 * S), (2 * S, 12 * S)], fill=(6, 5, 5, 255))
+        od.polygon([(12 * S, 4 * S), (20 * S, 12 * S), (12 * S, 20 * S), (4 * S, 12 * S)], fill=RED + (255,))
+        od.polygon([(12 * S, 6 * S), (16 * S, 10 * S), (12 * S, 11 * S), (8 * S, 10 * S)], fill=RED_HI + (255,))
+        img.alpha_composite(ov.resize((24, 24), Image.LANCZOS), (cx - 12, 0))
+    del dr
+    save_tga(img.crop((0, 0, 64, 32)), p(d, "chat_bar_left.tga"))
+    save_tga(img.crop((64, 0, 128, 32)), p(d, "chat_bar_middle.tga"))
+    save_tga(img.crop((128, 0, 192, 32)), p(d, "chat_bar_right.tga"))
+
+
+def chatlog_titlebar_set():
+    """Chatprotokoll-Kopf (32x64-Teile, Zeilen 0..44): Titelstreifen wie ui.TitleBar (Zeilen 0..22) ueber
+    Fensterflaeche, Pinselstrich; rechts Vertiefung fuer den Schliessen-Knopf."""
+    d = "ETC/ymir work/ui/pattern"
+    W = 96
+    F = board_fill()
+    a = np.zeros((64, W, 4), np.float32)
+    ys, xs = np.mgrid[0:45, 0:W]
+    a[:45] = F[ys % 128, xs % 128]
+    a[0, :, :3] = (6, 5, 5)
+    a[1, :, :3] = RULE
+    a[:45, 0, :3] = (6, 5, 5)
+    a[:45, 1, :3] = RULE
+    a[:45, W - 1, :3] = (6, 5, 5)
+    a[:45, W - 2, :3] = RULE
+    a[2, 2:W - 2, :3] = a[2, 2:W - 2, :3] * 0.6 + np.array((0x4a, 0x44, 0x3e)) * 0.4
+    a[25, 2:W - 2, :3] = RULE
+    a[26, 2:W - 2, :3] = (6, 5, 5)
+    for x in range(4, W - 4):
+        th = 1.0 if 32 <= x < 64 else (min(1.0, (x - 4) / 24.0) if x < 32 else max(0.0, 1.0 - (x - 64) / 10.0))
+        ph = (x % 32) / 32.0 * 2 * math.pi
+        thick = th * (2.0 + 0.5 * math.sin(ph))
+        for k in range(3):
+            cov = float(np.clip(thick - k, 0, 1))
+            if cov > 0:
+                over(a, x, 24 - k, RED, cov * 0.9)
+    for y in range(5, 22):
+        for x in range(64 + 12, 64 + 29):
+            edge = y in (5, 21) or x in (64 + 12, 64 + 28)
+            a[y, x, :3] = (0x2a, 0x25, 0x23) if edge else a[y, x, :3] * 0.55
+    a[0, 0, 3] = a[0, W - 1, 3] = 0
+    img = rgba(a)
+    save_tga(img.crop((0, 0, 32, 64)), p(d, "chatlogwindow_titlebar_left.tga"))
+    save_tga(img.crop((32, 0, 64, 64)), p(d, "chatlogwindow_titlebar_middle.tga"))
+    save_tga(img.crop((64, 0, 96, 64)), p(d, "chatlogwindow_titlebar_right.tga"))
+
+
+TASKBAR_ICONS = ("character_button", "community_button", "inventory_button", "system_button", "mouse_button_", "chat_button",
+                 "send_chat_button", "send_whisper_button", "open_chat_log_button", "ignore_button", "quickslot_")
+
+
+def step_e():
+    save_tga(taskbar_base_img(), p("ETC/ymir work/ui/pattern", "taskbar_base.tga"))
+    for name in HUD_BARS:
+        size = (95, 6) if name == "stgauge" else (95, 11)
+        for i, im in enumerate(hud_bar_frames(name, *size)):
+            save_tga(im, p("ETC/ymir work/ui/pattern/%s" % name, "%02d.tga" % (i + 1)))
+    chat_bar_set()
+    chatlog_titlebar_set()
+    # taskbar.tga (512x256, TGA 32 Bit): Rechtecke aus game/taskbar/*.sub
+    import io
+    atlas = np.asarray(Image.open(io.BytesIO(git_bytes("assets/ETC/ymir work/ui/taskbar.tga"))).convert("RGBA")).copy()
+    rects = sub_rects("ETC/ymir work/ui", "taskbar.tga")
+    done = 0
+    for name, (l, t, r, b) in sorted(rects.items()):
+        short = name.split("/")[-1]
+        if short == "gauge":
+            im = np.asarray(hud_gauge_panel())
+        elif short == "exp_gauge":
+            im = np.asarray(hud_exp_panel())
+        elif short == "exp_gauge_point":
+            im = np.asarray(hud_exp_point())
+        elif short.startswith(TASKBAR_ICONS):
+            im = silver_remap(atlas[t:b, l:r], 0.08 if short.endswith("_02") else 0.0)
+        else:
+            continue  # Ziffern/F-Tasten-Zeichen und die Itemshop-Kugel-Animation bleiben
+        atlas[t:b, l:r] = im
+        done += 1
+    Image.fromarray(atlas, "RGBA").save(p("ETC/ymir work/ui", "taskbar.tga"), format="TGA", compression=None)
+    print("taskbar.tga: %d Rechtecke neu von %d" % (done, len(rects)))
+
+
 def step_a():
     print("logo", logo_textures())
     login_board()
@@ -1166,7 +1406,7 @@ def step_a():
     icon(p("src", "starworld2.ico"))
 
 
-STEPS = {"a": step_a, "b": step_b, "c": step_c, "d": step_d}
+STEPS = {"a": step_a, "b": step_b, "c": step_c, "d": step_d, "e": step_e}
 
 if __name__ == "__main__":
     # Aufruf: gen_assets.py <ausgabe> [schritt ...]   (ohne Schritt: alle; a = Phase 1, b..g = Phase 2)

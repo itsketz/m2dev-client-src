@@ -278,7 +278,7 @@ def render_loading(W, H, idx, pct=0.62):
 
 
 # ================================================================ Phase 2: allgemeiner uiscript-Nachbau
-PRE = {"b": "7922dc45", "c": "b9e8c603", "d": "606b9f77", "e": "a6063827"}  # cl-Stand vor [C-DESIGN-b] (Vorher-Bilder)
+PRE = {"b": "7922dc45", "c": "b9e8c603", "d": "606b9f77", "e": "a6063827", "f": "700b5534"}  # cl-Stand vor [C-DESIGN-b] (Vorher-Bilder)
 FONT_S = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 11)
 FONT_B = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11)
 
@@ -354,6 +354,19 @@ class Sim:
 		m = re.search(r"BOARD_COLOR = grp\.GenerateColor\(([^)]*)\)", ui_src)
 		self.thin_color = gen_color(*[float(v) for v in m.group(1).split(",")])
 		self.slot3d = (self.uicol.get("SLOT3D_DARK_COLOR", gen_color(0.2, 0.2, 0.2)), self.uicol.get("SLOT3D_LIGHT_COLOR", gen_color(0.7, 0.7, 0.7)), self.uicol.get("SLOT3D_FILL_COLOR", gen_color(0, 0, 0)))
+		# [C-DESIGN-f] Titelschrift wie ui.GetTitleFontName(): UI_TITLE_FONT aus de/locale_game.txt, Datei fonts/<name>.ttf
+		self.title_font, self.title_rgb = FONT_S, (218, 218, 218)
+		m = re.search(r"^UI_TITLE_FONT\t([^\r\n]+)", src_at("locale/locale/de/locale_game.txt", rev), re.M)
+		if m and "TITLE_TEXT_RGB" in ui_src:
+			face, _, size = m.group(1).partition(":")
+			fpath = os.path.join(CL, "fonts", face.strip().lower() + ".ttf")
+			if rev:
+				data = subprocess.run(["git", "-C", CL, "show", "%s:fonts/%s.ttf" % (rev, face.strip().lower())], capture_output=True).stdout
+				fpath = "/tmp/sw2_title_font_%s.ttf" % rev
+				open(fpath, "wb").write(data)
+			if os.path.exists(fpath) and os.path.getsize(fpath) > 0:
+				self.title_font = ImageFont.truetype(fpath, int(size or 12))
+			self.title_rgb = (244, 242, 238)
 
 	def img(self, path):
 		return load(path, self.rev)
@@ -476,7 +489,7 @@ class Sim:
 		ay = py + (ph - h) // 2 + y if va == "center" else (py + ph - y if va == "bottom" else py + y)
 		return ax, ay, w, h
 
-	def draw(self, c, e, px, py, pw, ph, hide=(), texts=None):
+	def draw(self, c, e, px, py, pw, ph, hide=(), texts=None, ptype=None):
 		if e.get("name") in hide:
 			return
 		t = e.get("type", "window")
@@ -488,7 +501,7 @@ class Sim:
 			self.board(c, x, y, w, h)
 			self.titlebar(c, x + 8, y + 7, w - 15)
 			if e.get("title"):
-				self.text_center(c, x + 8, y + 7 + 4 - 1, w - 15, e["title"], (255, 255, 255))
+				self.text_center(c, x + 8, y + 7 + 4 - 1, w - 15, e["title"], self.title_rgb, self.title_font)
 		elif t == "thinboard":
 			self.thinboard(c, x, y, w, h)
 		elif t == "titlebar":
@@ -513,7 +526,7 @@ class Sim:
 		elif t in ("button", "radio_button", "toggle_button", "drag_button"):
 			if "default_image" not in e:
 				for ch in e.get("children", ()):
-					self.draw(c, ch, x, y, w, h, hide, texts)
+					self.draw(c, ch, x, y, w, h, hide, texts, t)
 				return
 			im = self.img(e["default_image"])
 			comp(c, im, x, y)
@@ -541,8 +554,9 @@ class Sim:
 		elif t == "text":
 			s = texts.get(e.get("name"), e.get("text", ""))
 			if s:
-				rgb = (int(e["r"] * 255), int(e["g"] * 255), int(e["b"] * 255)) if "r" in e else (218, 218, 218)
-				font = FONT_L if e.get("fontsize") == "LARGE" else FONT_S
+				in_title = ptype == "titlebar" and "fontsize" not in e and "fontname" not in e
+				rgb = (int(e["r"] * 255), int(e["g"] * 255), int(e["b"] * 255)) if "r" in e else (self.title_rgb if in_title else (218, 218, 218))
+				font = FONT_L if e.get("fontsize") == "LARGE" else (self.title_font if in_title else FONT_S)
 				d = ImageDraw.Draw(c)
 				bb = d.textbbox((0, 0), s, font=font)
 				tw = bb[2] - bb[0]
@@ -557,7 +571,7 @@ class Sim:
 					ty = y - 6
 				self.text(c, tx, ty, s, rgb, font, outline=bool(e.get("outline")))
 		for ch in e.get("children", ()):
-			self.draw(c, ch, x, y, w, h, hide, texts)
+			self.draw(c, ch, x, y, w, h, hide, texts, t)
 
 	def text_center(self, c, x, y, w, s, rgb, font=FONT_S):
 		d = ImageDraw.Draw(c)
@@ -681,7 +695,7 @@ def scene_b(tag, rev, W=1280, H=720):
 	bx, by = 330, 40
 	sim.board(c, bx, by, 300, 210)
 	sim.titlebar(c, bx + 8, by + 7, 300 - 15)
-	sim.text_center(c, bx + 8, by + 10, 285, "Optionen (BoardWithTitleBar)", (255, 255, 255))
+	sim.text_center(c, bx + 8, by + 10, 285, "Optionen (BoardWithTitleBar)", sim.title_rgb, sim.title_font)
 	sim.hbar(c, bx + 12, by + 38, 260)
 	sim.text(c, bx + 20, by + 40, "HorizontalBar", (255, 255, 255))
 	for i, colr in enumerate(("red", "pink", "purple", "blue")):
@@ -878,8 +892,16 @@ def run_e():
 	zoom("%s/e_hud_vorher_1280x720.png" % OUT, (640, 660, 1280, 720), 2, "%s/e_hud_vorher_zoom_rechts.png" % OUT)
 
 
+def run_f():
+	scene_b("vorher_f", PRE["f"])
+	scene_b("neu_f", None)
+	scene_c("neu_f", None)
+	zoom("%s/b_fenster_neu_f_1280x720.png" % OUT, (0, 150, 660, 360), 2, "%s/f_titel_zoom_neu.png" % OUT)
+	zoom("%s/b_fenster_vorher_f_1280x720.png" % OUT, (0, 150, 660, 360), 2, "%s/f_titel_zoom_vorher.png" % OUT)
+
+
 if __name__ == "__main__":
-	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e"]
+	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e", "f"]
 	if "login" in steps:
 		for (W, H) in ((1920, 1080), (1280, 720)):
 			render_login(W, H, "server")
@@ -901,3 +923,5 @@ if __name__ == "__main__":
 		run_d()
 	if "e" in steps:
 		run_e()
+	if "f" in steps:
+		run_f()

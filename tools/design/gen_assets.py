@@ -1393,6 +1393,29 @@ def step_e():
     print("taskbar.tga: %d Rechtecke neu von %d" % (done, len(rects)))
 
 
+# ---------------------------------------------------------------- [C-DESIGN-f] Titelschrift Cinzel
+# Quelle: offizielles Google-Fonts-Repo (github.com/google/fonts, ofl/cinzel/Cinzel[wght].ttf + OFL.txt),
+# SIL Open Font License 1.1, keine "Reserved Font Name" -> feste Staerke 700 als eigene Datei erlaubt.
+CINZEL_SRC = os.environ.get("SW2_CINZEL_SRC", "/tmp/cdesign2/font_dl")
+CINZEL_SHA256 = "f4d83d34d1f6c741193e4acf4b3dff9531e5a67b6aa65228d00a7db72a4e0f34"
+OFL_SHA256 = "f2b3029aba64c378bf0963b62945eee15e564fe4330b934c8f2eb058282b5e83"
+
+
+def step_f():
+    import hashlib
+    import shutil
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
+    src = os.path.join(CINZEL_SRC, "Cinzel[wght].ttf")
+    lic = os.path.join(CINZEL_SRC, "OFL.txt")
+    assert hashlib.sha256(open(src, "rb").read()).hexdigest() == CINZEL_SHA256, "Cinzel[wght].ttf: andere Datei als geprueft"
+    assert hashlib.sha256(open(lic, "rb").read()).hexdigest() == OFL_SHA256, "OFL.txt: andere Datei als geprueft"
+    font = TTFont(src, recalcTimestamp=False)
+    inst = instancer.instantiateVariableFont(font, {"wght": 700}, updateFontNames=True)
+    inst.save(p("fonts", "cinzel.ttf"))
+    shutil.copyfile(lic, p("fonts", "OFL.txt"))
+
+
 def step_a():
     print("logo", logo_textures())
     login_board()
@@ -1406,7 +1429,7 @@ def step_a():
     icon(p("src", "starworld2.ico"))
 
 
-STEPS = {"a": step_a, "b": step_b, "c": step_c, "d": step_d, "e": step_e}
+STEPS = {"a": step_a, "b": step_b, "c": step_c, "d": step_d, "e": step_e, "f": step_f}
 
 if __name__ == "__main__":
     # Aufruf: gen_assets.py <ausgabe> [schritt ...]   (ohne Schritt: alle; a = Phase 1, b..g = Phase 2)

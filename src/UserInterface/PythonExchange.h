@@ -8,9 +8,14 @@
 class CPythonExchange : public CSingleton<CPythonExchange>
 {
 	public:
+		// [F-18] Handelsraster je Seite 4 x 6 = 24 Felder (vorher 4 x 3 = 12) - muss zum Server passen
+		// (src/game/exchange.h EXCHANGE_GRID_WIDTH/HEIGHT) und zum Raster in uiscript/exchangedialog.py.
+		// Die Felder werden nach ihrer Rasternummer (display_pos des Servers) abgelegt.
 		enum
 		{
-			EXCHANGE_ITEM_MAX_NUM = 12,
+			EXCHANGE_GRID_WIDTH = 4,
+			EXCHANGE_GRID_HEIGHT = 6,
+			EXCHANGE_ITEM_MAX_NUM = EXCHANGE_GRID_WIDTH * EXCHANGE_GRID_HEIGHT,
 		};
 
 		typedef struct trade

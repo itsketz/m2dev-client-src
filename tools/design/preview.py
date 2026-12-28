@@ -2,7 +2,7 @@
 """cl:[C-DESIGN-a]/[C-DESIGN-b..g] SIMULATION von Client-Bildschirmen (kein echter Client!).
 Liest die Positionen aus den uiscript-Dateien (exec wie der PythonScriptLoader) und setzt die echten
 Bilddateien aus dem Repo zusammen (Board/ThinBoard/TitleBar/Gauge wie in root/ui.py gekachelt).
-Schrift: DejaVu Sans statt Tahoma. Aufruf: preview.py [login|loading|b|c|d|e|f|g|h|won|inv4|i ...] (ohne: alles)."""
+Schrift: DejaVu Sans statt Tahoma. Aufruf: preview.py [login|loading|b|c|d|e|f|g|h|won|inv4|i|f18 ...] (ohne: alles)."""
 import os
 import re
 import subprocess
@@ -1325,8 +1325,77 @@ def run_i():
 	i_states()
 
 
+# ---------------------------------------------------------------- [F-18] Groesseres Handelsfenster (4 x 6 je Seite)
+PRE["f18"] = "492cedbc"  # cl-Stand vor [F-18] (Handel 4 x 3 je Seite)
+
+
+def _abs_pos(e, name, px=0, py=0):
+	"""absolute Lage (x, y) des Elements name im Layout (wie Sim.place ohne Ausrichtungen)."""
+	x, y = px + int(e.get("x", 0)), py + int(e.get("y", 0))
+	if e.get("name") == name:
+		return x, y
+	for ch in e.get("children", ()):
+		r = _abs_pos(ch, name, x, y)
+		if r:
+			return r
+	return None
+
+
+def _items_f18(rows):
+	"""Beispielbelegung: (Feld, Symbol) - Symbolhoehe 32/64/96 = Groesse 1/2/3 wie im Spiel."""
+	full = [(0, "03000"), (1, "00010"), (2, "11210"), (3, "27002"), (7, "27005"), (9, "13000"), (10, "16000"), (11, "27001"),
+	        (12, "03010"), (14, "00020"), (15, "50513"), (19, "71001"), (13, "00030"), (21, "27003"), (22, "17000"), (23, "71084")]
+	return [(pos, ic) for (pos, ic) in full if pos // 4 + {"03": 3, "00": 2, "11": 2}.get(ic[:2], 1) <= rows]
+
+
+def scene_f18(tag, rev, W, H, full=True):
+	"""Handelsfenster in der Bildschirmmitte (SetCenterPosition) neben dem Inventar, beide Seiten belegt."""
+	c = world_bg(W, H, 18)
+	sim = Sim(rev)
+	inv = load_ui_script("uiscript/uiscript/inventorywindow.py", W, H, rev)
+	iwx, iwy, iw, ih = sim.window(c, inv, W, H, texts={"Money": "12.345.678 Yang", "Won": "1.234 Won"})
+	ex = load_ui_script("uiscript/uiscript/exchangedialog.py", W, H, rev)
+	w, h = int(ex["width"]), int(ex["height"])
+	wx, wy = (W - w) // 2, (H - h) // 2
+	sim.window(c, ex, W, H, x=wx, y=wy, texts={"TitleName": "Handel mit Drachenherz", "Owner_Money_Value": "5.000.000", "Owner_Won_Value": "10",
+	                                           "Target_Money_Value": "250.000", "Target_Won_Value": "2"})
+	for slot in ("Owner_Slot", "Target_Slot"):
+		g = _find(ex, slot)
+		rows = int(g["y_count"])
+		sx, sy = _abs_pos(ex, slot)
+		items = _items_f18(rows) if (full or slot == "Owner_Slot") else [(i, "27001") for i in range(4 * rows)]
+		if slot == "Target_Slot" and full:
+			items = [(i, ("27001", "27002", "27005", "71001")[i % 4]) for i in range(4 * rows)]
+		for (pos, ic) in items:
+			try:
+				im = Image.open("%s/icon/icon/item/%s.tga" % (A, ic)).convert("RGBA")
+			except FileNotFoundError:
+				continue
+			comp(c, im, wx + sx + (pos % 4) * 32, wy + sy + (pos // 4) * 32)
+	fits = wx >= 0 and wy >= 0 and wx + w <= W and wy + h <= H
+	overlap = not (wx + w <= iwx or iwx + iw <= wx or wy + h <= iwy or iwy + ih <= wy)
+	mark(c, "SIMULATION %s [F-18] %dx%d Handel %dx%d (%d Felder je Seite) - Pillow-Nachbau aus uiscript + root/ui.py, kein echter Client"
+	     % (tag, W, H, int(_find(ex, "Owner_Slot")["x_count"]), int(_find(ex, "Owner_Slot")["y_count"]),
+	        int(_find(ex, "Owner_Slot")["x_count"]) * int(_find(ex, "Owner_Slot")["y_count"])))
+	out = "%s/f18_%s_%dx%d.png" % (OUT, tag, W, H)
+	c.convert("RGB").save(out)
+	print(out, "Handel", (wx, wy, w, h), "Inventar", (iwx, iwy, iw, ih), "passt" if fits else "PASST NICHT",
+	      "ueberdeckt Inventar" if overlap else "frei neben dem Inventar")
+	return out, (wx, wy, w, h)
+
+
+def run_f18():
+	for (W, H) in ((1024, 768), (1280, 720), (1920, 1080)):
+		out, (wx, wy, w, h) = scene_f18("vorher", PRE["f18"], W, H)
+		if W == 1280:
+			zoom(out, (wx - 4, wy - 4, wx + w + 4, wy + h + 4), 2, "%s/f18_vorher_zoom.png" % OUT)
+		out, (wx, wy, w, h) = scene_f18("neu", None, W, H)
+		if W == 1280:
+			zoom(out, (wx - 4, wy - 4, wx + w + 4, wy + h + 4), 2, "%s/f18_neu_zoom.png" % OUT)
+
+
 if __name__ == "__main__":
-	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e", "f", "g", "h", "won", "inv4", "i"]
+	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e", "f", "g", "h", "won", "inv4", "i", "f18"]
 	if "login" in steps:
 		for (W, H) in ((1920, 1080), (1280, 720)):
 			render_login(W, H, "server")
@@ -1360,3 +1429,5 @@ if __name__ == "__main__":
 		run_inv4()
 	if "i" in steps:
 		run_i()
+	if "f18" in steps:
+		run_f18()

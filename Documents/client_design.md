@@ -2,7 +2,7 @@
 
 > Schritt `cl:[C-DESIGN-a]` (27.12.2026). Auftrag Projektinhaber (27.12.2026 01:02): „Ich möchte das Design des Clients an die homepage anpassen, bitte bereite dies vor/setzte um wenn du kannst“.
 > Vorbild: die StarWorld-2-Website (nicht im Repo; Stylesheet `public/assets/css/style.css`). Abkürzungen: `cl:` = `m2dev-client`, `src:` = `m2dev-client-src`.
-> Phase 1 ist umgesetzt (Login, Ladebildschirm, Fenstertitel, Programmsymbol). Phase 2 ist umgesetzt (`[C-DESIGN-b]`…`[C-DESIGN-g]`, Stand: Kap. 4.5; Windows-Prüfung Kap. 3.2); Logo-Stern und Drachen-Münze `[C-DESIGN-h]` Kap. 4.6; Auftrag Projektinhaber 27.12.2026 03:40 „erst die Sicherheitfixes, anschließend Phase 2 des Designs starten“.
+> Phase 1 ist umgesetzt (Login, Ladebildschirm, Fenstertitel, Programmsymbol). Phase 2 ist umgesetzt (`[C-DESIGN-b]`…`[C-DESIGN-g]`, Stand: Kap. 4.5; Windows-Prüfung Kap. 3.2); Logo-Stern und Drachen-Münze `[C-DESIGN-h]` Kap. 4.6; Knöpfe wachsen mit ihrem Text `[C-DESIGN-i]` Kap. 4.9; Auftrag Projektinhaber 27.12.2026 03:40 „erst die Sicherheitfixes, anschließend Phase 2 des Designs starten“.
 
 ## Inhalt
 1. Bestandsaufnahme – woher der Client sein Aussehen bekommt
@@ -110,6 +110,7 @@
 | `[C-DESIGN-g]` | `ETC`, `metin2_patch_w21_etc`, `metin2_patch_dss_box` | Inventar: Ausrüstungs-Puppe dunkel mit silbernem Umriss, Gegenstände darauf gut sichtbar; Reiter I/II (aktiv: roter Strich); Charakterfenster: Statuspunkte-Plus rot, Minus silbern, Gesichtsrahmen; Fertigkeitsfenster-Reiter; Ausrüstung eines anderen Spielers ansehen; Login/Laden/Charakterwahl laufen weiter ohne `syserr`-Fehler (35 alte Dateien entfernt) |
 | `[C-DESIGN-h]` | `ETC`, `uiscript`, `locale`, `root` | **Stern:** Titelleiste eines Fensters (Inventar, Optionen …) – kleiner Lichtstern am linken Anfang des roten Strichs, nicht über dem Titel; `ae`: rechts; Login: Maus über „Verbinden“ → Glanzstern oben rechts auf dem roten Knopf; Ladebildschirm: Stern läuft mit dem Ende des Ladebalkens mit. **Itemshop-Münze** unten links: goldener Drache auf dunkler Münze mit Goldring, sitzt mittig in der Fassung; Glanz läuft, Stern blitzt; Maus darüber → heller, Stern pulsiert; Klick öffnet weiter den Itemshop; Saison-Taskleisten unverändert; `syserr.txt` ohne Fehler zu `mall/sw2_over_*.sub`, `sw2_gauge_star.tga` |
 | `[F-15]` (Won) | `root`, `uiscript`, `locale`, `ETC` + neue `Metin2.exe` **mit neuem Server** | **Inventar** (1280×720, 1920×1080): Fenster 22 px höher, unten Yang-Zeile und darunter Won-Zeile mit rotem Sternsymbol, Zahl „1.234 Won“ rechtsbündig, nichts abgeschnitten, Tooltip über dem Won-Feld; `ae` einmal ansehen. **Handel**: unter jedem Yang-Feld ein Won-Feld mit Symbol, Klick auf das eigene öffnet „Won anbieten“. **Privatladen einrichten**: Gegenstand ablegen → Dialog mit Won- und Yang-Feld (Tab wechselt), Zeile „Verkaufspreis: 10 Won 5.000.000 Yang“; Tooltip/Kauffrage beim Käufer zeigt denselben Preis in Gold. `syserr.txt` ohne `LoadScriptFile`-Fehler |
+| `[C-DESIGN-i]` (Knöpfe wachsen) | `root`, `uiscript` + neue `Metin2.exe` (**Pflicht**, ohne sie bleibt alles wie vorher) | Deutsch und Russisch (Sprachwahl im Login), 1280×720: **Handel** – „Annehmen“ jetzt in der Won-Zeile rechts neben dem Won-Feld, ganz lesbar, Licht weiter in der Yang-Zeile, Umschalten (gedrückt) wie vorher; **Frage-Dialog** Gruppenanfrage („Annehmen“/„Ablehnen“); **Spieloptionen** (ru: Dialog breiter, PvP-Zeile ohne Kürzung), **Systemoptionen**; **Shop** (NPC: Kaufen/Verkaufen, eigener Laden: „Laden schließen“), **Lager** („Passwort ändern“), **Gildenzeichen-Liste** (200 px, „Aktualisieren“), **Zielfenster** (Spieler anklicken: Knöpfe mit gleichem Abstand, Fenster breiter), **Chatprotokoll** (Filter-Knöpfe nebeneinander ohne Überdeckung), **Gruppe** (Erfahrungsverteilung), **Fertigkeiten** (Gruppen-Reiter), Login „Verbinden/Beenden/Registrieren“, Charaktererstellung/Reichswahl „Weiter/Zurück“: Text steht nirgends über den Knopf, gestreckte Knöpfe ohne Naht in normal/über/gedrückt (roter Login-Knopf: Stern bleibt rechts oben); gekürzte Knöpfe zeigen „...“ und den vollen Text im Tooltip; `ae` einmal ansehen (Knöpfe wachsen symmetrisch); `syserr.txt` ohne Fehler zu `SetButtonStretchWidth` |
 | `[F-16]` (4 Inventarseiten) | `root`, `uiscript`, `locale` + neue `Metin2.exe` **mit neuem Server (nach Migration)** | **Inventar** (1024×768, 1280×720, 1920×1080): unter der Ausrüstung vier kleine Reiter I, II, III, IV (dunkel, silberne Ziffern, aktiver mit rotem Strich), Klick wechselt die Seite, nur ein Reiter aktiv; Tooltip „3. Inventar“/„4. Inventar“; Gegenstand von Seite 1 auf Seite 4 ziehen, Seite wechseln, zurück; Ausrüstung alter Charaktere angelegt; Gürtel-Tränke im Gürtelfenster; Won-Zeile und Titelstern unverändert; `ae` einmal ansehen; `syserr.txt` ohne `LoadScriptFile`-Fehler |
 
 ---
@@ -179,6 +180,7 @@ Werkzeuge: TGA mit Pillow (unkomprimiert, 32 Bit); DDS: **nicht** mit Pillow 13 
 | `[C-DESIGN-f]` | **erledigt 27.12.2026** – `fonts/cinzel.ttf` (OFL, Stärke 700) + `fonts/OFL.txt`, Schlüssel `UI_TITLE_FONT` (17 Sprachen), Fenstertitel in Cinzel/Silber mit Rückfall auf Tahoma | `cl@d3a2c9f8`, `src@29af574` | `/tmp/cdesign2/preview/f_*.png`, `*_f_*.png` |
 | `[C-DESIGN-g]` | **erledigt 27.12.2026** – Ausrüstungs-Puppe, Reiter (aktiv mit rotem Strich), Gesichtsrahmen, Plus/Minus, Schieberegler; 35 unbenutzte Intro-Dateien entfernt | `cl@ecb9c9ae`, `cl@26508b5d`, `src@3439b0f` | `/tmp/cdesign2/preview/g_*.png`, `*_g_*.png` |
 | `[C-DESIGN-h]` | **erledigt 27.12.2026** – Stern aus dem Logo (nachgezeichnet) an 4 Stellen, Itemshop-Münze mit goldenem Logo-Drachen (normal 16 Bilder, neu: Über-Zustand 8 Bilder); Kap. 4.6 | `cl@f3071ec8`, `src@74add4b` | `/tmp/cdesign3/preview/h_*.png`, `loading*.png` |
+| `[C-DESIGN-i]` | **erledigt 28.12.2026** – Knöpfe wachsen mit ihrem Text (C++-Streckung ohne neue Bilder, `ui.Button`/`FitButtonRows`), 919 Überläufe → 0; Kap. 4.9 | `src@79373b9`, `cl@492cedbc` | `/tmp/cdesign4/preview/i_*.png` |
 
 Farbwahl Tooltip (Abweichung vom Plan 4.1): Boni (`POSITIVE_COLOR`) **blau `#9ccaf0`** statt Jade – so zeigt die Website die Boni in der Ausrüstungsliste (`.item-list ul`), Spiel und Website sehen damit gleich aus; Jade `#8fe0b6` für „Fertigkeit steigerbar“.
 
@@ -216,6 +218,24 @@ Vorschau (Simulation, kein echter Client): `preview.py won` → `/tmp/f15/previe
 
 Keine neuen Bilder: die vier Seiten-Reiter nutzen `game/windows/tab_button_small_0{1,2,3}.sub` (32×19, Phase-2-Stand aus `[C-DESIGN-g]`, dieselben wie die Ausrüstungs-Reiter I/II) statt zweier `tab_button_large` (78 px). Lage x = 10/51/93/134, y = 224 (wie vorher), Fensterhöhe 587 unverändert. Dateien `uiscript/inventorywindow.py`, `locale/ae/ui/inventorywindow.py`, `root/uiinventory.py`. Vorschau (Simulation, kein echter Client): `preview.py inv4` → `/tmp/f16/preview/` (`inv4_reiter_{vorher,neu_*}_zoom.png`).
 
+### 4.9 Knöpfe wachsen mit ihrem Text (`[C-DESIGN-i]`, Auftrag 28.12.2026 13:31)
+
+**Mechanismus** (Einzelheiten DONE „`cl:[C-DESIGN-i]`“):
+
+| Teil | Wo | Was |
+|---|---|---|
+| Zeichnen | `src:src/EterPythonLib/PythonWindow.cpp` `CButton::RenderStretched`, `src:src/EterLib/GrpImageInstance.cpp` `RenderHorizontalPart` | Knopf breiter als sein Bild: linke + rechte Bildhälfte 1:1, Mittelstreifen (≤ 8 px) wiederholt – alle Zustände, **keine neuen Bilder** (die Phase-2-Knöpfe aus `public.dds` Schritt c sind waagerecht gleichförmig; ein eigenes 3-Teil-Bildset wäre gleich aussehend, aber 4 Zustände × 8 Knopfarten mehr Dateien) |
+| Python-Schnittstelle | `wndMgr.SetButtonStretchWidth(hWnd, w)`, `wndMgr.GetButtonVisualWidth(hWnd)` | 0 = aus; Bildwechsel behalten die Breite |
+| Messen/Wachsen | `cl:assets/root/ui.py` `Button.FitToText` (aus `SetText`) | Text + 2 × 3 px > Bild → wachsen (gerade Pixelzahl), mittig um die alte Mitte, im Elternfenster (Rand ≤ 6 px) |
+| Zeilen | `ui.FitButtonRows(parent)` (nach jedem Layout, nach spätem `SetText`), reine Rechnung `ui.LayoutButtonRow` | Nachbarn (Knöpfe, Bilder, Felder, Beschriftungen) bleiben frei; Gruppe um gemeinsame Mitte; Alternativen (sich überdeckende Knöpfe) getrennt |
+| Notfall | `Button.SetMaxWidth`, `ui.GetButtonShortfall` | „...“ + voller Text im Tooltip; einfache Dialoge können stattdessen breiter werden (`uigameoption.py`) |
+
+**Überläufe vorher/nachher** (statisch, `button_fit.py`, Tahoma-Metrik): 919 Knöpfe in 17 Sprachen (de 72, ru 89, gr 80, fr 69 …) → **0 überstehende Texte**; 870 wachsen mit ganzem Text, 12 gekürzt (Gilden-Fertigkeit „Aufladen“ in ae/fr/gr/nl/pt, Reiten-Reiter ae/gr/nl/ru, ru-Gruppenname neben Reiten, Gildenkrieg-Typ ae), 37 nur im seltenen Fall „drei Fertigkeits-Reiter“; 0 Überdeckungen. Tabelle je Sprache und Sonderfälle: DONE.
+
+**Sonderfälle:** Handel (Annehmen → Won-Zeile, `Owner` 138 px), Gildenzeichen-/Musikliste 200 px, Spieloptionen verbreitern sich, Zielfenster/Chatprotokoll/Gruppe (im Code gebaut) nach echter Breite, Login-Verbindungstafel nach dem Servernamen.
+
+**Packs:** `root`, `uiscript` + neue `Metin2.exe`. Windows-Prüfung: Kap. 3.2 Zeile `[C-DESIGN-i]`.
+
 ---
 
 ## 5. Werkzeuge (`src:tools/design/`)
@@ -225,4 +245,5 @@ Keine neuen Bilder: die vier Seiten-Reiter nutzen `game/windows/tab_button_small
 - `check_assets.py <cl/assets> [ico]` – führt die Layouts für 6 Auflösungen aus, prüft alle Bildpfade gegen die Pack-Ordner und die Datei-Köpfe (TGA/JPG/ICO).
 - `gen_won_icon.py <ausgabe.tga> <vorschau.png>` (`[F-15]`) – Won-Symbol 16×16, deterministisch; `preview.py won` – Inventar/Handel/Preisdialog/Tooltip mit Won.
 - `preview.py inv4` (`[F-16]`) – Inventar mit Reitern I–IV, aktive Seite 1/3/4 bei 1280×720, 1024×768, 1920×1080, vorher/nachher mit Zoom.
+- `button_fit.py [<cl/assets>] [--json f] [--locale de,ru] [--detail]` (`[C-DESIGN-i]`) – alle Layouts (+ `ae`-Layouts, Code-Knöpfe, Szenarien) × 17 Sprachen: Knopftext gegen Bildbreite, nachher mit `ButtonGrowWidth`/`LayoutButtonRow` **direkt aus `root/ui.py`** (per `ast`), Konflikte und Kürzungen; Schrift `SW2_TAHOMA` (Wine-Tahoma aus `fonts-wine`, nicht im Repo; Griechisch über DejaVu × 0,912). `preview.py i` – Handel/Dialoge, Login, Shop/Lager, Optionen, Gilde, Auswahl, Fertigkeiten, Zielfenster, Zustandstafel, je vorher/neu (Ausgabe `SW2_PREVIEW_OUT`, braucht `PYTHONPATH=tools/design`).
 - `preview.py` – Simulation des Login-/Ladebildschirms als PNG (`M2DEV_CLIENT`, `SW2_PREVIEW_OUT`); „vorher“ aus der git-Revision vor `[C-DESIGN-a]`.

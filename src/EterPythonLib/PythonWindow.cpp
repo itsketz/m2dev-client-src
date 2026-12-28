@@ -1770,7 +1770,8 @@ namespace UI
 			m_pcurVisual(NULL),
 			m_bEnable(TRUE),
 			m_isPressed(FALSE),
-			m_isFlash(FALSE)
+			m_isFlash(FALSE),
+			m_lStretchWidth(0)
 	{
 		CWindow::AddFlag(CWindow::FLAG_NOT_CAPTURE);
 	}
@@ -1788,7 +1789,7 @@ namespace UI
 		if (m_upVisual.IsEmpty())
 			return FALSE;
 
-		SetSize(m_upVisual.GetWidth(), m_upVisual.GetHeight());
+		ApplyVisualSize(m_upVisual);
 		//
 		SetCurrentVisual(&m_upVisual);
 		//
@@ -1805,7 +1806,7 @@ namespace UI
 		if (m_overVisual.IsEmpty())
 			return FALSE;
 
-		SetSize(m_overVisual.GetWidth(), m_overVisual.GetHeight());
+		ApplyVisualSize(m_overVisual);
 
 		return TRUE;
 	}
@@ -1819,7 +1820,7 @@ namespace UI
 		if (m_downVisual.IsEmpty())
 			return FALSE;
 
-		SetSize(m_downVisual.GetWidth(), m_downVisual.GetHeight());
+		ApplyVisualSize(m_downVisual);
 
 		return TRUE;
 	}
@@ -1833,9 +1834,66 @@ namespace UI
 		if (m_downVisual.IsEmpty())
 			return FALSE;
 
-		SetSize(m_disableVisual.GetWidth(), m_disableVisual.GetHeight());
+		ApplyVisualSize(m_disableVisual);
 
 		return TRUE;
+	}
+
+	// [C-DESIGN-i] Groesse aus dem Bild; ist eine Streckbreite gesetzt, bleibt der Knopf mindestens so breit
+	void CButton::ApplyVisualSize(CGraphicImageInstance & rVisual)
+	{
+		long lWidth = rVisual.GetWidth();
+		if (m_lStretchWidth > lWidth)
+			lWidth = m_lStretchWidth;
+		SetSize(lWidth, rVisual.GetHeight());
+	}
+
+	void CButton::SetStretchWidth(long lWidth)
+	{
+		m_lStretchWidth = (lWidth > 0) ? lWidth : 0;
+		if (m_upVisual.IsEmpty())
+			return;
+
+		ApplyVisualSize(m_upVisual);
+		UpdateRect();
+	}
+
+	long CButton::GetVisualWidth()
+	{
+		if (m_upVisual.IsEmpty())
+			return 0;
+		return m_upVisual.GetWidth();
+	}
+
+	// [C-DESIGN-i] Bild breiter zeichnen ohne Verzerrung: linke und rechte Haelfte des Bildes bleiben unveraendert
+	// (Ecken, Rand, Stern), dazwischen wird ein schmaler Streifen aus der Bildmitte wiederholt (Phase-2-Knoepfe sind
+	// waagerecht gleichfoermig: senkrechter Verlauf, Rand, Haarlinie, roter Strich).
+	void CButton::RenderStretched(CGraphicImageInstance * pVisual)
+	{
+		const float fImgWidth = (float)pVisual->GetWidth();
+		const float fWidth = (float)GetWidth();
+		if (fImgWidth < 4.0f || fWidth <= fImgWidth)
+		{
+			pVisual->Render();
+			return;
+		}
+
+		float fStrip = floorf(fImgWidth / 4.0f);
+		if (fStrip > 8.0f)
+			fStrip = 8.0f;
+		const float fLeft = floorf((fImgWidth - fStrip) / 2.0f);
+		const float fRight = fImgWidth - fLeft - fStrip;
+
+		pVisual->RenderHorizontalPart(0.0f, fLeft, 0.0f, fLeft);
+		const float fEnd = fWidth - fRight;
+		for (float fx = fLeft; fx < fEnd; fx += fStrip)
+		{
+			float fPart = fEnd - fx;
+			if (fPart > fStrip)
+				fPart = fStrip;
+			pVisual->RenderHorizontalPart(fx, fPart, fLeft, fPart);
+		}
+		pVisual->RenderHorizontalPart(fEnd, fRight, fImgWidth - fRight, fRight);
 	}
 
 	const char * CButton::GetUpVisualFileName()
@@ -1916,7 +1974,10 @@ namespace UI
 				return;
 			}
 
-			m_pcurVisual->Render();
+			if (m_lStretchWidth > 0 && GetWidth() > m_pcurVisual->GetWidth())
+				RenderStretched(m_pcurVisual);
+			else
+				m_pcurVisual->Render();
 		}
 
 		PyCallClassMemberFunc(m_poHandler, "OnRender", BuildEmptyTuple());

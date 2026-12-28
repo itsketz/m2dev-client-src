@@ -470,10 +470,16 @@ namespace UI
 			BOOL IsDisable();
 			BOOL IsPressed();
 
+			// [C-DESIGN-i] Knopf breiter als sein Bild (Beschriftung passt sonst nicht): 0 = aus (Bildbreite)
+			void SetStretchWidth(long lWidth);
+			long GetVisualWidth();
+
 		protected:
 			void OnUpdate();
 			void OnRender();
 			void OnChangePosition();
+			void RenderStretched(CGraphicImageInstance * pVisual);
+			void ApplyVisualSize(CGraphicImageInstance & rVisual);
 
 			BOOL OnMouseLeftButtonDown();
 			BOOL OnMouseLeftButtonDoubleClick();
@@ -489,6 +495,7 @@ namespace UI
 			BOOL m_bEnable;
 			BOOL m_isPressed;
 			BOOL m_isFlash;
+			long m_lStretchWidth;
 			CGraphicImageInstance * m_pcurVisual;
 			CGraphicImageInstance m_upVisual;
 			CGraphicImageInstance m_overVisual;

@@ -2,7 +2,7 @@
 """cl:[C-DESIGN-a]/[C-DESIGN-b..g] SIMULATION von Client-Bildschirmen (kein echter Client!).
 Liest die Positionen aus den uiscript-Dateien (exec wie der PythonScriptLoader) und setzt die echten
 Bilddateien aus dem Repo zusammen (Board/ThinBoard/TitleBar/Gauge wie in root/ui.py gekachelt).
-Schrift: DejaVu Sans statt Tahoma. Aufruf: preview.py [login|loading|b|c|d|e|f|g|h|won|inv4 ...] (ohne: alles)."""
+Schrift: DejaVu Sans statt Tahoma. Aufruf: preview.py [login|loading|b|c|d|e|f|g|h|won|inv4|i ...] (ohne: alles)."""
 import os
 import re
 import subprocess
@@ -1086,8 +1086,247 @@ def run_inv4():
 	zoom(out, (wx - 4, wy + 200, wx + 180, wy + 300), 4, "%s/inv4_reiter_vorher_zoom.png" % OUT)
 
 
+# ---------------------------------------------------------------- [C-DESIGN-i] Knoepfe wachsen mit ihrem Text
+PRE["i"] = "16f361e8"  # cl-Stand vor [C-DESIGN-i]
+TAHOMA_PATH = os.environ.get("SW2_TAHOMA", "/tmp/cdesign4/winefonts/usr/share/wine/fonts/tahoma.ttf")
+
+
+def stretch_image(im, width):
+	"""Nachbau CButton::RenderStretched (src:EterPythonLib/PythonWindow.cpp): linke/rechte Bildhaelfte bleiben,
+	ein Streifen (hoechstens 8 px) aus der Mitte wird wiederholt."""
+	w0 = im.width
+	if width <= w0 or w0 < 4:
+		return im
+	strip = min(8, w0 // 4)
+	left = (w0 - strip) // 2
+	right = w0 - left - strip
+	out = Image.new("RGBA", (width, im.height), (0, 0, 0, 0))
+	out.paste(im.crop((0, 0, left, im.height)), (0, 0))
+	x = left
+	end = width - right
+	mid = im.crop((left, 0, left + strip, im.height))
+	while x < end:
+		part = min(strip, end - x)
+		out.paste(mid.crop((0, 0, part, im.height)), (x, 0))
+		x += part
+	out.paste(im.crop((w0 - right, 0, w0, im.height)), (end, 0))
+	return out
+
+
+class SimI(Sim):
+	"""Sim mit Tahoma-12-Knopftext (Wine-Tahoma, metrisch wie MS Tahoma) und - fuer "neu" - gewachsenen Knoepfen
+	(Werte aus button_fit.fit_layout = gleiche Rechnung wie root/ui.py)."""
+
+	def __init__(self, fit, xx="de"):
+		Sim.__init__(self, None)
+		self.fit = fit
+		if xx in ("ru", "gr", "ae"):
+			self.title_font = FONT_S  # UI_TITLE_FONT dieser Sprachen ist Tahoma (Cinzel ohne Kyrillisch/Griechisch)
+		self.btn_font = ImageFont.truetype(TAHOMA_PATH, 12, layout_engine=ImageFont.Layout.BASIC)
+
+	def draw(self, c, e, px, py, pw, ph, hide=(), texts=None, ptype=None):
+		t = e.get("type", "window")
+		if e.get("name") in hide or t not in ("button", "radio_button", "toggle_button") or "default_image" not in e or not e.get("text"):
+			return Sim.draw(self, c, e, px, py, pw, ph, hide, texts, ptype)
+		x, y, w, h = self.place(e, px, py, pw, ph)
+		im = self.img(e.get("_state_image") or e["default_image"])
+		s_text = str(e["text"])
+		if self.fit and "_sw2_w" in e:
+			x += int(e["_sw2_dx"])
+			im = stretch_image(im, int(e["_sw2_w"]))
+			s_text = e.get("_sw2_text", s_text)
+		comp(c, im, x, y)
+		col = e.get("text_color")
+		rgb = (col >> 16 & 255, col >> 8 & 255, col & 255) if isinstance(col, int) else (199, 199, 199)
+		tw = self.btn_font.getlength(s_text)
+		self.text(c, int(x + (im.width - tw) / 2), y + (im.height - 13) // 2, s_text, rgb, self.btn_font)
+		for ch in e.get("children", ()):
+			Sim.draw(self, c, ch, x, y, im.width, im.height, hide, texts, t)
+
+
+def load_loc(rel, W, H, xx, rev):
+	"""uiscript mit den Texten der Sprache xx (locale_interface.txt/locale_game.txt) ausfuehren; Python-Texte wie im Spiel."""
+	import button_fit as bf
+	iface = bf.read_locale(os.path.join(A, "locale/locale/%s/locale_interface.txt" % xx))
+	game = bf.read_locale(os.path.join(A, "locale/locale/%s/locale_game.txt" % xx))
+	bf.make_modules(xx, iface, game)
+	g = {"SCREEN_WIDTH": W, "SCREEN_HEIGHT": H, "__builtins__": __builtins__, "PLAYER_NAME_MAX_LEN": 24,
+	     "DRAGON_SOUL_EQUIPMENT_SLOT_START": 0, "LOCALE_PATH": "locale/%s" % xx, "LOCALE_PATH_COMMON": "locale/common"}
+	exec(compile(src_at(rel, rev), rel, "exec"), g)
+	win = g["window"]
+	return win, game
+
+
+def place_i(c, sims, rel, xx, tag, x, y, W, H, hide=(), texts=None, scen=None, state=None):
+	import button_fit as bf
+	rev = PRE["i"] if tag == "vorher" else None
+	win, game = load_loc(rel, W, H, xx, rev)
+	M = bf.Measure(12)
+	bf.apply_dyn(win, os.path.basename(rel), game, M)
+	if scen:
+		bf.apply_scenario(win, scen, game)
+	if hide:
+		def strip(n):
+			if isinstance(n, dict) and "children" in n:
+				n["children"] = tuple(ch for ch in n["children"] if not (isinstance(ch, dict) and ch.get("name") in hide))
+				for ch in n["children"]:
+					strip(ch)
+		strip(win)
+	if state:
+		def st(n):
+			if isinstance(n, dict):
+				if n.get("name") in state and n.get(state[n["name"]]):
+					n["_state_image"] = n[state[n["name"]]]
+				for ch in n.get("children", ()) or ():
+					st(ch)
+		st(win)
+	if tag != "vorher":
+		names = bf.WIDEN.get(os.path.basename(rel))
+		if names:
+			# wie root/uigameoption.py: fehlt Platz, wird der Dialog breiter (Ergebnis-Pass auf einer Kopie)
+			import copy
+			win0 = copy.deepcopy(win)
+			rows = []
+			bf.analyse(copy.deepcopy(win0), os.path.basename(rel), xx, M, rows, set())
+			need = bf.shortfall(rows)
+			if need > 0:
+				bf.widen(win0, names, need + (need & 1))
+			win = win0
+		bf.fit_layout(win, xx, M, os.path.basename(rel), W, H)
+	return sims[tag].window(c, win, W, H, x=x, y=y, texts=texts)
+
+
+
+def scene_i(name, tag, xx, items, size=(1000, 560), label=""):
+	c = world_bg(size[0], size[1], 21)
+	sims = {"vorher": SimI(False, xx), "neu": SimI(True, xx)}
+	for it in items:
+		place_i(c, sims, it[0], xx, tag, it[1], it[2], 1280, 720, **(it[3] if len(it) > 3 else {}))
+	mark(c, "SIMULATION %s [C-DESIGN-i] %s (%s) - Pillow-Nachbau, Knopftext Wine-Tahoma 12 px, kein echter Client" % (tag, label or name, xx))
+	out = "%s/i_%s_%s_%s.png" % (OUT, name, xx, tag)
+	c.convert("RGB").save(out)
+	print(out)
+	return out
+
+
+def i_states():
+	"""Zustandstafel: Phase-2-Knopf (normal/ueber/gedrueckt) in Bildbreite und gestreckt, 4fach vergroessert."""
+	sim = SimI(True)
+	c = Image.new("RGBA", (720, 130), (24, 22, 20, 255))
+	f = sim.btn_font
+	y = 8
+	for base in ("small", "middle", "large"):
+		x = 8
+		for st in (1, 2, 3):
+			im = sim.img("d:/ymir work/ui/public/%s_button_%02d.sub" % (base, st))
+			comp(c, im, x, y)
+			big = stretch_image(im, im.width + 40)
+			comp(c, big, x + im.width + 6, y)
+			x += im.width + big.width + 16
+		y += 26
+	for st in (1, 2, 3):
+		im = sim.img("d:/ymir work/ui/intro/login/sw2_btn_red_%02d.tga" % st)
+		comp(c, stretch_image(im, 140), 8 + (st - 1) * 140, y + 4)
+	ImageDraw.Draw(c).text((8, y + 34), "je Zeile: Bild 1:1 | gestreckt (+40 px) - normal, ueber, gedrueckt; unten: roter Login-Knopf 140 px", fill=(230, 230, 0, 255), font=f)
+	big = c.resize((c.width * 3, c.height * 3), Image.NEAREST)
+	out = "%s/i_zustaende_zoom.png" % OUT
+	big.convert("RGB").save(out)
+	print(out)
+
+
+def i_target(tag, xx):
+	"""Zielfenster (root/uitarget.py, im Code gebaut): 4 Knoepfe wie bei einem Spieler, Abstand vorher fest 68 px."""
+	import button_fit as bf
+	game = bf.read_locale(os.path.join(A, "locale/locale/%s/locale_game.txt" % xx))
+	sim = SimI(tag != "vorher")
+	M = bf.Measure(12)
+	keys = ("TARGET_BUTTON_WHISPER", "TARGET_BUTTON_EXCHANGE", "TARGET_BUTTON_FIGHT", "TARGET_BUTTON_INVITE_PARTY")
+	im = sim.img("d:/ymir work/ui/public/small_thin_button_01.sub")
+	widths = []
+	for k in keys:
+		g = 0 if tag == "vorher" else bf.UI_GROW(M.width(game.get(k, k)), im.width)
+		widths.append(im.width + g)
+	step = 68
+	if tag != "vorher":
+		for w in widths:
+			step = max(step, w + 7)
+		step += step & 1
+	n = len(keys)
+	bw = max(150, n * (max(75, step + 7) if tag != "vorher" else 75))
+	c = world_bg(max(700, bw + 40), 120, 23)
+	bx = (c.width - bw) // 2
+	sim.thinboard(c, bx, 10, bw, 65)
+	sim.text(c, bx + 23, 23, "Drachenherz", (218, 218, 218))
+	pos = -(n // 2) * step + (step // 2 if n % 2 == 0 else 0)
+	for k, w in zip(keys, widths):
+		cx = bx + bw // 2 + pos
+		b = stretch_image(im, w)
+		comp(c, b, cx - b.width // 2, 10 + 33)
+		s_text = game.get(k, k)
+		sim.text(c, int(cx - sim.btn_font.getlength(s_text) / 2), 10 + 33 + (b.height - 13) // 2, s_text, (199, 199, 199), sim.btn_font)
+		pos += step
+	mark(c, "SIMULATION %s [C-DESIGN-i] Zielfenster (%s) - kein echter Client" % (tag, xx))
+	out = "%s/i_ziel_%s_%s.png" % (OUT, xx, tag)
+	c.convert("RGB").save(out)
+	print(out)
+
+
+def run_i():
+	import button_fit as bf
+	bf.UI = bf.load_ui_layout()
+	bf.UI_GROW = bf.UI["ButtonGrowWidth"]
+	os.makedirs(OUT, exist_ok=True)
+	S = "uiscript/uiscript/"
+	scenes = [
+		("handel", ["de", "ru", "nl"], [(S + "exchangedialog.py", 30, 30, {"texts": {"TitleName": "Handel", "Owner_Money_Value": "5.000.000", "Owner_Won_Value": "10", "Target_Money_Value": "0", "Target_Won_Value": "2"}}),
+		                               (S + "questiondialog.py", 360, 30, {"texts": {"message": "Drachenherz lädt dich in seine Gruppe ein."}}),
+		                               (S + "inputdialog.py", 360, 160),
+		                               (S + "moneyinputdialog.py", 660, 30)], "Handel, Frage-/Eingabedialoge"),
+		("login", ["de", "ru", "fr"], [(S + "loginwindow.py", -200, -250, {"hide": ("ServerBoard", "VirtualKeyboard", "LanguageBar", "bg", "sw2_logo")}),
+		                               (S + "registerwindow.py", 620, 30)], "Login, Verbindungstafel, Registrieren"),
+		("shop_lager", ["de", "ru"], [(S + "shopdialog.py", 20, 20, {"hide": ("MiddleTab1", "MiddleTab2", "SmallTab1", "SmallTab2", "SmallTab3", "CloseButton")}),
+		                             (S + "shopdialog.py", 215, 20, {"hide": ("MiddleTab1", "MiddleTab2", "SmallTab1", "SmallTab2", "SmallTab3", "BuyButton", "SellButton")}),
+		                             (S + "safeboxwindow.py", 410, 20),
+		                             (S + "marklistwindow.py", 600, 20)], "Shop (NPC/privat), Lager, Gildenzeichen-Liste"),
+		("optionen", ["ru", "de"], [(S + "gameoptiondialog.py", 20, 20), (S + "systemoptiondialog.py", 340, 20)], "Spiel-/Systemoptionen"),
+		("gilde", ["ru", "de"], [(S + "declareguildwardialog.py", 20, 20), (S + "buildguildbuildingwindow.py", 380, 20)], "Gildenkrieg, Gildenbau"),
+	]
+	for (name, langs, items, label) in scenes:
+		size = (1000, 600) if name != "login" else (1000, 420)
+		if name == "optionen":
+			size = (720, 520)
+		for xx in langs:
+			for tag in ("vorher", "neu"):
+				scene_i(name, tag, xx, items, size, label)
+	# Charakterwahl/-erstellung, Reichswahl (Texte "Weiter"/"Zurueck"), Fertigkeitsseite (Gruppen-Reiter, Szenario)
+	for xx in ("ru", "de"):
+		for tag in ("vorher", "neu"):
+			c = world_bg(1280, 720, 22)
+			sims = {"vorher": SimI(False, xx), "neu": SimI(True, xx)}
+			place_i(c, sims, S + "createcharacterwindow.py", xx, tag, None, None, 1280, 720)
+			place_i(c, sims, S + "selectempirewindow.py", xx, tag, None, None, 1280, 720)
+			mark(c, "SIMULATION %s [C-DESIGN-i] Charaktererstellung + Reichswahl (%s) - kein echter Client" % (tag, xx))
+			out = "%s/i_auswahl_%s_%s.png" % (OUT, xx, tag)
+			c.convert("RGB").save(out)
+			print(out)
+	for xx in ("ru", "de", "nl"):
+		for tag in ("vorher", "neu"):
+			scen = bf.SCENARIOS["characterwindow.py"][4]  # Krieger: Gruppe gewaehlt + Reiten
+			c = world_bg(300, 400, 24)
+			sims = {"vorher": SimI(False, xx), "neu": SimI(True, xx)}
+			place_i(c, sims, S + "characterwindow.py", xx, tag, 10, 10, 1280, 720, hide=("Character_Page", "Emoticon_Page", "Quest_Page", "Active_Skill_Group_Name"), scen=scen)
+			mark(c, "SIMULATION %s Fertigkeiten (%s)" % (tag, xx))
+			out = "%s/i_fertigkeiten_%s_%s.png" % (OUT, xx, tag)
+			c.convert("RGB").save(out)
+			print(out)
+	for xx in ("de", "ru"):
+		for tag in ("vorher", "neu"):
+			i_target(tag, xx)
+	i_states()
+
+
 if __name__ == "__main__":
-	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e", "f", "g", "h", "won", "inv4"]
+	steps = sys.argv[1:] or ["login", "loading", "b", "c", "d", "e", "f", "g", "h", "won", "inv4", "i"]
 	if "login" in steps:
 		for (W, H) in ((1920, 1080), (1280, 720)):
 			render_login(W, H, "server")
@@ -1119,3 +1358,5 @@ if __name__ == "__main__":
 		run_won()
 	if "inv4" in steps:
 		run_inv4()
+	if "i" in steps:
+		run_i()

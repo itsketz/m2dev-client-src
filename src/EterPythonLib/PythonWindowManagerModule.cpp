@@ -2204,6 +2204,34 @@ PyObject * wndButtonIsDown(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("i", ((UI::CButton*)pWindow)->IsPressed());
 }
 
+// [C-DESIGN-i] wndMgr.SetButtonStretchWidth(hWnd, width) - Knopf breiter als sein Bild zeichnen (0 = aus)
+PyObject * wndButtonSetStretchWidth(PyObject * poSelf, PyObject * poArgs)
+{
+	UI::CWindow * pWindow;
+	if (!PyTuple_GetWindow(poArgs, 0, &pWindow))
+		return Py_BuildException();
+	int iWidth;
+	if (!PyTuple_GetInteger(poArgs, 1, &iWidth))
+		return Py_BuildException();
+
+	UI::CButton * pButton = dynamic_cast<UI::CButton*>(pWindow);
+	if (pButton)
+		pButton->SetStretchWidth(iWidth);
+
+	return Py_BuildNone();
+}
+
+// [C-DESIGN-i] wndMgr.GetButtonVisualWidth(hWnd) - Breite des Normal-Bildes (0 = kein Bild / kein Knopf)
+PyObject * wndButtonGetVisualWidth(PyObject * poSelf, PyObject * poArgs)
+{
+	UI::CWindow * pWindow;
+	if (!PyTuple_GetWindow(poArgs, 0, &pWindow))
+		return Py_BuildException();
+
+	UI::CButton * pButton = dynamic_cast<UI::CButton*>(pWindow);
+	return Py_BuildValue("i", pButton ? (int)pButton->GetVisualWidth() : 0);
+}
+
 extern BOOL g_bOutlineBoxEnable;
 extern BOOL g_bShowOverInWindowName;
 
@@ -2427,6 +2455,8 @@ void initwndMgr()
 		{ "Down",						wndButtonDown,						METH_VARARGS },
 		{ "SetUp",						wndButtonSetUp,						METH_VARARGS },
 		{ "IsDown",						wndButtonIsDown,					METH_VARARGS },
+		{ "SetButtonStretchWidth",		wndButtonSetStretchWidth,			METH_VARARGS },
+		{ "GetButtonVisualWidth",		wndButtonGetVisualWidth,			METH_VARARGS },
 
 		// DragButton
 		{ "SetRestrictMovementArea",	wndButtonSetRestrictMovementArea,	METH_VARARGS },

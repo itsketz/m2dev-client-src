@@ -97,6 +97,57 @@ void CGraphicImageInstance::OnRender()
 	////////////////////////////////////////////////////////////	
 }
 
+// [C-DESIGN-i] Teilstreifen eines Bildes (fuer Knoepfe, die breiter als ihr Bild sind): gleiche Vertex-Art wie OnRender
+void CGraphicImageInstance::RenderHorizontalPart(float fDstLeft, float fDstWidth, float fSrcLeft, float fSrcWidth)
+{
+	if (IsEmpty() || fDstWidth <= 0.0f || fSrcWidth <= 0.0f)
+		return;
+
+	CGraphicImage * pImage = m_roImage.GetPointer();
+	CGraphicTexture * pTexture = pImage->GetTexturePointer();
+	if (!pTexture)
+		return;
+
+	float fimgHeight = pImage->GetHeight();
+
+	const RECT& c_rRect = pImage->GetRectReference();
+	float texReverseWidth = 1.0f / float(pTexture->GetWidth());
+	float texReverseHeight = 1.0f / float(pTexture->GetHeight());
+	float su = (c_rRect.left + fSrcLeft) * texReverseWidth;
+	float sv = c_rRect.top * texReverseHeight;
+	float eu = (c_rRect.left + fSrcLeft + fSrcWidth) * texReverseWidth;
+	float ev = c_rRect.bottom * texReverseHeight;
+
+	float fx0 = m_v2Position.x + fDstLeft - 0.5f;
+	float fx1 = m_v2Position.x + fDstLeft + fDstWidth - 0.5f;
+	float fy0 = m_v2Position.y - 0.5f;
+	float fy1 = m_v2Position.y + fimgHeight - 0.5f;
+
+	TPDTVertex vertices[4];
+	vertices[0].position = D3DXVECTOR3(fx0, fy0, 0.0f);
+	vertices[0].texCoord = TTextureCoordinate(su, sv);
+	vertices[0].diffuse = m_DiffuseColor;
+	vertices[1].position = D3DXVECTOR3(fx1, fy0, 0.0f);
+	vertices[1].texCoord = TTextureCoordinate(eu, sv);
+	vertices[1].diffuse = m_DiffuseColor;
+	vertices[2].position = D3DXVECTOR3(fx0, fy1, 0.0f);
+	vertices[2].texCoord = TTextureCoordinate(su, ev);
+	vertices[2].diffuse = m_DiffuseColor;
+	vertices[3].position = D3DXVECTOR3(fx1, fy1, 0.0f);
+	vertices[3].texCoord = TTextureCoordinate(eu, ev);
+	vertices[3].diffuse = m_DiffuseColor;
+
+	if (CGraphicBase::SetPDTStream(vertices, 4))
+	{
+		CGraphicBase::SetDefaultIndexBuffer(CGraphicBase::DEFAULT_IB_FILL_RECT);
+
+		STATEMANAGER.SetTexture(0, pTexture->GetD3DTexture());
+		STATEMANAGER.SetTexture(1, NULL);
+		STATEMANAGER.SetFVF(D3DFVF_XYZ|D3DFVF_DIFFUSE|D3DFVF_TEX1);
+		STATEMANAGER.DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 4, 0, 2);
+	}
+}
+
 const CGraphicTexture & CGraphicImageInstance::GetTextureReference() const
 {
 	return m_roImage->GetTextureReference();

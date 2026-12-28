@@ -18,6 +18,8 @@ class CGraphicImageInstance
 		void Destroy();
 
 		void Render();
+		// [C-DESIGN-i] Nur die Spalten [fSrcLeft, fSrcLeft+fSrcWidth) des Bildes, an x = Position + fDstLeft mit Breite fDstWidth
+		void RenderHorizontalPart(float fDstLeft, float fDstWidth, float fSrcLeft, float fSrcWidth);
 
 		void SetDiffuseColor(float fr, float fg, float fb, float fa);
 		void SetPosition(float fx, float fy);

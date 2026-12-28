@@ -110,6 +110,7 @@
 | `[C-DESIGN-g]` | `ETC`, `metin2_patch_w21_etc`, `metin2_patch_dss_box` | Inventar: Ausrüstungs-Puppe dunkel mit silbernem Umriss, Gegenstände darauf gut sichtbar; Reiter I/II (aktiv: roter Strich); Charakterfenster: Statuspunkte-Plus rot, Minus silbern, Gesichtsrahmen; Fertigkeitsfenster-Reiter; Ausrüstung eines anderen Spielers ansehen; Login/Laden/Charakterwahl laufen weiter ohne `syserr`-Fehler (35 alte Dateien entfernt) |
 | `[C-DESIGN-h]` | `ETC`, `uiscript`, `locale`, `root` | **Stern:** Titelleiste eines Fensters (Inventar, Optionen …) – kleiner Lichtstern am linken Anfang des roten Strichs, nicht über dem Titel; `ae`: rechts; Login: Maus über „Verbinden“ → Glanzstern oben rechts auf dem roten Knopf; Ladebildschirm: Stern läuft mit dem Ende des Ladebalkens mit. **Itemshop-Münze** unten links: goldener Drache auf dunkler Münze mit Goldring, sitzt mittig in der Fassung; Glanz läuft, Stern blitzt; Maus darüber → heller, Stern pulsiert; Klick öffnet weiter den Itemshop; Saison-Taskleisten unverändert; `syserr.txt` ohne Fehler zu `mall/sw2_over_*.sub`, `sw2_gauge_star.tga` |
 | `[F-15]` (Won) | `root`, `uiscript`, `locale`, `ETC` + neue `Metin2.exe` **mit neuem Server** | **Inventar** (1280×720, 1920×1080): Fenster 22 px höher, unten Yang-Zeile und darunter Won-Zeile mit rotem Sternsymbol, Zahl „1.234 Won“ rechtsbündig, nichts abgeschnitten, Tooltip über dem Won-Feld; `ae` einmal ansehen. **Handel**: unter jedem Yang-Feld ein Won-Feld mit Symbol, Klick auf das eigene öffnet „Won anbieten“. **Privatladen einrichten**: Gegenstand ablegen → Dialog mit Won- und Yang-Feld (Tab wechselt), Zeile „Verkaufspreis: 10 Won 5.000.000 Yang“; Tooltip/Kauffrage beim Käufer zeigt denselben Preis in Gold. `syserr.txt` ohne `LoadScriptFile`-Fehler |
+| `[F-16]` (4 Inventarseiten) | `root`, `uiscript`, `locale` + neue `Metin2.exe` **mit neuem Server (nach Migration)** | **Inventar** (1024×768, 1280×720, 1920×1080): unter der Ausrüstung vier kleine Reiter I, II, III, IV (dunkel, silberne Ziffern, aktiver mit rotem Strich), Klick wechselt die Seite, nur ein Reiter aktiv; Tooltip „3. Inventar“/„4. Inventar“; Gegenstand von Seite 1 auf Seite 4 ziehen, Seite wechseln, zurück; Ausrüstung alter Charaktere angelegt; Gürtel-Tränke im Gürtelfenster; Won-Zeile und Titelstern unverändert; `ae` einmal ansehen; `syserr.txt` ohne `LoadScriptFile`-Fehler |
 
 ---
 
@@ -211,6 +212,10 @@ Neue UI-Elemente im Phase-2-Stil (dunkle Felder wie die vorhandenen `parameter_s
 
 Vorschau (Simulation, kein echter Client): `preview.py won` → `/tmp/f15/preview/`.
 
+### 4.8 Inventar mit 4 Seiten (`[F-16]`, 27.12.2026)
+
+Keine neuen Bilder: die vier Seiten-Reiter nutzen `game/windows/tab_button_small_0{1,2,3}.sub` (32×19, Phase-2-Stand aus `[C-DESIGN-g]`, dieselben wie die Ausrüstungs-Reiter I/II) statt zweier `tab_button_large` (78 px). Lage x = 10/51/93/134, y = 224 (wie vorher), Fensterhöhe 587 unverändert. Dateien `uiscript/inventorywindow.py`, `locale/ae/ui/inventorywindow.py`, `root/uiinventory.py`. Vorschau (Simulation, kein echter Client): `preview.py inv4` → `/tmp/f16/preview/` (`inv4_reiter_{vorher,neu_*}_zoom.png`).
+
 ---
 
 ## 5. Werkzeuge (`src:tools/design/`)
@@ -219,4 +224,5 @@ Vorschau (Simulation, kein echter Client): `preview.py won` → `/tmp/f15/previe
 - `gen_assets.py` – erzeugt **alle** Phase-1-Bilder deterministisch (feste Seeds) aus dem Website-Build (`SW2_DESIGN_SRC`, Standard `/tmp/w01`: `input/starworld2_logo_original.png`, `assets/_logo_full_src.png`, `_logo_word_src.png`, `_dragon_src.png`, `icon-512.png`, `grain.png`; diese Quellen liegen **nicht** im Repo). Ausgabe nach `cl:assets/ETC/`, `cl:assets/uiloading/` bzw. `src/starworld2.ico` kopieren.
 - `check_assets.py <cl/assets> [ico]` – führt die Layouts für 6 Auflösungen aus, prüft alle Bildpfade gegen die Pack-Ordner und die Datei-Köpfe (TGA/JPG/ICO).
 - `gen_won_icon.py <ausgabe.tga> <vorschau.png>` (`[F-15]`) – Won-Symbol 16×16, deterministisch; `preview.py won` – Inventar/Handel/Preisdialog/Tooltip mit Won.
+- `preview.py inv4` (`[F-16]`) – Inventar mit Reitern I–IV, aktive Seite 1/3/4 bei 1280×720, 1024×768, 1920×1080, vorher/nachher mit Zoom.
 - `preview.py` – Simulation des Login-/Ladebildschirms als PNG (`M2DEV_CLIENT`, `SW2_PREVIEW_OUT`); „vorher“ aus der git-Revision vor `[C-DESIGN-a]`.

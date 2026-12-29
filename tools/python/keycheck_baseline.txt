@@ -1,0 +1,46 @@
+# [R2-15] Bekannte Befunde von keycheck_all.py (Stand 29.12.2026, 41 Eintraege). Format: Sprache Schluessel Art  # Grund
+# Neuer Befund (nicht hier) -> keycheck_all.py Exit 1 (CI). Behobener Befund -> Zeile loeschen.
+# LOGIN_FAILURE_TIMEOUT: intrologin.py, Zweig unerreichbar (self.timeOutMsg wird nie wahr) - Run2check (cl) Kap. 4
+# TOOLTIP_NEXT_SKILL_LEVEL_3: uitooltip.py, nur Fertigkeit 141/142, die in skilldesc.txt fehlen - Run2check (cl) Kap. 4
+# ae SYSTEM_OPTION_*TILING*: [G-07] Locale ae unvollstaendig (TODO)
+ae LOGIN_FAILURE_TIMEOUT fehlend
+ae SYSTEM_OPTION_CPU_TILING_1 fehlend
+ae SYSTEM_OPTION_CPU_TILING_2 fehlend
+ae SYSTEM_OPTION_CPU_TILING_3 fehlend
+ae SYSTEM_OPTION_GPU_TILING_1 fehlend
+ae SYSTEM_OPTION_GPU_TILING_2 fehlend
+ae SYSTEM_OPTION_GPU_TILING_3 fehlend
+ae SYSTEM_OPTION_TILING_EXIT fehlend
+ae TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+br LOGIN_FAILURE_TIMEOUT fehlend
+br TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+cz LOGIN_FAILURE_TIMEOUT fehlend
+cz TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+de LOGIN_FAILURE_TIMEOUT fehlend
+de TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+dk LOGIN_FAILURE_TIMEOUT fehlend
+dk TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+en LOGIN_FAILURE_TIMEOUT fehlend
+en TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+es LOGIN_FAILURE_TIMEOUT fehlend
+es TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+fr LOGIN_FAILURE_TIMEOUT fehlend
+fr TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+gr LOGIN_FAILURE_TIMEOUT fehlend
+gr TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+hu LOGIN_FAILURE_TIMEOUT fehlend
+hu TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+it LOGIN_FAILURE_TIMEOUT fehlend
+it TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+nl LOGIN_FAILURE_TIMEOUT fehlend
+nl TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+pl LOGIN_FAILURE_TIMEOUT fehlend
+pl TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+pt LOGIN_FAILURE_TIMEOUT fehlend
+pt TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+ro LOGIN_FAILURE_TIMEOUT fehlend
+ro TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+ru LOGIN_FAILURE_TIMEOUT fehlend
+ru TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend
+tr LOGIN_FAILURE_TIMEOUT fehlend
+tr TOOLTIP_NEXT_SKILL_LEVEL_3 fehlend

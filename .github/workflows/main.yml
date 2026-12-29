@@ -41,7 +41,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 ([G-13] per SHA gepinnt)
         
       - name: Build project
         id: build_project
@@ -78,11 +78,44 @@ jobs:
           Get-Content _output/SHA256SUMS.txt
 
       - name: Upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: output_win
           path: _output
           if-no-files-found: error
+
+  # [R2-15] Leichte Pruefungen der Python-Werkzeuge gegen m2dev-client (gleicher Branch, nur benoetigte Pfade):
+  # ParseMoney-Tests ([F-17], tools/python/test_moneyinput.py) und Locale-Schluesselpruefung
+  # ([G-06], tools/python/keycheck_all.py gegen keycheck_baseline.txt).
+  python-tools:
+    name: "Python-Werkzeuge (moneyinput, Locale-Schluessel)"
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'client' || inputs.target == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: m2dev-client-src
+      - name: Checkout m2dev-client (nur root, uiscript, locale_game.txt)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: itsketz/m2dev-client
+          ref: ${{ github.ref_name }}
+          path: m2dev-client
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /assets/root/
+            /assets/uiscript/uiscript/
+            /assets/locale/locale/*/locale_game.txt
+      - name: test_moneyinput.py
+        env:
+          M2DEV_CLIENT: ${{ github.workspace }}/m2dev-client
+        run: python3 -B m2dev-client-src/tools/python/test_moneyinput.py -v
+      - name: keycheck_all.py (Baseline keycheck_baseline.txt)
+        run: python3 -B m2dev-client-src/tools/python/keycheck_all.py "${{ github.workspace }}/m2dev-client/assets"
 
   # Builds extern/library/Python/python3XX_static.lib + extern/include/python
   # from an official CPython tag, the same way the bundled library was built:
@@ -99,7 +132,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout CPython
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 ([G-13] per SHA gepinnt)
         with:
           repository: python/cpython
           ref: ${{ inputs.python_version }}
@@ -127,7 +160,7 @@ jobs:
           Set-Content $props $p -NoNewline
 
       - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
+        uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2.0.0
 
       - name: Build _freeze_module (generates frozen bootstrap modules)
         shell: cmd
@@ -203,7 +236,7 @@ jobs:
           git push origin "HEAD:${{ github.ref_name }}"
 
       - name: Upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: python-static
           path: out
